@@ -60,7 +60,11 @@ namespace TrastazoUnity
             cam.allowHDR = false;
             cam.allowMSAA = true;
             go.transform.position = new Vector3(0f, 0f, -10f);
+#if UNITY_2023_1_OR_NEWER
+            if (Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length == 0) go.AddComponent<AudioListener>();
+#else
             if (Object.FindObjectsOfType<AudioListener>().Length == 0) go.AddComponent<AudioListener>();
+#endif
 
             CreateFont();
             Font.textureRebuilt += OnFontRebuilt;

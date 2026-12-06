@@ -303,6 +303,7 @@ namespace Trastazo
 
         /** What is new, on the title screen's card. */
         public static readonly string[] NEWS = {
+            "December Update: Unity 6, fuego, texturas, gore V7",
             "Mejor destrucción: fuego, polvo y trozos rotos",
             "Nueva destrucción 3.0: bola de demolición y más",
             "Levolution V5: inundación, meteoritos, tormenta",
@@ -320,83 +321,95 @@ namespace Trastazo
             "Texturas nuevas para personas y objetos",
         };
 
+        /** The December update's news, on the title screen's card. */
+        public static readonly string[] DECEMBER = {
+            "Ahora con Unity 6 (Android y PC)",
+            "Android 13 o superior · Windows 10 y 11",
+            "Fuego más realista",
+            "Texturas mejoradas: objetos y gente",
+            "Gore V7 más realista",
+            "Menú principal renovado",
+        };
+
+        /** Title screen (December update): the live scene behind, a glass card with the logo and the menu, falling snow and a news card. */
         private void title(Canvas c, Game g, int sw, int sh) {
             p.setStyle(Paint.Style.FILL);
-            // darken the left side where the menu sits, the live demo stays visible on the right
-            for (int i = 0; i < 14; i++) {
-                p.setColor(Renderer.alpha(unchecked((int)0xFF07090dU), 0.9f * (1f - i / 14f)));
-                c.drawRect(i * sw * 0.045f, 0, (i + 1) * sw * 0.045f, sh, p);
+            // the scene stays visible; a cool winter tint, darker at the bottom and towards the menu side
+            for (int i = 0; i < 12; i++) {
+                p.setColor(Renderer.alpha(unchecked((int)0xFF05080eU), 0.85f * (1f - i / 12f)));
+                c.drawRect(i * sw * 0.04f, 0, (i + 1) * sw * 0.04f, sh, p);
             }
-            for (int i = 0; i < 8; i++) {                    // a dark red glow from the top
-                p.setColor(Renderer.alpha(unchecked((int)0xFF5a0a10U), 0.18f * (1f - i / 8f)));
-                c.drawRect(0, i * sh * 0.03f, sw, (i + 1) * sh * 0.03f, p);
+            for (int i = 0; i < 10; i++) {
+                p.setColor(Renderer.alpha(unchecked((int)0xFF0a1628U), 0.05f * i));
+                c.drawRect(0, sh * (0.6f + i * 0.04f), sw, sh * (0.64f + i * 0.04f), p);
             }
-            // a spotlight from above on the scene, like a poster
-            {
-                float lx = sw * 0.66f;
-                for (int i = 0; i < 4; i++) {
-                    p.setColor(Renderer.alpha(unchecked((int)0xFFfff2d0U), 0.028f));
-                    Path cone = new Path();
-                    float top = 6 * d, wTop = (10 + i * 5) * d, wBot = (sw * 0.16f) + i * sw * 0.035f;
-                    cone.moveTo(lx - wTop, top); cone.lineTo(lx + wTop, top); cone.lineTo(lx + wBot, sh * 0.8f); cone.lineTo(lx - wBot, sh * 0.8f); cone.close();
-                    c.drawPath(cone, p);
-                }
-                p.setColor(unchecked((int)0xFF1b1f27U)); c.drawRect(lx - 24 * d, 0, lx + 24 * d, 10 * d, p);
-                p.setColor(Renderer.alpha(unchecked((int)0xFFfff2d0U), 0.9f)); c.drawRect(lx - 14 * d, 8 * d, lx + 14 * d, 12 * d, p);
+            // falling snow: three depths, each flake on its own path
+            for (int i = 0; i < 110; i++) {
+                double h1 = Math.sin(i * 12.9898) * 43758.5453, h2 = Math.sin(i * 78.233) * 12345.678;
+                float fx = (float) (h1 - Math.floor(h1)), fy = (float) (h2 - Math.floor(h2));
+                int depth = i % 3;
+                float speed = 0.05f + depth * 0.035f;
+                float snowY = ((fy + time * speed) % 1f) * (sh + 20 * d) - 10 * d;
+                float snowX = fx * sw + (float) Math.sin(time * (0.6f + depth * 0.3f) + i) * (8 + depth * 6) * d;
+                p.setColor(Renderer.alpha(unchecked((int)0xFFeaf4ffU), 0.35f + depth * 0.2f));
+                c.drawCircle(snowX, snowY, (1.0f + depth * 0.8f) * d, p);
             }
-            // blood running down from the top edge
-            p.setColor(unchecked((int)0xFF7d0a10U));
-            c.drawRect(0, 0, sw, 5 * d, p);
-            for (int i = 0; i < 22; i++) {
-                float x = sw * (0.015f + i * 0.047f) + (i * 37 % 11) * d;
-                float ph = (time * 0.07f + i * 0.37f) % 1f;
-                float maxLen = sh * (0.06f + (i * 53 % 10) / 10f * 0.22f);
-                float len = 5 * d + ph * maxLen, wdt = (2.5f + i % 3) * d;
-                p.setColor(i % 3 == 0 ? unchecked((int)0xFF8e1218U) : unchecked((int)0xFF6e0a10U));
-                c.drawRect(x - wdt / 2, 0, x + wdt / 2, len, p);
-                c.drawCircle(x, len, wdt * 0.9f, p);
-                c.drawCircle(x, 5 * d, wdt * 1.4f, p);
-            }
-            float colX = 40 * d, colW = Math.min(sw * 0.4f, 380 * d);
-            float logoY = sh * 0.2f, logoSize = Math.min(70 * d, colW / 5f);
+            float colX = 34 * d, colW = Math.min(sw * 0.38f, 370 * d);
+            // the glass card behind the logo and the menu
+            float cardT = 16 * d, cardB = sh - 56 * d;
+            p.setColor(unchecked((int)0xD90c1119U));
+            r.set(colX - 18 * d, cardT, colX + colW + 18 * d, cardB);
+            c.drawRoundRect(r, 22 * d, 22 * d, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * d); p.setColor(0x33ffffff);
+            c.drawRoundRect(r, 22 * d, 22 * d, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(unchecked((int)0xFFc0121bU)); c.drawRect(colX + 4 * d, cardT, colX + colW * 0.5f, cardT + 4 * d, p);
+            p.setColor(unchecked((int)0xFF2fd0b5U)); c.drawRect(colX + colW * 0.5f, cardT, colX + colW - 4 * d, cardT + 4 * d, p);
+            float logoSize = Math.min(54 * d, colW / 7.4f), logoY = cardT + 40 * d + logoSize * 0.95f;
             logo(c, colX + colW / 2, logoY, logoSize);
-            {   // edition ribbon: "UNITY 1.3" on the Unity build, "BETA 4.0" elsewhere
-                string tag = Game.edition != null ? Game.edition.toUpperCase() : "BETA " + Report.VERSION;
-                p.setTextSize(12 * d);
-                p.setFakeBoldText(true);
-                float bw = p.measureText(tag) + 22 * d, tbh = 22 * d, bx = colX + colW - bw, by = Math.max(14 * d, logoY - logoSize - 18 * d);
+            {   // the update ribbon over the card's corner, and the edition under it
+                string tag = "DECEMBER UPDATE";
+                p.setTextSize(11 * d); p.setFakeBoldText(true);
+                float bw = p.measureText(tag) + 20 * d, tbh = 20 * d, bx = colX + colW / 2 - bw / 2, by = cardT + 12 * d;
                 p.setFakeBoldText(false);
-                p.setColor(Game.edition != null ? unchecked((int)0xFFc0121bU) : unchecked((int)0xFFf2b134U));
+                p.setColor(unchecked((int)0xFF2fd0b5U));
                 r.set(bx, by, bx + bw, by + tbh);
-                c.drawRoundRect(r, 8 * d, 8 * d, p);
-                text(c, tag, bx + bw / 2, by + tbh * 0.72f, 12 * d, Game.edition != null ? unchecked((int)0xFFffffffU) : unchecked((int)0xFF1b2029U), Paint.Align.CENTER, true);
+                c.drawRoundRect(r, 7 * d, 7 * d, p);
+                text(c, tag, bx + bw / 2, by + tbh * 0.7f, 11 * d, unchecked((int)0xFF06231fU), Paint.Align.CENTER, true);
             }
-            // "PLAYGROUND" in spaced capitals under the logo, between two red bars
-            float pgY = logoY + logoSize * 0.52f, pgS = Math.max(12 * d, logoSize * 0.27f);
+            float pgY = logoY + logoSize * 0.55f, pgS = Math.max(12 * d, logoSize * 0.27f);
             p.setTextSize(pgS); p.setFakeBoldText(true);
             string pg = "P L A Y G R O U N D";
             float pgW = p.measureText(pg);
             p.setFakeBoldText(false);
             text(c, pg, colX + colW / 2, pgY, pgS, unchecked((int)0xFF2fd0b5U), Paint.Align.CENTER, true);
             p.setColor(unchecked((int)0xFFc0121bU));
-            c.drawRect(colX + colW / 2 - pgW / 2 - 34 * d, pgY - pgS * 0.38f, colX + colW / 2 - pgW / 2 - 10 * d, pgY - pgS * 0.38f + 3 * d, p);
-            c.drawRect(colX + colW / 2 + pgW / 2 + 10 * d, pgY - pgS * 0.38f, colX + colW / 2 + pgW / 2 + 34 * d, pgY - pgS * 0.38f + 3 * d, p);
-            text(c, "laboratorio de muñecos, trampas y caos", colX + colW / 2, pgY + 26 * d, 14 * d, unchecked((int)0xFFb9c2d0U), Paint.Align.CENTER, false);
-            if (Report.lastCrash != null) text(c, "La última vez el juego se cerró por un error. Informe: " + Report.lastCrash, colX, sh - 52 * d, 10 * d, unchecked((int)0xFFf2b134U), Paint.Align.LEFT, false);
-            float y = sh * 0.37f, bh = Math.min(52 * d, sh * 0.105f), gap = Math.min(11 * d, sh * 0.022f);
+            c.drawRect(colX + colW / 2 - pgW / 2 - 30 * d, pgY - pgS * 0.38f, colX + colW / 2 - pgW / 2 - 9 * d, pgY - pgS * 0.38f + 3 * d, p);
+            c.drawRect(colX + colW / 2 + pgW / 2 + 9 * d, pgY - pgS * 0.38f, colX + colW / 2 + pgW / 2 + 30 * d, pgY - pgS * 0.38f + 3 * d, p);
+            text(c, "laboratorio de muñecos, trampas y caos", colX + colW / 2, pgY + 22 * d, 13 * d, unchecked((int)0xFFb9c2d0U), Paint.Align.CENTER, false);
+            if (Report.lastCrash != null) text(c, "La última vez el juego se cerró por un error. Informe: " + Report.lastCrash, colX, sh - 44 * d, 10 * d, unchecked((int)0xFFf2b134U), Paint.Align.LEFT, false);
+            float y = Math.max(pgY + 40 * d, sh * 0.37f), bh = Math.min(50 * d, sh * 0.1f), gap = Math.min(10 * d, sh * 0.02f);
             if (g.hasSave()) { button(c, colX, y, colW, bh, "Continuar", A_CONTINUE, true, IC_CONTINUE); y += bh + gap; }
             button(c, colX, y, colW, bh, "Jugar: sandbox libre", A_SANDBOX, !g.hasSave(), IC_PLAY); y += bh + gap;
             button(c, colX, y, colW, bh, "Desafíos   " + g.settings.totalStars() + "/" + Challenges.LIST.Length * 3, A_CHALLENGES, false, IC_STAR); y += bh + gap;
             float half = (colW - gap) / 2;
             button(c, colX, y, half, bh, "Logros " + g.achievements.count(g.settings) + "/" + Achievements.LIST.Length, A_ACH, false, IC_TROPHY);
             button(c, colX + half + gap, y, half, bh, "Ajustes", A_SETTINGS, false, IC_GEAR);
-            // what's new: one line at the bottom, so the cover scene stays clear
-            {
-                string news = "Novedades: Sangre V6 · Gore V6 · Hombre óxido · modelo V3 · trampas de SAW";
-                p.setTextSize(11 * d);
-                float nw = p.measureText(news), maxN = sw - colX - 24 * d;
-                float ns = nw > maxN ? 11 * d * maxN / nw : 11 * d;
-                text(c, news, colX, sh - 42 * d, ns, unchecked((int)0xFFe0463cU), Paint.Align.LEFT, true);
+            // the news card, bottom right, only when there is room for it
+            float nw = Math.min(300 * d, sw - (colX + colW + 18 * d) - 40 * d);
+            if (nw > 180 * d) {
+                float lh = 17 * d, nh = 34 * d + DECEMBER.Length * lh, nx = sw - nw - 20 * d, ny = sh - nh - 56 * d;
+                p.setColor(unchecked((int)0xCC0c1119U));
+                r.set(nx, ny, nx + nw, ny + nh);
+                c.drawRoundRect(r, 16 * d, 16 * d, p);
+                p.setColor(unchecked((int)0xFFc0121bU)); c.drawRect(nx + 14 * d, ny + 30 * d, nx + 54 * d, ny + 32 * d, p);
+                text(c, "Novedades de diciembre", nx + 14 * d, ny + 22 * d, 13 * d, unchecked((int)0xFFffffffU), Paint.Align.LEFT, true);
+                for (int i = 0; i < DECEMBER.Length; i++) {
+                    float ly = ny + 34 * d + (i + 0.8f) * lh;
+                    p.setColor(i % 2 == 0 ? unchecked((int)0xFF2fd0b5U) : unchecked((int)0xFFe0463cU));
+                    c.drawCircle(nx + 18 * d, ly - 4 * d, 2.6f * d, p);
+                    text(c, DECEMBER[i], nx + 28 * d, ly, 11.5f * d, unchecked((int)0xFFd8dee8U), Paint.Align.LEFT, false);
+                }
             }
             string plat = Game.edition != null ? Game.edition : (Game.desktop ? "versión PC" : "Android");
             text(c, "Trastazo Playground · v" + Report.VERSION + " · " + plat, colX, sh - 16 * d, 11 * d, unchecked((int)0x88ffffffU), Paint.Align.LEFT, false);

@@ -278,6 +278,24 @@ final class Renderer {
         poly[6] = s.cx - ux + vx; poly[7] = s.cy - uy + vy;
         p.setColor(col);
         c.drawPoly(poly, 4, p);
+        if (outline && detail && s.hl > 4f && s.hh > 4f) shadeQuad(c, s.cx, s.cy, ux, uy, vx, vy);
+    }
+
+    /** December update: light on the top face and a soft shadow at the bottom of a box, so it reads as solid. */
+    private void shadeQuad(Draw2D c, float cx, float cy, float ux, float uy, float vx, float vy) {
+        // which side of the box faces up in the world
+        float sgn = vy > 0f ? -1f : 1f;
+        float tx = vx * sgn, ty = vy * sgn;                // towards the top face
+        poly[0] = cx - ux + tx; poly[1] = cy - uy + ty;
+        poly[2] = cx + ux + tx; poly[3] = cy + uy + ty;
+        poly[4] = cx + ux + tx * 0.6f; poly[5] = cy + uy + ty * 0.6f;
+        poly[6] = cx - ux + tx * 0.6f; poly[7] = cy - uy + ty * 0.6f;
+        p.setColor(alpha(0xFFffffff, 0.12f)); c.drawPoly(poly, 4, p);
+        poly[0] = cx - ux - tx; poly[1] = cy - uy - ty;
+        poly[2] = cx + ux - tx; poly[3] = cy + uy - ty;
+        poly[4] = cx + ux - tx * 0.55f; poly[5] = cy + uy - ty * 0.55f;
+        poly[6] = cx - ux - tx * 0.55f; poly[7] = cy - uy - ty * 0.55f;
+        p.setColor(alpha(0xFF000000, 0.14f)); c.drawPoly(poly, 4, p);
     }
 
     /** A broken chunk: the box with each corner chipped off by a different amount (still convex). */
@@ -330,6 +348,11 @@ final class Renderer {
         c.drawCircle(s.cx, s.cy, s.r + 1.6f, p);
         p.setColor(col);
         c.drawCircle(s.cx, s.cy, s.r, p);
+        if (detail && s.r > 4f) {                        // December update: a rounded look, shaded below and lit from above
+            p.setColor(alpha(0xFF000000, 0.13f)); c.drawCircle(s.cx + s.r * 0.12f, s.cy + s.r * 0.14f, s.r * 0.84f, p);
+            p.setColor(col); c.drawCircle(s.cx - s.r * 0.06f, s.cy - s.r * 0.08f, s.r * 0.74f, p);
+            p.setColor(alpha(0xFFffffff, 0.22f)); c.drawCircle(s.cx - s.r * 0.35f, s.cy - s.r * 0.38f, s.r * 0.22f, p);
+        }
     }
 
     /** Draws something in the local frame of a shape / body (x along the body axis). */
@@ -1762,6 +1785,16 @@ final class Renderer {
         c.drawLine(x0 + nx * o, y0 + ny * o, x1 + nx * o, y1 + ny * o, p);
         p.setColor(dark(col, 0.16f));
         c.drawLine(x0 - nx * o, y0 - ny * o, x1 - nx * o, y1 - ny * o, p);
+        // December update: a thin rim of light along the top edge and a crease across the middle
+        float o2 = s.r * 0.8f;
+        p.setStrokeWidth(Math.max(0.6f, s.r * 0.16f));
+        p.setColor(alpha(light(col, 0.4f), 0.55f));
+        c.drawLine(x0 + nx * o2 + s.ax * s.r * 0.3f, y0 + ny * o2 + s.ay * s.r * 0.3f, x1 + nx * o2 - s.ax * s.r * 0.3f, y1 + ny * o2 - s.ay * s.r * 0.3f, p);
+        if (s.hl > s.r * 1.2f) {
+            float mx = s.cx + s.ax * s.hl * 0.1f, my = s.cy + s.ay * s.hl * 0.1f;
+            p.setColor(alpha(dark(col, 0.3f), 0.35f));
+            c.drawLine(mx + nx * s.r * 0.6f, my + ny * s.r * 0.6f, mx + nx * s.r * 0.1f + s.ax * s.r * 0.25f, my + ny * s.r * 0.1f + s.ay * s.r * 0.25f, p);
+        }
     }
 
     // ---------------------------------------------------------------- outfits V2 (humans) ---
@@ -1832,6 +1865,14 @@ final class Renderer {
         for (int i = -1; i <= 1; i++) c.drawLine(x0 + nx * i * 0.35f, y0 + ny * i * 0.35f, x1 + nx * i * 0.35f, y1 + ny * i * 0.35f, p);
         p.setColor(alpha(0xFFffffff, 0.22f)); p.setStrokeWidth(Math.max(0.8f, s.r * 0.18f));
         c.drawLine(x0 - nx * 0.5f, y0 - ny * 0.5f, x1 - nx * 0.5f, y1 - ny * 0.5f, p);
+        // gore V7: a glint where the wet muscle catches the light, and yellow fat at the torn edges
+        p.setColor(alpha(0xFFffffff, 0.45f)); p.setStrokeWidth(Math.max(0.6f, s.r * 0.08f));
+        c.drawLine(x0 + (x1 - x0) * 0.2f - nx * 0.42f, y0 + (y1 - y0) * 0.2f - ny * 0.42f, x0 + (x1 - x0) * 0.55f - nx * 0.42f, y0 + (y1 - y0) * 0.55f - ny * 0.42f, p);
+        if (!z) {
+            p.setColor(alpha(0xFFe8c27a, 0.8f)); p.setStrokeWidth(Math.max(0.8f, s.r * 0.16f));
+            c.drawLine(x0 + nx * 0.72f, y0 + ny * 0.72f, x1 + nx * 0.72f, y1 + ny * 0.72f, p);
+            c.drawLine(x0 - nx * 0.72f, y0 - ny * 0.72f, x1 - nx * 0.72f, y1 - ny * 0.72f, p);
+        }
         if (k > 0.3f) {
             // the bone, with knobbly ends, cracked through when the part is broken
             float bx0 = x0 + (x1 - x0) * 0.12f, by0 = y0 + (y1 - y0) * 0.12f, bx1 = x1 - (x1 - x0) * 0.08f, by1 = y1 - (y1 - y0) * 0.08f;
@@ -1900,7 +1941,10 @@ final class Renderer {
                         c.drawLine(u, v, u + dropX * len, v + dropY * len, p);
                         p.setStyle(Paint.Style.FILL); c.drawCircle(u + dropX * len, v + dropY * len, Math.max(0.9f, r * 0.38f), p);
                     }
-                    if (gore && flesh(b)) { p.setColor(alpha(0xFF3a1208, 0.45f)); c.drawCircle(u, v, r * 1.6f, p); }
+                    if (gore && flesh(b)) {
+                        if (age > 3f && age < 120f) { p.setColor(alpha(0xFFc0504a, 0.22f * Math.min(1f, (age - 3f) / 10f))); c.drawCircle(u, v, r * 2.3f, p); }   // the skin swells and reddens around it
+                        p.setColor(alpha(0xFF3a1208, 0.45f)); c.drawCircle(u, v, r * 1.6f, p);
+                    }
                     p.setColor(red); c.drawCircle(u, v, r * 1.25f, p);
                     p.setColor(deep); c.drawCircle(u, v, r * 0.75f, p);
                     if (gore && flesh(b) && fresh > 0f) { p.setColor(alpha(0xFFffd0d0, 0.5f * fresh)); c.drawCircle(u - r * 0.3f, v - r * 0.3f, r * 0.25f, p); }
@@ -2141,8 +2185,31 @@ final class Renderer {
                     }
                     p.setStyle(Paint.Style.FILL);
                 }
+                if (meat && detail) {
+                    // gore V7: a ragged rim of torn skin around the stump
+                    p.setStyle(Paint.Style.FILL); p.setColor(z ? 0xFF6f8f4a : bodyColor(b, b.skin));
+                    for (int k = 0; k < 9; k++) {
+                        float a0 = k * 0.698f + j * 0.37f, ln = r * (1.25f + ((k * 7 + j * 3) % 4) * 0.12f);
+                        poly[0] = x + (float) Math.cos(a0 - 0.28f) * r * 0.95f; poly[1] = y + (float) Math.sin(a0 - 0.28f) * r * 0.95f;
+                        poly[2] = x + (float) Math.cos(a0) * ln; poly[3] = y + (float) Math.sin(a0) * ln;
+                        poly[4] = x + (float) Math.cos(a0 + 0.28f) * r * 0.95f; poly[5] = y + (float) Math.sin(a0 + 0.28f) * r * 0.95f;
+                        c.drawPoly(poly, 3, p);
+                    }
+                }
                 p.setColor(dark(stump, 0.35f)); c.drawCircle(x, y, r + 1.2f, p);
                 p.setColor(stump); c.drawCircle(x, y, r, p);
+                if (meat && detail) {
+                    // muscle bundles seen end-on and a wet sheen
+                    p.setColor(z ? 0xFF2f5a14 : 0xFF6e0a12);
+                    for (int k = 0; k < 5; k++) { float a0 = k * 1.256f + j; c.drawCircle(x + (float) Math.cos(a0) * r * 0.55f, y + (float) Math.sin(a0) * r * 0.55f, r * 0.2f, p); }
+                    p.setColor(alpha(0xFFffffff, 0.35f)); c.drawCircle(x - r * 0.35f, y - r * 0.4f, r * 0.18f, p);
+                    if (!z && b.blood > 10f && b.frozenT <= 0f) {
+                        // a drop gathers at the lowest point of the stump and falls, again and again
+                        float ph = (time * 1.4f + j * 0.37f) % 1f;
+                        p.setColor(alpha(0xFF9a0c16, 0.9f * (1f - ph * 0.6f)));
+                        c.drawCircle(x, y + r + ph * 9f * b.scale, (0.9f + 0.8f * (1f - ph)) * b.scale, p);
+                    }
+                }
                 if (meat) {
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.24f); p.setColor(z ? 0xFFb8c27a : 0xFFe8c27a);
                     c.drawCircle(x, y, r * 0.78f, p);

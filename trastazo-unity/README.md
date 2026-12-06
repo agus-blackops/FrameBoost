@@ -1,4 +1,4 @@
-# Trastazo Playground para Unity — 2.9
+# Trastazo Playground para Unity 6 — 3.0 (December Update)
 
 El juego completo (4.0 beta) llevado a **Unity**: el mismo motor de física, personajes, IA, destrucción,
 máquinas, refrigerador, animales, retos, logros, mods, música y efectos de sonido. Funciona en
@@ -9,6 +9,34 @@ máquinas, refrigerador, animales, retos, logros, mods, música y efectos de son
 > mods) está escrita con la API documentada de Unity y comprobada de tipos contra el código real, pero **no se
 > ha podido abrir en un Editor de Unity** en el entorno donde se hizo. Es la primera vez que se compila dentro
 > de Unity: si algo falla al abrir, el informe de errores o la consola de Unity dirán dónde.
+
+## Novedades de la 3.0 (December Update)
+
+* **Unity 6:** el proyecto es ahora de **Unity 6** (`6000.0.23f1`; vale cualquier Unity 6000.0.x). Es la versión oficial
+  para **Android y PC**: las compilaciones se hacen desde Unity (menú *Trastazo → Compilar*).
+* **Android 13 o superior** (API 33 mínima, API 34 de destino, ARM64 con IL2CPP) y **Windows 10 / 11 de 64 bits**.
+  *Trastazo → Configurar proyecto* (se aplica solo al abrir) deja todos los ajustes puestos.
+* **Fuego más realista:** lenguas de fuego con borde rojo, cuerpo naranja y núcleo claro, chispas que suben y hollín.
+* **Texturas mejoradas** en objetos (volumen, luz arriba y sombra abajo) y en la gente (brillo en el borde, pliegues).
+* **Gore V7:** bruma de sangre tras los golpes fuertes, muñones con piel desgarrada, haces de músculo, brillo húmedo y
+  gotas que caen; heridas que se hinchan y enrojecen; grasa amarilla en la carne abierta.
+* **Menú principal renovado:** tarjeta de cristal, nieve cayendo, cinta «December Update» y tarjeta de novedades.
+
+![Menú](docs/dec-menu.png)
+![Fuego](docs/dec-fuego.png)
+
+### Cómo compilar con Unity 6
+
+1. Instala **Unity 6** (6000.0 LTS) desde Unity Hub con los módulos **Android Build Support** (con OpenJDK y SDK/NDK)
+   y **Windows Build Support (Mono)** si compilas desde otro sistema.
+2. Abre la carpeta `trastazo-unity` en Unity Hub (*Add → Add project from disk*). Si Hub pregunta por la versión, elige tu Unity 6.
+3. Menú **Trastazo → Compilar → Android (APK)** o **Windows 10-11 (64 bits)**. El APK sale en `Builds/Android/`, el
+   juego de Windows en `Builds/Windows/Trastazo.exe`.
+
+**Sin abrir Unity (GitHub Actions):** el flujo `.github/workflows/trastazo-unity6.yml` compila Android y Windows con
+GameCI. Añade en el repositorio (*Settings → Secrets and variables → Actions*) los secretos `UNITY_LICENSE` (el contenido
+de tu archivo `Unity_lic.ulf`), `UNITY_EMAIL` y `UNITY_PASSWORD`, y lánzalo desde la pestaña *Actions*. Los
+ejecutables aparecen como artefactos de la ejecución.
 
 ## Novedades de Trastazo Playground Unity 2.9
 
@@ -292,6 +320,7 @@ Todo lo siguiente se ejecuta fuera de Unity, con .NET (`tools/test_all.sh`; 8.0,
 | `MachineTest` (sierra, pinchos, prensa, Tesla...) | pasa; 3 comprobaciones de pinchos son *intermitentes* (también en Java, dependen del azar) |
 | `Test39` | pasa; «los gibs incluyen órganos» falla de vez en cuando (también en Java: a veces la explosión solo revienta brazos y piernas) |
 | `Test40` (informe de errores, guardado seguro, botones en 7 tamaños) | todo pasa |
+| `Test28` (3.0: menú, fuego, gore V7, texturas) | pasan |
 | `Test27` (2.9: fuego, polvo, mordiscos) | pasan |
 | `Test26` (2.8: grúa, agujeros, armadura) | pasan |
 | `Test25` (2.7: inundación, meteoritos, tormenta, EF, epicentro) | pasan |

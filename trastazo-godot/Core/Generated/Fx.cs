@@ -80,7 +80,34 @@ namespace Trastazo
         }
 
         public void flame(float px, float py, float sz) {
-            add(FLAME, px + rr_(sz * 0.5f), py + rr_(sz * 0.4f), rr_(30), -50f - rf() * 90f, 0.35f + rf() * 0.35f, sz, unchecked((int)0xFFff9a1fU));
+            add(FLAME, px + rr_(sz * 0.5f), py + rr_(sz * 0.4f), rr_(30), -60f - rf() * 110f, 0.35f + rf() * 0.35f, sz, unchecked((int)0xFFff9a1fU));
+            float u = rf();
+            if (u < 0.12f) add(SPARK, px + rr_(sz * 0.4f), py - sz * 0.5f, rr_(60f), -120f - rf() * 160f, 0.6f + rf() * 0.8f, 0.9f + rf() * 0.8f, rf() < 0.5f ? unchecked((int)0xFFffb040U) : unchecked((int)0xFFff7a1aU));   // embers
+            else if (u < 0.3f) add(SMOKE, px + rr_(sz * 0.3f), py - sz * 1.6f, rr_(20f), -50f - rf() * 40f, 0.9f + rf() * 0.6f, sz * 0.6f, unchecked((int)0xFF2e2a28U));   // soot over the flames
+        }
+
+        /** Gore V7: a cloud of fine blood droplets hanging in the air after a heavy hit. */
+        public void mist(float px, float py, float dx, float dy, float amount) {
+            if (!gore) return;
+            int n = 2 + (int) Math.min(6f, amount);
+            for (int i = 0; i < n; i++)
+                add(SMOKE, px + rr_(4f), py + rr_(4f), dx * (40f + rf() * 90f) + rr_(50f), dy * (40f + rf() * 90f) + rr_(40f) - 10f, 0.5f + rf() * 0.5f, 3f + rf() * 4f, rf() < 0.5f ? unchecked((int)0xFF9a0c16U) : unchecked((int)0xFF6e0810U));
+        }
+
+        private float[] tp = new float[20];
+
+        /** A flame tongue: a round base and a pointed tip along (ux, uy). */
+        private void tongue(Draw2D c, Paint p, float x, float y, float ux, float uy, float r, float len, int col) {
+            float bx = x - ux * r * 0.15f, by = y - uy * r * 0.15f;
+            tp[0] = x + ux * len; tp[1] = y + uy * len;
+            float base_ = (float) Math.atan2(uy, ux);
+            for (int j = 0; j < 9; j++) {
+                float a = base_ + 1.15f + j * (6.283f - 2.3f) / 8f;
+                tp[2 + j * 2] = bx + (float) Math.cos(a) * r;
+                tp[3 + j * 2] = by + (float) Math.sin(a) * r;
+            }
+            p.setColor(col);
+            c.drawPoly(tp, 10, p);
         }
 
         public void smoke(float px, float py, float sz, int shade) {
@@ -354,11 +381,18 @@ namespace Trastazo
                     }
                     case WATER: p.setColor(Renderer.alpha(color[i], 0.8f)); c.drawCircle(x[i], y[i], size[i], p); break;
                     case FLAME: {
+                        // a tongue of flame pointing where it rises: a translucent red edge, an orange body and a pale core
+                        // while it is young; it reddens and thins out as it burns away
+                        float sp = (float) Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
+                        float ux = sp > 20f ? vx[i] / sp : 0f, uy = sp > 20f ? vy[i] / sp : -1f;
+                        float flick = 0.85f + 0.3f * (float) Math.sin(i * 1.7f + life[i] * 37f);
+                        float r = size[i] * (0.35f + 0.5f * k);
+                        float len = r * (1.7f + 1.3f * k) * flick;
                         c.emissive(true);
-                        p.setColor(Renderer.mix(unchecked((int)0xFFff3a10U), unchecked((int)0xFFffd27aU), k));
-                        c.drawCircle(x[i], y[i], size[i] * (0.4f + 0.6f * k), p);
+                        tongue(c, p, x[i], y[i], ux, uy, r * 1.2f, len * 1.2f, Renderer.alpha(Renderer.mix(unchecked((int)0xFF7a1206U), unchecked((int)0xFFff4a0eU), k), 0.25f + 0.4f * k));
+                        tongue(c, p, x[i], y[i], ux, uy, r * 0.85f, len * 0.9f, Renderer.alpha(Renderer.mix(unchecked((int)0xFFd8320aU), unchecked((int)0xFFff9a22U), k), 0.85f));
+                        if (k > 0.35f) tongue(c, p, x[i] + ux * r * 0.1f, y[i] + uy * r * 0.1f, ux, uy, r * 0.45f, len * 0.55f, Renderer.alpha(unchecked((int)0xFFfff1bfU), Math.min(1f, (k - 0.35f) * 2.4f)));
                         c.emissive(false);
-                        if (!c.hasLighting()) { p.setColor(Renderer.alpha(unchecked((int)0xFFffd27aU), 0.5f * k)); c.drawCircle(x[i], y[i], size[i] * 0.6f * k, p); }
                         break;
                     }
                     case SMOKE: p.setColor(Renderer.alpha(color[i], 0.4f * k)); c.drawCircle(x[i], y[i], size[i], p); break;

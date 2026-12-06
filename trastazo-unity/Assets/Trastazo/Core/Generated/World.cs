@@ -620,6 +620,7 @@ namespace Trastazo
             else if (p.kind == Person.SKELETON) fx.debris(x, y, 2, unchecked((int)0xFFf0ead6U), 160f);
             else if (dmg > 3f) {
                 fx.blood(x, y, dx, dy, (int) Math.min(10, 2 + dmg * 0.25f));
+                if (dmg > 18f && fx.gore && p.fleshy()) fx.mist(x, y, dx, dy, dmg * 0.12f);
                 if (dmg > 12f && fx.gore && p.fleshy()) for (int mk = 0; mk < 8; mk++) fx.add(Fx.BLOOD, x, y, dx * 120f + fx.rr_(220f), dy * 120f - fx.rf() * 200f, 0.6f, 1.1f, fx.bloodA);   // a fine mist
                 if (p.fleshy()) {
                     p.soak[part] = Math.min(1f, p.soak[part] + dmg * 0.012f);

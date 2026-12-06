@@ -1,4 +1,4 @@
-# Trastazo Playground 5.6
+# Trastazo Playground 6.0 — December Update
 
 **Trastazo Playground** (antes *Trastazo*): laboratorio de muñecos, trampas y caos para Android. La 3.3 es un juego nuevo: el motor de física, los personajes,
 la IA y el mundo se han escrito otra vez desde una hoja en blanco. Sigue siendo código propio en Java, sin
@@ -8,10 +8,22 @@ motores ni assets externos (el APK pesa ~200 KB).
 
 **Godot 1.0:** el mismo juego como proyecto de Godot 4.3 .NET en [`../trastazo-godot`](../trastazo-godot/README.md) (Android, Windows, Linux, macOS). Mismo núcleo que Unity, capa de Godot nueva.
 
-**Unity 2.9:** el mismo juego como proyecto de Unity (Android, Windows, Linux, macOS) en [`../trastazo-unity`](../trastazo-unity/README.md), con menú nuevo, trampas de SAW, sangre V3, gore V4 y motor de destrucción (lo mismo que trae el APK 4.3).
+**Unity 6 (3.0) — versión oficial para Android y PC:** el mismo juego como proyecto de Unity (Android, Windows, Linux, macOS) en [`../trastazo-unity`](../trastazo-unity/README.md), con menú nuevo, trampas de SAW, sangre V3, gore V4 y motor de destrucción (lo mismo que trae el APK 4.3).
 
 APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 5.0+, pantalla horizontal; se instala
 encima de las versiones anteriores).
+
+## Novedades de la 6.0 (December Update)
+
+* **Ahora es Unity 6** para Android y PC: el proyecto [`../trastazo-unity`](../trastazo-unity/README.md) pasa a Unity 6 y es
+  la versión oficial. El APK y el `.jar` de esta carpeta (Java) quedan como versión de compatibilidad, con lo mismo.
+* **Compatibilidad: Android 13 o superior** (API 33; el APK ya no se instala en versiones anteriores) y **Windows 10 / 11**.
+* **Fuego más realista**, **texturas mejoradas** (objetos y gente), **gore V7** y **menú principal renovado**
+  (detalles en el README de Unity).
+
+![Menú renovado](../trastazo-unity/docs/dec-menu.png)
+![Fuego](../trastazo-unity/docs/dec-fuego.png)
+![Gore V7](../trastazo-unity/docs/dec-gore.png)
 
 ## Novedades de la 5.6
 

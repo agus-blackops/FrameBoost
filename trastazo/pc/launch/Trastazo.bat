@@ -1,5 +1,5 @@
 @echo off
-rem Trastazo para PC: necesita Java 8 o superior (https://adoptium.net)
+rem Trastazo para PC (Windows 10 u 11, 64 bits): necesita Java 8 o superior (https://adoptium.net)
 where javaw >nul 2>nul
 if errorlevel 1 (
   echo No se ha encontrado Java. Instala Java (gratis) desde https://adoptium.net y vuelve a abrir Trastazo.
