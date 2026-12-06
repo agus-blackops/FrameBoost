@@ -13,7 +13,7 @@ public class Test23 {
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Unity 3.0";
+        Game.edition = "Unity 6 · 3.1";
 
         // 1. both stand on their own
         for (int it : new int[]{Items.BUILDING, Items.SKYSCRAPER}) {
@@ -38,7 +38,7 @@ public class Test23 {
         // 2. a blast on the second floor carves a hole in the wall, the rest stays up
         w = new World(null);
         ArrayList<Ent> b = w.buildAt(Items.BUILDING, 1500, 0);
-        Person inside = (Person) w.spawn(Items.HUMAN, 1500, -150, 1, 1f);
+        Person inside = (Person) w.spawn(Items.HUMAN, 1430, -150, 1, 1f);
         run(w, 2f);
         int s0 = structs(w), j0 = tagged(w);
         w.explode(1324, -180, 130, 3000, 60, false);

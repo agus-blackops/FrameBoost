@@ -198,6 +198,7 @@ namespace Trastazo
             drawPins(c, w);
             drawArcs(c, w);
             w.fx.draw(c, p);
+            drawPowers(c, w);
             if (w.waterY < w.sim.floorY) drawWater(c, w, x0, x1);
             if (w.storm > 0.01f) drawStorm(c, w.storm, x0, x1, y0, y1);
             // tracers and rockets
@@ -680,10 +681,6 @@ namespace Trastazo
                 case Items.FRIDGE: drawFridge(c, q); break;
                 case Items.SAW: case Items.SPIKES: case Items.FAN: case Items.CRUSHER: case Items.TESLA: case Items.RUSTBAR: drawMachine(c, q); break;
                 case Items.BAT: case Items.HAMMER: drawBlunt(c, q, col); break;
-                case Items.BEARTRAP: drawBearTrap(c, q); break;
-                case Items.PENDULUM: drawPendulum(c, q); break;
-                case Items.REVTRAP: drawRevTrap(c, q); break;
-                case Items.BILLY: drawBilly(c, q); break;
                 case Items.LANDMINE: drawMine(c, q); break;
                 case Items.GUILLOTINE: drawGuillotine(c, q); break;
                 case Items.FLAMEJET: drawFlamejet(c, q); break;
@@ -1496,29 +1493,6 @@ namespace Trastazo
             p.setStyle(Paint.Style.FILL);
         }
 
-        private void drawBearTrap(Draw2D c, Prop q) {
-            RB m = q.main();
-            float k = q.on ? 0f : 1f - q.work;           // 0 open (flat), 1 shut
-            local(c, m.x, m.y, m.a);
-            // chain to a stake
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.6f); p.setColor(unchecked((int)0xFF6f7782U));
-            for (int i = 0; i < 5; i++) { rf.set(26f + i * 6f, -2f, 33f + i * 6f, 2.5f); c.drawOval(rf, p); }
-            p.setStyle(Paint.Style.FILL);
-            orect(c, 55f, -9f, 59f, 5f, 1f, unchecked((int)0xFF4a4f57U));
-            // base plate and trigger pan
-            orect(c, -30f, -5f, 30f, 5f, 2f, unchecked((int)0xFF4a4f57U));
-            p.setColor(unchecked((int)0xFF6f7782U)); rf.set(-11f, -8f, 11f, -4f); c.drawRoundRect(rf, 2f, 2f, p);
-            p.setColor(alpha(unchecked((int)0xFFffffffU), 0.18f)); rf.set(-28f, -4f, 28f, -2.5f); c.drawRect(rf, p);
-            c.save(); c.translate(0f, -4f);
-            jaw(c, 1, k, q.wear);
-            jaw(c, -1, k, q.wear);
-            c.restore();
-            // springs at both ends
-            p.setColor(unchecked((int)0xFF2f343bU)); rf.set(-36f, -4f, -26f, 4f); c.drawRoundRect(rf, 3f, 3f, p); rf.set(26f, -4f, 36f, 4f); c.drawRoundRect(rf, 3f, 3f, p);
-            if (q.wear > 0.05f) { p.setColor(alpha(unchecked((int)0xFF6e0a10U), 0.5f * q.wear)); c.drawCircle(-6f, -10f * k - 3f, 6f, p); c.drawCircle(7f, -14f * k - 2f, 4f, p); }
-            c.restore();
-        }
-
         private void drawMine(Draw2D c, Prop q) {
             RB m = q.main();
             local(c, m.x, m.y, m.a);
@@ -1584,165 +1558,6 @@ namespace Trastazo
             }
             c.restore();
         }
-
-        private void drawPendulum(Draw2D c, Prop q) {
-            RB mount = q.bodies.get(0), arm = q.bodies.get(1);
-            // ceiling bracket
-            local(c, mount.x, mount.y, 0f);
-            orect(c, -26f, -9f, 26f, 9f, 2f, unchecked((int)0xFF3a4048U));
-            p.setColor(unchecked((int)0xFF2a2f36U)); c.drawCircle(-18f, 0, 2.2f, p); c.drawCircle(18f, 0, 2.2f, p);
-            c.restore();
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f); p.setColor(alpha(unchecked((int)0xFF000000U), 0.35f));
-            c.drawLine(mount.x, mount.y - 9f, mount.x, mount.y - 900f, p);
-            // a ghost of the swing when it moves fast (motion blur)
-            float speed = Math.abs(arm.w);
-            int ghosts = q.on && speed > 1.2f && detail ? 2 : 0;
-            for (int g = ghosts; g >= 0; g--) {
-                float a = arm.a - arm.w * 0.025f * g;
-                local(c, arm.x, arm.y, a);
-                float fade = g == 0 ? 1f : 0.22f / g;
-                p.setStyle(Paint.Style.STROKE);
-                if (g == 0) {
-                    p.setColor(unchecked((int)0xFF1d2026U)); p.setStrokeWidth(10f); c.drawLine(0, 0, 0, 228f, p);
-                    p.setColor(unchecked((int)0xFF59616cU)); p.setStrokeWidth(7f); c.drawLine(0, 0, 0, 228f, p);
-                    p.setColor(alpha(unchecked((int)0xFFffffffU), 0.2f)); p.setStrokeWidth(2f); c.drawLine(-2f, 6f, -2f, 222f, p);
-                }
-                // crescent blade
-                int n = 14, k = 0;
-                for (int i = 0; i <= n; i++) { float x = -54f + 108f * i / n, t = x / 54f; big[k++] = x; big[k++] = 224f + 6f * (1f - t * t); }
-                for (int i = n; i >= 0; i--) { float x = -54f + 108f * i / n, t = x / 54f; big[k++] = x; big[k++] = 232f + 20f * (1f - t * t); }
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(alpha(unchecked((int)0xFF1d2026U), fade));
-                crescent(c, n);
-                for (int i = 0; i < k; i += 2) big[i] *= 0.96f;
-                for (int i = 1; i < k; i += 2) big[i] = 228f + (big[i] - 228f) * 0.9f;
-                p.setColor(alpha(mix(unchecked((int)0xFFc9ced6U), unchecked((int)0xFF8e1218U), q.wear * 0.55f), fade));
-                crescent(c, n);
-                if (g == 0) {
-                    // the polished cutting edge
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f); p.setColor(unchecked((int)0xFFf4f7fbU));
-                    float px = -50f, py = 232f + 20f * (1f - 0.857f);
-                    for (int i = 1; i <= 10; i++) { float x = -50f + 100f * i / 10f, t = x / 54f, y = 232f + 20f * (1f - t * t) - 1.5f; c.drawLine(px, py, x, y, p); px = x; py = y; }
-                    if (q.wear > 0.05f) {
-                        p.setStyle(Paint.Style.FILL); p.setColor(alpha(unchecked((int)0xFF7a0a10U), 0.6f * q.wear));
-                        c.drawCircle(-14f, 246f, 6f, p); c.drawCircle(10f, 249f, 5f, p); c.drawCircle(26f, 244f, 3.5f, p);
-                        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f); c.drawLine(-14f, 250f, -14f, 258f, p); c.drawLine(10f, 252f, 10f, 262f, p);
-                    }
-                    p.setStyle(Paint.Style.FILL);
-                    p.setColor(unchecked((int)0xFF2a2f36U)); c.drawCircle(0, 0, 7f, p); p.setColor(unchecked((int)0xFF8a929cU)); c.drawCircle(0, 0, 3.5f, p);
-                }
-                c.restore();
-            }
-        }
-
-        /** The crescent in big[] (top edge left to right, then bottom edge right to left) as convex quads: the GPU engine fills polygons as fans. */
-        private void crescent(Draw2D c, int n) {
-            int m = n + 1;
-            for (int i = 0; i < n; i++) {
-                int b0 = (2 * m - 1 - i) * 2, b1 = (2 * m - 2 - i) * 2;
-                poly[0] = big[i * 2]; poly[1] = big[i * 2 + 1];
-                poly[2] = big[i * 2 + 2]; poly[3] = big[i * 2 + 3];
-                poly[4] = big[b1]; poly[5] = big[b1 + 1];
-                poly[6] = big[b0]; poly[7] = big[b0 + 1];
-                c.drawPoly(poly, 4, p);
-            }
-        }
-
-        private void drawRevTrap(Draw2D c, Prop q) {
-            RB m = q.main();
-            Person v = q.victim;
-            int d = v != null ? v.dir : 1;
-            float r = v != null ? v.rb[Person.HEAD].shapes.get(0).r : 12f;
-            local(c, m.x, m.y, m.a);
-            p.setStyle(Paint.Style.STROKE);
-            // the cage of rusty straps around the head
-            p.setStrokeWidth(4.5f); p.setColor(unchecked((int)0xFF2a2520U));
-            rf.set(-r - 4f, -r - 4f, r + 4f, r + 4f); c.drawRoundRect(rf, r * 0.5f, r * 0.5f, p);
-            p.setStrokeWidth(3f); p.setColor(unchecked((int)0xFF7a6248U));
-            c.drawRoundRect(rf, r * 0.5f, r * 0.5f, p);
-            c.drawLine(0, -r - 4f, 0, r + 4f, p);
-            p.setColor(alpha(unchecked((int)0xFF9a5a2aU), 0.7f)); p.setStrokeWidth(1.4f);
-            c.drawLine(-r * 0.6f, -r - 3f, -r * 0.3f, -r - 5f, p);
-            // the jaws in front of the mouth: shut, or ripped wide open
-            float open = q.dead ? 1f : 0.1f;
-            float jx = d * (r + 3f), jy = r * 0.45f;
-            for (int s = -1; s <= 1; s += 2) {
-                float tipX = jx + d * 16f, tipY = jy + s * (2f + open * 18f);
-                p.setStrokeWidth(5f); p.setColor(unchecked((int)0xFF2a2520U)); c.drawLine(jx, jy, tipX, tipY, p);
-                p.setStrokeWidth(3f); p.setColor(unchecked((int)0xFF8a929cU)); c.drawLine(jx, jy, tipX, tipY, p);
-                p.setStrokeWidth(1.4f); p.setColor(unchecked((int)0xFFd5dae2U));
-                for (int i = 1; i <= 3; i++) { float tx = jx + (tipX - jx) * i / 4f, ty = jy + (tipY - jy) * i / 4f; c.drawLine(tx, ty, tx, ty - s * 3.5f, p); }
-            }
-            // the timer box on top
-            p.setStyle(Paint.Style.FILL);
-            orect(c, -d * 12f - 9f, -r - 18f, -d * 12f + 9f, -r - 6f, 1.5f, unchecked((int)0xFF2f343bU));
-            p.setColor(unchecked((int)0xFF0d0f12U)); rf.set(-d * 12f - 7f, -r - 16f, -d * 12f + 7f, -r - 8f); c.drawRect(rf, p);
-            int sec = q.dead ? 0 : Math.max(0, (int) Math.ceil(q.work));
-            bool blink = v != null && !q.dead && sec <= 3 && ((int) (time * 6f) & 1) == 0;
-            p.setColor(blink ? unchecked((int)0xFF5a0a0aU) : unchecked((int)0xFFff2a1fU));
-            c.emissive(true);
-            seg7(c, sec / 10, -d * 12f - 5.5f, -r - 15f, 6f);
-            seg7(c, sec % 10, -d * 12f + 1f, -r - 15f, 6f);
-            c.emissive(false);
-            p.setColor(unchecked((int)0xFFc9a23aU)); c.drawCircle(-d * (r + 4f), 0, 2.2f, p);        // the key lock
-            c.restore();
-        }
-
-        private void drawBilly(Draw2D c, Prop q) {
-            RB m = q.main();
-            local(c, m.x, m.y, m.a);
-            c.scale(q.face, 1f);
-            float spin = q.legPhase;
-            // tricycle: wheels with turning spokes, frame and handlebars
-            for (int w = 0; w < 2; w++) {
-                float wx = w == 0 ? 18f : -18f, wy = w == 0 ? 26f : 29f, wr = w == 0 ? 13f : 10f;
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(unchecked((int)0xFF15171bU)); c.drawCircle(wx, wy, wr + 1.2f, p);
-                p.setColor(unchecked((int)0xFF2b2e34U)); c.drawCircle(wx, wy, wr, p);
-                p.setColor(unchecked((int)0xFFb3262eU)); c.drawCircle(wx, wy, wr * 0.68f, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(unchecked((int)0xFFe9e2cfU));
-                for (int k = 0; k < 4; k++) { float a = spin + k * 1.5708f; c.drawLine(wx, wy, wx + (float) Math.cos(a) * wr * 0.66f, wy + (float) Math.sin(a) * wr * 0.66f, p); }
-            }
-            p.setStrokeWidth(4f); p.setColor(unchecked((int)0xFF8e1d24U));
-            c.drawLine(-18f, 29f, 4f, 14f, p); c.drawLine(4f, 14f, 18f, 26f, p); c.drawLine(4f, 14f, 10f, -12f, p);
-            p.setStrokeWidth(3f); p.setColor(unchecked((int)0xFF2b2e34U)); c.drawLine(6f, -14f, 16f, -14f, p);
-            // legs pushing the pedals
-            float pa = spin * 1.2f, pdx = 18f + (float) Math.cos(pa) * 5f, pdy = 26f + (float) Math.sin(pa) * 5f;
-            p.setStrokeWidth(5f); p.setColor(unchecked((int)0xFF1d1f24U));
-            c.drawLine(-2f, 10f, 8f, 16f, p); c.drawLine(8f, 16f, pdx, pdy, p);
-            // body: black suit, white shirt, red bow tie
-            p.setStyle(Paint.Style.FILL);
-            orect(c, -11f, -30f, 11f, 12f, 5f, unchecked((int)0xFF1d1f24U));
-            p.setColor(unchecked((int)0xFFf2f0eaU)); poly[0] = -3f; poly[1] = -30f; poly[2] = 7f; poly[3] = -30f; poly[4] = 3f; poly[5] = -14f; c.drawPoly(poly, 3, p);
-            p.setColor(unchecked((int)0xFFc0121bU)); poly[0] = -3f; poly[1] = -29f; poly[2] = 3f; poly[3] = -25f; poly[4] = -3f; poly[5] = -21f; c.drawPoly(poly, 3, p);
-            poly[0] = 9f; poly[1] = -29f; poly[2] = 3f; poly[3] = -25f; poly[4] = 9f; poly[5] = -21f; c.drawPoly(poly, 3, p);
-            c.drawCircle(3f, -25f, 1.8f, p);
-            // arm to the handlebar, white hand
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5f); p.setColor(unchecked((int)0xFF1d1f24U));
-            c.drawLine(2f, -24f, 12f, -12f, p);
-            p.setStyle(Paint.Style.FILL); p.setColor(unchecked((int)0xFFf2f0eaU)); c.drawCircle(13f, -13f, 3f, p);
-            // head: white face, slicked black hair, red spiral cheeks, dark eyes with red pupils, red lips
-            float hy = -44f;
-            p.setColor(unchecked((int)0xFF3a3a3aU)); c.drawCircle(0f, hy, 14.2f, p);
-            p.setColor(unchecked((int)0xFFf2f0eaU)); c.drawCircle(0f, hy, 13f, p);
-            p.setColor(unchecked((int)0xFF111111U)); rf.set(-13.5f, hy - 14f, 13f, hy - 5f); c.drawArc(rf, 180f, 180f, true, p);
-            p.setColor(unchecked((int)0xFF111111U)); c.drawCircle(5f, hy - 2f, 2.8f, p); c.drawCircle(-3f, hy - 2f, 2.4f, p);
-            p.setColor(unchecked((int)0xFFd61d24U)); c.drawCircle(5.4f, hy - 2f, 1f, p); c.drawCircle(-2.7f, hy - 2f, 0.9f, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.3f); p.setColor(unchecked((int)0xFFc0121bU));
-            for (int k = 0; k < 2; k++) {
-                float sx = k == 0 ? 8.5f : -7f, sy = hy + 4f;
-                rf.set(sx - 3.5f, sy - 3.5f, sx + 3.5f, sy + 3.5f); c.drawArc(rf, 0f, 300f, false, p);
-                rf.set(sx - 1.8f, sy - 1.8f, sx + 1.8f, sy + 1.8f); c.drawArc(rf, 60f, 270f, false, p);
-            }
-            p.setStrokeWidth(2f); p.setColor(unchecked((int)0xFFb3101aU));
-            bool talk = q.talkT > 0f && ((int) (time * 9f) & 1) == 0;
-            if (talk) { p.setStyle(Paint.Style.FILL); rf.set(1f, hy + 6f, 7f, hy + 10.5f); c.drawOval(rf, p); }
-            else c.drawLine(0.5f, hy + 8f, 7.5f, hy + 8f, p);
-            p.setStyle(Paint.Style.FILL);
-            c.restore();
-        }
-
-        // ---------------------------------------------------------------------------------- people -----
 
         private int bodyColor(Person b, int col) {
             if (b.frozenT > 0f) return tint(b, mix(col, unchecked((int)0xFFbfe6ffU), 0.62f), b.flash);
@@ -2399,6 +2214,64 @@ namespace Trastazo
             stumps(c, b);
             if (b.rb[Person.PELVIS].frozen) pin(c, b.rb[Person.PELVIS].x, b.rb[Person.PELVIS].y);
             if (b.adrenaline > 0f) { p.setStyle(Paint.Style.FILL); c.emissive(true); p.setColor(alpha(unchecked((int)0xFFffd23fU), 0.25f)); c.drawCircle(b.cx(), b.cy() - 40f, b.radius() * 0.5f, p); c.emissive(false); }
+            if ((b.kind == Person.CONSCIOUS || b.puppetT > 0f) && !b.gibbed[Person.HEAD] && !b.dead) consciousLook(c, b);
+        }
+
+        /** El Consciente's glowing eyes and the purple thread to its victim; its puppets' eyes glow too. */
+        private void consciousLook(Draw2D c, Person b) {
+            RB h = b.rb[Person.HEAD];
+            float s = b.scale, d = b.dir;
+            float ex = h.x + d * 5f * s, ey = h.y - 2.5f * s;
+            p.setStyle(Paint.Style.FILL);
+            c.emissive(true);
+            int eye = b.kind == Person.CONSCIOUS ? unchecked((int)0xFFf2eaffU) : unchecked((int)0xFFc08cffU);
+            p.setColor(alpha(unchecked((int)0xFFb48cffU), 0.35f)); c.drawCircle(ex, ey, 6f * s, p);
+            p.setColor(eye); c.drawCircle(ex, ey, 1.9f * s, p); c.drawCircle(ex - d * 5.5f * s, ey + 0.3f * s, 1.6f * s, p);
+            c.light(ex, ey, 70f, unchecked((int)0xFFb48cffU), 0.6f);
+            Person v = b.victim;
+            if (b.kind == Person.CONSCIOUS && v != null && !v.removed && b.cMode != Conscious.NONE && b.cStage >= 0) {
+                RB f = b.rb[Person.FARM_F];
+                float fx0 = f.localToWorldX(0, 11f * s + 4f), fy0 = f.localToWorldY(0, 11f * s + 4f);
+                RB vh = v.gibbed[Person.HEAD] ? v.rb[Person.CHEST] : v.rb[Person.HEAD];
+                p.setStyle(Paint.Style.STROKE);
+                for (int pass = 0; pass < 2; pass++) {
+                    p.setStrokeWidth(pass == 0 ? 7f : 2f);
+                    p.setColor(pass == 0 ? alpha(unchecked((int)0xFFb48cffU), 0.25f) : alpha(unchecked((int)0xFFe8dcffU), 0.85f));
+                    float px0 = fx0, py0 = fy0;
+                    for (int k = 1; k <= 8; k++) {
+                        float t = k / 8f;
+                        float wob = (float) Math.sin(time * 9f + k * 1.3f) * 5f * (1f - Math.abs(t - 0.5f) * 2f);
+                        float x = fx0 + (vh.x - fx0) * t, y = fy0 + (vh.y - fy0) * t + wob;
+                        c.drawLine(px0, py0, x, y, p);
+                        px0 = x; py0 = y;
+                    }
+                }
+                p.setStyle(Paint.Style.FILL);
+            }
+            c.emissive(false);
+        }
+
+        /** Black holes: a dark core, a bright purple-orange disc round it and a faint ring of bent light. */
+        private void drawPowers(Draw2D c, World w) {
+            for (int i = 0; i < w.powers.size(); i++) {
+                float[] pw = w.powers.get(i);
+                if (pw[0] != Powers.HOLE) continue;
+                float t = pw[3], k = Math.min(1f, Math.min(t / 0.8f, (Powers.HOLE_TIME - t) / 0.6f));
+                if (k <= 0f) continue;
+                float x = pw[1], y = pw[2], r = 46f * k;
+                p.setStyle(Paint.Style.FILL);
+                c.emissive(true);
+                p.setColor(alpha(unchecked((int)0xFFb48cffU), 0.18f * k)); c.drawCircle(x, y, r * 3.2f, p);
+                p.setColor(alpha(unchecked((int)0xFFffb070U), 0.45f * k)); c.drawCircle(x, y, r * 1.9f, p);
+                p.setColor(alpha(unchecked((int)0xFFb48cffU), 0.7f * k)); c.drawCircle(x, y, r * 1.45f, p);
+                c.emissive(false);
+                p.setColor(unchecked((int)0xFF020104U)); c.drawCircle(x, y, r, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f); p.setColor(alpha(unchecked((int)0xFFffffffU), 0.35f * k));
+                c.drawCircle(x, y, r * 2.6f + (float) Math.sin(time * 4f) * 4f, p);
+                p.setStyle(Paint.Style.FILL);
+                c.light(x, y, 320f, unchecked((int)0xFFb48cffU), 0.8f * k);
+                c.ripple(x, y, r * 3f, 0.5f * k);
+            }
         }
 
         private static bool gibbedBody(Person b, RB body) {

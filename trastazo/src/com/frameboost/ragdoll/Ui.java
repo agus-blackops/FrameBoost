@@ -435,7 +435,7 @@ final class Ui {
         if (ci == Items.CAT_BUILD) { drawIcon(c, Items.HOUSE, cx, cy, s); return; }
         if (ci == Items.CAT_ANIMALS) { drawIcon(c, Items.DOG, cx, cy, s); return; }
         if (ci == Items.CAT_MACHINES) { drawIcon(c, Items.SAW, cx, cy, s); return; }
-        if (ci == Items.CAT_TRAPS) { drawIcon(c, Items.BEARTRAP, cx, cy, s); return; }
+        if (ci == Items.CAT_TRAPS) { drawIcon(c, Items.GUILLOTINE, cx, cy, s); return; }
         if (ci == Items.CAT_LEVO) { drawIcon(c, Items.LEVO_COLLAPSE, cx, cy, s); return; }
         if (ci < rep.length) { drawIcon(c, rep[ci], cx, cy, s); return; }
         p.setStyle(Paint.Style.FILL);
@@ -997,42 +997,55 @@ final class Ui {
                 line(c, cx - s * 0.18f, cy - s * 0.6f, cx - s * 0.18f, cy - s * 0.1f, Math.max(1.5f, s * 0.1f), 0xCCffffff);
                 line(c, cx - s * 0.18f, cy + s * 0.15f, cx - s * 0.18f, cy + s * 0.35f, Math.max(1.5f, s * 0.1f), 0xCCffffff);
                 break;
-            case Items.BEARTRAP: {
-                box(c, cx - s * 0.8f, cy + s * 0.35f, cx + s * 0.8f, cy + s * 0.55f, 0xFF4a4f57, s * 0.05f);
-                float w2 = Math.max(1.5f, s * 0.14f);
-                for (int i = 0; i < 7; i++) {
-                    double a0 = Math.PI + i * Math.PI / 7, a1 = Math.PI + (i + 1) * Math.PI / 7;
-                    line(c, cx + (float) Math.cos(a0) * s * 0.62f, cy + s * 0.3f + (float) Math.sin(a0) * s * 0.62f, cx + (float) Math.cos(a1) * s * 0.62f, cy + s * 0.3f + (float) Math.sin(a1) * s * 0.62f, w2, 0xFF8a9099);
-                }
-                for (int i = 1; i < 6; i++) { double a = Math.PI + i * Math.PI / 6; float tx = cx + (float) Math.cos(a) * s * 0.6f, ty = cy + s * 0.3f + (float) Math.sin(a) * s * 0.6f; line(c, tx, ty, tx + (cx - tx) * 0.25f, ty + (cy + s * 0.3f - ty) * 0.25f, Math.max(1f, s * 0.08f), 0xFFdfe4ea); }
+            case Items.CONSCIOUS:
+                disc(c, cx, cy - s * 0.5f, s * 0.36f, 0xFFc9ccd4);
+                box(c, cx - s * 0.32f, cy - s * 0.12f, cx + s * 0.32f, cy + s * 0.85f, 0xFF121318, s * 0.12f);
+                disc(c, cx + s * 0.1f, cy - s * 0.55f, s * 0.08f, 0xFFb48cff);
+                disc(c, cx - s * 0.12f, cy - s * 0.55f, s * 0.07f, 0xFFb48cff);
+                line(c, cx + s * 0.35f, cy + s * 0.1f, cx + s * 0.9f, cy - s * 0.2f, Math.max(1.5f, s * 0.08f), 0xFFb48cff);
                 break;
-            }
-            case Items.PENDULUM: {
-                box(c, cx - s * 0.3f, cy - s * 0.95f, cx + s * 0.3f, cy - s * 0.78f, 0xFF3a4048, s * 0.03f);
-                line(c, cx, cy - s * 0.85f, cx + s * 0.25f, cy + s * 0.25f, Math.max(1.5f, s * 0.12f), 0xFF59616c);
-                box(c, cx - s * 0.35f, cy + s * 0.2f, cx + s * 0.85f, cy + s * 0.55f, 0xFFc9ced6, s * 0.15f);
-                line(c, cx - s * 0.3f, cy + s * 0.55f, cx + s * 0.8f, cy + s * 0.55f, Math.max(1f, s * 0.06f), 0xFFf4f7fb);
+            case Items.BATTLE:
+                disc(c, cx - s * 0.5f, cy - s * 0.45f, s * 0.24f, 0xFFe0b48a);
+                box(c, cx - s * 0.7f, cy - s * 0.2f, cx - s * 0.3f, cy + s * 0.7f, 0xFF55663a, s * 0.08f);
+                disc(c, cx + s * 0.5f, cy - s * 0.45f, s * 0.24f, 0xFF7fa65a);
+                box(c, cx + s * 0.3f, cy - s * 0.2f, cx + s * 0.7f, cy + s * 0.7f, 0xFF5d5a4a, s * 0.08f);
+                line(c, cx - s * 0.3f, cy, cx + s * 0.25f, cy - s * 0.05f, Math.max(1f, s * 0.06f), 0xFFffe08a);
                 break;
-            }
-            case Items.REVTRAP: {
-                box(c, cx - s * 0.55f, cy - s * 0.55f, cx + s * 0.55f, cy + s * 0.55f, 0xFF7a6248, s * 0.25f);
-                box(c, cx - s * 0.4f, cy - s * 0.4f, cx + s * 0.4f, cy + s * 0.4f, 0xF0161a22, s * 0.18f);
-                line(c, cx + s * 0.5f, cy + s * 0.2f, cx + s * 0.95f, cy - s * 0.1f, Math.max(1.5f, s * 0.12f), 0xFF8a929c);
-                line(c, cx + s * 0.5f, cy + s * 0.25f, cx + s * 0.95f, cy + s * 0.55f, Math.max(1.5f, s * 0.12f), 0xFF8a929c);
-                box(c, cx - s * 0.35f, cy - s * 0.9f, cx + s * 0.35f, cy - s * 0.58f, 0xFF2f343b, s * 0.05f);
-                line(c, cx - s * 0.2f, cy - s * 0.74f, cx + s * 0.2f, cy - s * 0.74f, Math.max(1f, s * 0.08f), 0xFFff2a1f);
+            case Items.SNIPER:
+                line(c, cx - s * 0.95f, cy + s * 0.15f, cx + s * 0.95f, cy + s * 0.05f, Math.max(2f, s * 0.14f), 0xFF2b2d33);
+                box(c, cx - s * 0.35f, cy - s * 0.3f, cx + s * 0.2f, cy - s * 0.12f, 0xFF15171b, s * 0.05f);
+                box(c, cx - s * 0.95f, cy + s * 0.1f, cx - s * 0.45f, cy + s * 0.4f, 0xFF5b3a1e, s * 0.05f);
                 break;
-            }
-            case Items.BILLY: {
-                disc(c, cx + s * 0.45f, cy + s * 0.6f, s * 0.28f, 0xFFb3262e);
-                disc(c, cx - s * 0.45f, cy + s * 0.65f, s * 0.22f, 0xFFb3262e);
-                box(c, cx - s * 0.25f, cy - s * 0.25f, cx + s * 0.25f, cy + s * 0.4f, 0xFF1d1f24, s * 0.1f);
-                disc(c, cx, cy - s * 0.55f, s * 0.36f, 0xFFf2f0ea);
-                disc(c, cx + s * 0.12f, cy - s * 0.6f, s * 0.07f, 0xFF111111);
-                disc(c, cx + s * 0.26f, cy - s * 0.45f, s * 0.08f, 0xFFc0121b);
-                disc(c, cx - s * 0.12f, cy - s * 0.45f, s * 0.08f, 0xFFc0121b);
+            case Items.RAILGUN:
+                box(c, cx - s * 0.9f, cy - s * 0.18f, cx + s * 0.6f, cy + s * 0.18f, 0xFF3a3f47, s * 0.08f);
+                line(c, cx + s * 0.6f, cy, cx + s * 1.0f, cy, Math.max(2f, s * 0.16f), 0xFF9cc8ff);
+                line(c, cx - s * 0.7f, cy, cx + s * 0.4f, cy, Math.max(1f, s * 0.06f), 0xFF9cc8ff);
                 break;
-            }
+            case Items.FLAMER:
+                box(c, cx - s * 0.9f, cy - s * 0.12f, cx + s * 0.1f, cy + s * 0.12f, 0xFF4a4f57, s * 0.06f);
+                box(c, cx - s * 0.75f, cy + s * 0.1f, cx - s * 0.45f, cy + s * 0.65f, 0xFFb3262e, s * 0.1f);
+                disc(c, cx + s * 0.45f, cy, s * 0.3f, 0xFFff8a1f); disc(c, cx + s * 0.4f, cy, s * 0.16f, 0xFFfff0a0);
+                break;
+            case Items.GLAUNCHER:
+                box(c, cx - s * 0.9f, cy - s * 0.2f, cx + s * 0.55f, cy + s * 0.2f, 0xFF4d5a2f, s * 0.1f);
+                disc(c, cx - s * 0.2f, cy, s * 0.28f, 0xFF2b2d33);
+                disc(c, cx + s * 0.75f, cy - s * 0.45f, s * 0.18f, 0xFF55663a);
+                break;
+            case Items.BLACKHOLE:
+                disc(c, cx, cy, s * 0.75f, 0x55b48cff); disc(c, cx, cy, s * 0.55f, 0xCCffb070); disc(c, cx, cy, s * 0.42f, 0xFFb48cff); disc(c, cx, cy, s * 0.3f, 0xFF020104);
+                break;
+            case Items.LEVITATE:
+                box(c, cx - s * 0.3f, cy - s * 0.55f, cx + s * 0.3f, cy + s * 0.05f, 0xFFc9a066, s * 0.05f);
+                for (int k = -1; k <= 1; k++) line(c, cx + k * s * 0.35f, cy + s * 0.25f, cx + k * s * 0.35f, cy + s * 0.85f, Math.max(1f, s * 0.08f), 0xFFb48cff);
+                break;
+            case Items.FIREBALL:
+                line(c, cx - s * 0.8f, cy - s * 0.8f, cx, cy, Math.max(3f, s * 0.3f), 0x88ff6a1f);
+                disc(c, cx + s * 0.15f, cy + s * 0.15f, s * 0.42f, 0xFFff6a1f); disc(c, cx + s * 0.15f, cy + s * 0.15f, s * 0.24f, 0xFFffe08a);
+                break;
+            case Items.ICEWAVE:
+                disc(c, cx, cy, s * 0.8f, 0x559fd2ef); disc(c, cx, cy, s * 0.5f, 0xAAd8f0ff);
+                for (int k = 0; k < 3; k++) { double a = k * Math.PI / 3; line(c, cx - (float) Math.cos(a) * s * 0.45f, cy - (float) Math.sin(a) * s * 0.45f, cx + (float) Math.cos(a) * s * 0.45f, cy + (float) Math.sin(a) * s * 0.45f, Math.max(1f, s * 0.07f), 0xFFffffff); }
+                break;
             case Items.LANDMINE: {
                 box(c, cx - s * 0.75f, cy + s * 0.1f, cx + s * 0.75f, cy + s * 0.5f, 0xFF3d4a2b, s * 0.15f);
                 box(c, cx - s * 0.4f, cy - s * 0.2f, cx + s * 0.4f, cy + s * 0.15f, 0xFF59683b, s * 0.15f);

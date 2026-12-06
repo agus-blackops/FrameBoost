@@ -9,7 +9,7 @@ public class Test22 {
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Unity 3.0";
+        Game.edition = "Unity 6 · 3.1";
 
         // 1. landmine: clicks when stepped on, then blows the walker apart; Activate detonates
         World w = new World(null);
@@ -100,7 +100,7 @@ public class Test22 {
         check("a switched-off laser is harmless", hp(safe) >= sh - 1f);
 
         // 5. palette, ids, persistence of the keys
-        check("the traps palette has eight items", Items.CATS[Items.CAT_TRAPS].length == 8);
+        check("the traps palette has four items", Items.CATS[Items.CAT_TRAPS].length == 4);
         check("all new traps are spawnable and keyed", Items.isSpawn(Items.LANDMINE) && Items.isSpawn(Items.LASER)
                 && Items.keyId("landmine") == Items.LANDMINE && Items.keyId("guillotine") == Items.GUILLOTINE
                 && Items.keyId("flamejet") == Items.FLAMEJET && Items.keyId("laser") == Items.LASER);

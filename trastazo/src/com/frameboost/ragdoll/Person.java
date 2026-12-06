@@ -6,7 +6,7 @@ package com.frameboost.ragdoll;
  * pushes on whatever touches the ground) while two-link IK sets the leg and arm joint targets.
  */
 final class Person extends Ent {
-    static final int HUMAN = 0, ROBOT = 1, ZOMBIE = 2, SKELETON = 3, SOLDIER = 4, MEDIC = 5, FIREFIGHTER = 6, THUG = 7, RUSTMAN = 8;
+    static final int HUMAN = 0, ROBOT = 1, ZOMBIE = 2, SKELETON = 3, SOLDIER = 4, MEDIC = 5, FIREFIGHTER = 6, THUG = 7, RUSTMAN = 8, CONSCIOUS = 9;
 
     static final int PELVIS = 0, CHEST = 1, HEAD = 2, UARM_F = 3, FARM_F = 4, UARM_B = 5, FARM_B = 6,
             THIGH_F = 7, SHIN_F = 8, FOOT_F = 9, THIGH_B = 10, SHIN_B = 11, FOOT_B = 12, NPARTS = 13;
@@ -55,6 +55,11 @@ final class Person extends Ent {
     float mass;
     float blood = 100f, maxBlood = 100f;
     boolean dead;
+    // El Consciente: what it says, who it is busy with and how; and, on its victims, the puppet strings
+    String say = "";
+    float sayT, cT, cCool, heldT, puppetT, grenadeCd = 4f;
+    int cMode, cStage = -1, puppetMode;
+    Person victim, puppeteer;
     float drownT;                   // seconds with the head under water
     float ko, tone;
     float strength = 1f, speed = 1f;
@@ -125,6 +130,7 @@ final class Person extends Ent {
             case MEDIC: p.shirt = 0xFFf4f6f8; p.pants = 0xFF3f8f9a; break;
             case FIREFIGHTER: p.shirt = 0xFFb8402c; p.pants = 0xFF2d2f36; p.flammable = false; p.blood = 120f; hpMul = 1.2f; break;
             case RUSTMAN: p.skin = 0xFFa8551f; p.shirt = 0xFF4a3220; p.pants = 0xFF2f2218; p.hair = 0xFF3a2410; p.flammable = false; p.blood = 230f; p.strength = 1.3f; p.speed = 0.85f; dens = 1.05f; hpMul = 1.8f; break;
+            case CONSCIOUS: p.skin = 0xFFc9ccd4; p.shirt = 0xFF121318; p.pants = 0xFF15161b; p.hair = 0xFF0a0a0c; p.flammable = false; p.blood = 400f; p.strength = 1.4f; dens = 1.1f; hpMul = 3f; break;
             case THUG: p.shirt = 0xFF26282e; p.pants = 0xFF3a4a6a; p.hair = 0xFF111111; p.blood = 125f; p.strength = 1.1f; hpMul = 1.2f; break;
             default: break;
         }

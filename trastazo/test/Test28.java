@@ -8,14 +8,14 @@ public class Test28 {
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Unity 3.0";
+        Game.edition = "Unity 6 · 3.1";
 
         // 1. the renewed title screen
         Game g = Harness.newGame();
         g.screens.screen = Screens.TITLE; g.screens.time = 6f;
         Harness.run(g, 0.5f);
         Harness.shot(g, out + "/u_dec_title.png");
-        check("the December news card lists the update", Screens.DECEMBER.length >= 5 && Screens.NEWS[0].startsWith("December"));
+        check("the December news card lists the update", Screens.DECEMBER.length >= 5 && (Screens.NEWS[0].startsWith("December") || Screens.NEWS[1].startsWith("December")));
 
         // 2. fire: tongues of flame, embers and soot
         World w = new World(null);

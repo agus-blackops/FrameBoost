@@ -11,7 +11,6 @@ import android.text.InputType;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -19,9 +18,8 @@ import android.widget.Toast;
 
 import java.io.File;
 
-public class MainActivity extends Activity implements Game.Host, GLGameView.Listener {
+public class MainActivity extends Activity implements Game.Host {
     private Game game;
-    private GLGameView glView;
     private Sfx sfx;
     private MusicPlayer music;
     private Vibrator vibrator;
@@ -42,38 +40,13 @@ public class MainActivity extends Activity implements Game.Host, GLGameView.List
         music.play(Music.TITLE);
         music.start();
         try { vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE); } catch (Throwable ignored) { }
-        showEngine(g.settings.gpu);
+        g.settings.gpu = false;
+        setContentView(new GameView(this, game));
         immersive();
     }
 
-    /** GPU engine (GLSurfaceView + interface overlay) or the Canvas fallback. */
-    private void showEngine(boolean gpu) {
-        if (glView != null) { glView.onPause(); glView = null; }
-        if (gpu) {
-            FrameLayout root = new FrameLayout(this);
-            glView = new GLGameView(this, game, this);
-            root.addView(glView);
-            root.addView(new GLGameView.OverlayView(this, game));
-            setContentView(root);
-        } else {
-            setContentView(new GameView(this, game));
-        }
-    }
-
-    /** The GPU engine could not start on this device: switch to Canvas and remember it. */
-    @Override public void onEngineFailed(String why) {
-        synchronized (game) {
-            game.settings.gpu = false;
-            saveSettings(game.settings);
-            game.ui.toast("Motor GPU no disponible: usando el motor Canvas");
-        }
-        showEngine(false);
-        immersive();
-    }
-
-    @Override public void switchEngine(final boolean gpu) {
-        runOnUiThread(new Runnable() { @Override public void run() { showEngine(gpu); immersive(); } });
-    }
+    /** OpenGL is gone (December update part 2): the official build is Unity 6 on Vulkan; this one draws with the system's Canvas. */
+    @Override public void switchEngine(final boolean gpu) { }
 
     private void immersive() {
         getWindow().getDecorView().setSystemUiVisibility(
@@ -165,13 +138,11 @@ public class MainActivity extends Activity implements Game.Host, GLGameView.List
         super.onPause();
         if (music != null) music.setPaused(true);
         if (game != null) synchronized (game) { game.saveScene(); }
-        if (glView != null) glView.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
         if (music != null) music.setPaused(false);
-        if (glView != null) glView.onResume();
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {

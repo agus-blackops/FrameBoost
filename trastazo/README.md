@@ -1,4 +1,4 @@
-# Trastazo Playground 6.0 — December Update
+# Trastazo Playground 6.1 — December Update (parte 2)
 
 **Trastazo Playground** (antes *Trastazo*): laboratorio de muñecos, trampas y caos para Android. La 3.3 es un juego nuevo: el motor de física, los personajes,
 la IA y el mundo se han escrito otra vez desde una hoja en blanco. Sigue siendo código propio en Java, sin
@@ -12,6 +12,36 @@ motores ni assets externos (el APK pesa ~200 KB).
 
 APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 5.0+, pantalla horizontal; se instala
 encima de las versiones anteriores).
+
+## Novedades de la 6.1 (December Update, parte 2)
+
+* **El Consciente** (en *Gente*): un NPC con conciencia propia. Sabe que está en un juego y le habla al jugador
+  («Sé que me estás mirando»; si lo agarras, se suelta). A cualquier NPC **neutral u hostil** que pongas cerca lo
+  **manipula** —le obliga a pegar a otros, a meterse en un peligro (máquinas, pinchos, trampas, fuego, explosivos) o a
+  hacerse daño hasta romperse el cuello— o **lo mata de la forma más horrible**: lo levanta en el aire con la mente, le
+  arranca brazos y piernas uno a uno y lo remata (cabeza aplastada, partido por la mitad o reventado por dentro).
+  A médicos y bomberos los deja en paz. Las balas apenas le hacen daño y se cura solo.
+* **Más poderes** (la pestaña *Efectos* pasa a llamarse *Poderes*): **agujero negro** (lo atrae todo 7 s y despedaza lo que
+  llega al centro), **levitación** (la zona flota y cae de golpe), **bola de fuego** y **ola de hielo** (congela a la gente).
+* **Más armas:** **francotirador** (atraviesa a varios), **cañón de riel** (un rayo que lo atraviesa todo y arranca
+  miembros), **lanzallamas** (mantén pulsado) y **lanzagranadas** (granada en arco que explota donde tocas).
+* **IA mejorada:** los civiles corren a esconderse **detrás de un soldado** y huyen aterrados de El Consciente; los zombis
+  **huelen la sangre** (van a por los heridos) y esprintan al final; los soldados **lanzan granadas a los grupos** (nunca si
+  hay civiles cerca) y **retroceden** ante un zombi; los matones **se ayudan** en las peleas.
+* **Más acción:** *Batalla* (en *Gente*) pone un pelotón de soldados contra una horda de zombis y matones.
+* **Solo Vulkan, adiós a OpenGL:** la versión oficial (Unity 6) usa **solo Vulkan** en Android, Windows y Linux; el motor
+  OpenGL de la versión Java se ha eliminado. Godot también usa Vulkan.
+* **Nuevo motor de física TrastazoPhys 2:** **subpasos adaptativos** (lo que va muy rápido se simula en hasta 4 pasos para
+  no atravesar cosas finas) y **solver adaptativo** (más pasadas en escenas abarrotadas).
+* **Las trampas de SAW se van:** cepo, péndulo, trampa invertida y Billy desaparecen; la categoría *Trampas* conserva la
+  mina, la guillotina, el lanzallamas y el láser.
+
+> La versión Java (APK y `.jar` de esta carpeta) dibuja con el Canvas del sistema: el «solo Vulkan» se aplica a la versión
+> oficial de Unity 6.
+
+![El Consciente](../trastazo-unity/docs/dec2-consciente.png)
+![Agujero negro](../trastazo-unity/docs/dec2-agujero-negro.png)
+![Batalla](../trastazo-unity/docs/dec2-batalla.png)
 
 ## Novedades de la 6.0 (December Update)
 

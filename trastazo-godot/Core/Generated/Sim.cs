@@ -93,10 +93,36 @@ namespace Trastazo
 
         // ------------------------------------------------------------------------------- stepping ---
 
+        /** TrastazoPhys 2: how many sub-steps the next step needs so that nothing moves more than ~3/4 of its own size. */
+        public int lastSub = 1;
+        public int substeps() {
+            float worst = 0f;
+            for (int i = 0; i < bodies.size(); i++) {
+                RB b = bodies.get(i);
+                if (b.invM == 0f || b.shapes.isEmpty()) continue;
+                float sp2 = b.vx * b.vx + b.vy * b.vy;
+                if (sp2 < 360000f) continue;                    // under 600 units/s nothing can tunnel
+                float ext = 1e9f;
+                for (int k = 0; k < b.shapes.size(); k++) {
+                    Shape s = b.shapes.get(k);
+                    float e = s.type == Shape.BOX ? Math.min(s.hl, s.hh) : s.r;
+                    if (e < ext) ext = e;
+                }
+                float ratio = (float) Math.sqrt(sp2) * DT / Math.max(2f, ext * 2f);
+                if (ratio > worst) worst = ratio;
+            }
+            lastSub = Math.max(1, Math.min(4, (int) Math.ceil(worst / 0.75f)));
+            return lastSub;
+        }
+
         public void update(float dt) {
             acc += dt;
             int n = 0;
-            while (acc >= DT && n < 6) { step(DT); acc -= DT; n++; }
+            while (acc >= DT && n < 6) {
+                int sub = substeps();
+                for (int k = 0; k < sub; k++) step(DT / sub);
+                acc -= DT; n++;
+            }
             if (n >= 6) acc = 0f;
             stepsLast = n;
         }
@@ -125,7 +151,9 @@ namespace Trastazo
             // prepare
             for (int i = 0; i < joints.size(); i++) joints.get(i).prestep(dt);
             for (int i = 0; i < nc; i++) preContact(cs[i], dt);
-            for (int it = 0; it < iters; it++) {
+            // adaptive solver: crowded scenes (many joints and contacts) get a few more passes
+            int passes = iters + (joints.size() > 260 ? 2 : 0) + (nc > 420 ? 2 : 0);
+            for (int it = 0; it < passes; it++) {
                 for (int i = 0; i < joints.size(); i++) joints.get(i).solve(dt);
                 for (int i = 0; i < nc; i++) solveContact(cs[i]);
             }
@@ -146,7 +174,7 @@ namespace Trastazo
             }
             for (int i = joints.size() - 1; i >= 0; i--) {
                 Joint j = joints.get(i);
-                j.post(dt);
+                j.post(DT);                                    // break forces measured per full step: sub-steps must not make joints weaker
                 if (j.broken) { remove(j); if (listener != null) listener.jointBroken(j); }
             }
         }

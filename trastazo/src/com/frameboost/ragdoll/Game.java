@@ -113,36 +113,30 @@ final class Game {
     float floorY() { return world.sim.floorY; }
 
     /**
-     * The cover: a live scene behind the title menu, like a poster of the game. Billy rides in from the left, a
-     * man wears the reverse bear trap with its timer counting down, a pendulum swings over a pair of victims, a
-     * pane of glass and a barrel wait on the right and a zombie shambles in. Re-staged every few seconds.
+     * The cover: a live scene behind the title menu. El Consciente stands in the middle and is about to pick a
+     * thug; a squad of soldiers faces a small horde of zombies, a barrel burns. Re-staged every few seconds.
      */
     void titleDemo() {
         clearWorld();
-        Ent billy = world.spawn(Items.BILLY, 1570, -60, 1, 1f);
-        if (billy instanceof Prop) { ((Prop) billy).on = false; titleBilly = (Prop) billy; }
-        Person victim = (Person) world.spawn(Items.HUMAN, 1750, -120, -1, 1f);
-        Ent pend = world.spawn(Items.PENDULUM, 2030, -60, 1, 1f);
-        if (pend instanceof Prop) { ((Prop) pend).on = false; titlePend = (Prop) pend; titlePendT = 4f; }
-        world.spawn(Items.HUMAN, 1960, -120, 1, 1f);
-        world.spawn(Items.HUMAN, 2100, -120, -1, 1f);
-        world.spawn(Items.BEARTRAP, 1860, -40, 1, 1f);
-        world.spawn(Items.GLASS, 2200, -80, 1, 1f);
-        world.spawn(Items.XBARREL, 2290, -40, 1, 1f);
-        world.spawn(Items.ZOMBIE, 2380, -120, -1, 1f);
-        for (int i = 0; i < 2; i++) world.spawn(Items.CRATE, 2290, -100 - i * 62, 1, 1f);
-        // the reverse bear trap goes on once the man has landed
-        titleTrapT = 0.8f;
-        titleVictim = victim;
-        if (billy instanceof Prop) Traps.say(world, (Prop) billy);
-        // the cast stands still like a poster (nobody thinks for a while), until the pendulum starts
+        Ent c = world.spawn(Items.CONSCIOUS, 1720, -120, 1, 1f);
+        world.spawn(Items.THUG, 1950, -120, -1, 1f);
+        world.spawn(Items.SOLDIER, 1280, -120, 1, 1f);
+        world.spawn(Items.SOLDIER, 1360, -120, 1, 1f);
+        world.spawn(Items.ZOMBIE, 2250, -120, -1, 1f);
+        world.spawn(Items.ZOMBIE, 2330, -120, -1, 1f);
+        world.spawn(Items.ZOMBIE, 2410, -120, -1, 1f);
+        Ent barrel = world.spawn(Items.BARREL, 2120, -40, 1, 1f);
+        if (barrel != null) world.ignite(barrel);
+        world.spawn(Items.GLASS, 1530, -80, 1, 1f);
+        for (int i = 0; i < 2; i++) world.spawn(Items.CRATE, 2560, -100 - i * 62, 1, 1f);
+        if (c instanceof Person) Conscious.say(world, (Person) c, "Sé que me estás mirando.");
+        // the cast stands still like a poster (nobody thinks for a while), then the scene starts
         for (Ent e : world.ents) if (e instanceof Person) ((Person) e).thinkT = 1e9f;
+        titleWakeT = 3.5f;
         demoT = 0;
     }
 
-    private float titleTrapT, titlePendT;
-    private Prop titlePend, titleBilly;
-    private Person titleVictim;
+    private float titleWakeT;
 
         void spawnDemo() {
         clearWorld();
@@ -277,11 +271,8 @@ final class Game {
             case Screens.A_QUALITY: settings.highQuality = !settings.highQuality; saveSettings(); break;
             case Screens.A_FPS: settings.showFps = !settings.showFps; saveSettings(); break;
             case Screens.A_ENGINE:
-                if (desktop) { ui.toast("En PC se usa el motor Java2D"); break; }
-                settings.gpu = !settings.gpu;
-                saveSettings();
-                if (host != null) host.switchEngine(settings.gpu);
-                ui.toast(settings.gpu ? "Motor gráfico: GPU (OpenGL ES)" : "Motor gráfico: Canvas");
+                ui.toast(edition != null && edition.startsWith("Unity") ? "Gráficos: Vulkan (Unity 6). OpenGL ya no se usa"
+                        : "Gráficos: los del sistema. La versión oficial (Unity 6) usa solo Vulkan");
                 break;
             case Screens.A_TEXTURES: settings.textures = !settings.textures; saveSettings(); break;
             default:
@@ -345,18 +336,9 @@ final class Game {
         float sim = paused || menu ? 0f : dtReal * (slow ? 0.3f : 1f) * mods.timescale * (slowmoT > 0 ? 0.35f : 1f);
         lastSimDt = sim;
         if (screens.screen == Screens.TITLE) {
-            if (titlePendT > 0f) {
-                titlePendT -= dtReal;
-                if (titlePendT <= 0f && titlePend != null && !titlePend.removed) titlePend.on = true;
-                if (titlePendT <= 0f && titleBilly != null && !titleBilly.removed) titleBilly.on = true;
-            }
-            if (titleTrapT > 0f) {
-                titleTrapT -= dtReal;
-                if (titleTrapT <= 0f && titleVictim != null && !titleVictim.removed) {
-                    RB h = titleVictim.rb[Person.HEAD];
-                    Ent t = world.spawn(Items.REVTRAP, h.x, h.y, 1, 1f);
-                    titleVictim = null;
-                }
+            if (titleWakeT > 0f) {
+                titleWakeT -= dtReal;
+                if (titleWakeT <= 0f) for (Ent e : world.ents) if (e instanceof Person) ((Person) e).thinkT = 0f;
             }
             demoT += dtReal;
             if (demoT > 11f) {
@@ -420,6 +402,26 @@ final class Game {
                 if (pt.fireCd <= 0) { pt.fireCd = 0.09f; if (useCharge()) fire(tool, toWorldX(pt.x), toWorldY(pt.y)); }
             }
             if (tool == Items.FIRE) igniteAt(toWorldX(pt.x), toWorldY(pt.y));
+            if (tool == Items.FLAMER && !paused) {
+                pt.fireCd -= dtReal;
+                if (pt.fireCd <= 0) {
+                    pt.fireCd = 0.035f;
+                    float tx = toWorldX(pt.x), ty = toWorldY(pt.y), side = tx < camX ? 1f : -1f;
+                    Powers.flamer(world, tx - side * 300f, ty - 20f, side * 300f, 20f);
+                }
+            }
+        }
+        // El Consciente does not like being held: after a couple of seconds it breaks free
+        for (Ptr pt : ptrs) {
+            if (!pt.down || pt.grab == null || !(pt.grab.b.user instanceof Person)) continue;
+            Person cp = (Person) pt.grab.b.user;
+            if (cp.kind != Person.CONSCIOUS || cp.dead || cp.heldT < 2f) continue;
+            world.sim.remove(pt.grab);
+            pt.grab = null;
+            cp.heldT = 0f;
+            fx.ring(cp.cx(), cp.cy(), 160f);
+            Conscious.say(world, cp, "He dicho que no me toques.");
+            haptic(60);
         }
         // the mouse joints tell the world who is being held
         world.grabCount = 0;
@@ -478,28 +480,32 @@ final class Game {
         p.setFakeBoldText(false);
     }
 
-    /** Billy talks: a speech bubble over his head. */
+    /** El Consciente talks: a speech bubble over its head. */
     private void speech(Canvas c) {
         for (int i = 0; i < world.ents.size(); i++) {
             Ent e = world.ents.get(i);
-            if (!(e instanceof Prop)) continue;
-            Prop q = (Prop) e;
-            if (q.type != Items.BILLY || q.talkT <= 0f || q.removed) continue;
-            String line = Traps.BILLY_LINES[q.talkLine % Traps.BILLY_LINES.length];
-            float a = Math.min(1f, Math.min(q.talkT * 3f, (3.2f - q.talkT) * 6f));
-            float x = (q.cx() - camX) * zoom + sw / 2f, y = (q.cy() - 70f - camY) * zoom + sh / 2f;
+            if (!(e instanceof Person)) continue;
+            Person q = (Person) e;
+            if (q.sayT <= 0f || q.removed || q.say == null || q.say.length() == 0) continue;
+            String line = q.say;
+            float a = Math.min(1f, Math.min(q.sayT * 3f, (3.2f - q.sayT) * 6f));
+            RB h = q.rb[Person.HEAD];
+            float x = (h.x - camX) * zoom + sw / 2f, y = (h.y - 30f - camY) * zoom + sh / 2f;
             p.setTextSize(13 * density);
             p.setFakeBoldText(true);
             float tw = p.measureText(line), pad = 10 * density;
             float bx = Math.max(6 * density, Math.min(sw - tw - 2 * pad - 6 * density, x - tw / 2 - pad)), by = y - 36 * density;
             p.setStyle(Paint.Style.FILL);
-            p.setColor(Renderer.alpha(0xFF0b0e14, 0.85f * a));
+            p.setColor(Renderer.alpha(0xFF0b0e14, 0.88f * a));
             bubble.set(bx, by, bx + tw + 2 * pad, by + 28 * density);
             c.drawRoundRect(bubble, 10 * density, 10 * density, p);
             android.graphics.Path tail = new android.graphics.Path();
             tail.moveTo(x - 6 * density, by + 27 * density); tail.lineTo(x + 6 * density, by + 27 * density); tail.lineTo(x, by + 38 * density); tail.close();
             c.drawPath(tail, p);
-            p.setColor(Renderer.alpha(0xFFff3b30, a));
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * density); p.setColor(Renderer.alpha(0xFFb48cff, a));
+            c.drawRoundRect(bubble, 10 * density, 10 * density, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Renderer.alpha(0xFFe8dcff, a));
             p.setTextAlign(Paint.Align.LEFT);
             c.drawText(line, bx + pad, by + 19 * density, p);
             p.setFakeBoldText(false);
@@ -558,14 +564,6 @@ final class Game {
     };
 
     /** Per-frame settings for the GPU engine (lighting mood, flash, quality). */
-    void setupEngine(GLEngine e) {
-        int t = Math.max(0, Math.min(AMBIENT.length - 1, renderer.theme));
-        e.ambR = AMBIENT[t][0]; e.ambG = AMBIENT[t][1]; e.ambB = AMBIENT[t][2];
-        e.flash = Math.min(0.8f, fx.flash * 0.75f);
-        e.effects = settings.highQuality;
-        e.vignette = t == 2 || t == 4 ? 0.8f : 0.5f;
-    }
-
     /** Everything that is interface, drawn on top of the world (a Canvas overlay on the GPU path). */
     void drawOverlay(Canvas c) {
         Challenges.drawOverlay(c, this, p);
@@ -593,7 +591,7 @@ final class Game {
                 c.drawCircle(pt.x, pt.y, 22 * density, p);
                 p.setStyle(Paint.Style.FILL);
                 ui.drawIcon(c, tool, pt.x, pt.y, 18 * density);
-            } else if (Items.isShot(tool) || tool == Items.LIGHTNING || tool == Items.DETONATE || tool == Items.NUKE || tool == Items.PUSH || Items.isLevo(tool)) {
+            } else if (Items.isShot(tool) || tool == Items.LIGHTNING || tool == Items.DETONATE || tool == Items.NUKE || tool == Items.PUSH || Items.isLevo(tool) || Items.isPower(tool) || tool == Items.FLAMER) {
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(2f * density);
                 p.setColor(0xCCffffff);
@@ -709,7 +707,7 @@ final class Game {
         pt.role = R_TOOL;
         float wx = toWorldX(x), wy = toWorldY(y);
         pt.fireCd = 0.09f;
-        boolean instant = Items.isShot(tool) || tool == Items.LIGHTNING || tool == Items.DETONATE || tool == Items.NUKE || tool == Items.PUSH;
+        boolean instant = Items.isShot(tool) || tool == Items.LIGHTNING || tool == Items.DETONATE || tool == Items.NUKE || tool == Items.PUSH || Items.isPower(tool);
         if (instant && !useCharge()) return;
         switch (tool) {
             case Items.DELETE: deleteAt(wx, wy); break;
@@ -724,9 +722,13 @@ final class Game {
                 if (inspected == null) ui.toast("Toca a una persona para inspeccionarla");
                 break;
             }
-            case Items.PISTOL: case Items.SHOTGUN: case Items.ROCKET: case Items.RIFLE:
+            case Items.PISTOL: case Items.SHOTGUN: case Items.ROCKET: case Items.RIFLE: case Items.SNIPER: case Items.RAILGUN: case Items.GLAUNCHER:
                 fire(tool, wx, wy); break;
             case Items.LIGHTNING: world.lightning(wx, wy); break;
+            case Items.BLACKHOLE: Powers.start(world, Powers.HOLE, wx, Math.min(wy, floorY() - 140f)); ui.toast("Agujero negro"); break;
+            case Items.LEVITATE: Powers.start(world, Powers.LIFT, wx, wy); ui.toast("Levitación"); break;
+            case Items.FIREBALL: fire(Items.FIREBALL, wx, wy); break;
+            case Items.ICEWAVE: Powers.iceWave(world, wx, wy); break;
             case Items.DETONATE: world.explode(wx, wy, 330f, 1900f, 95f, true); break;
             case Items.NUKE: world.explode(wx, Math.min(wy, floorY() - 60), 1400f, 4200f, 420f, true); break;
             case Items.PUSH: world.push(wx, wy); break;
@@ -1153,6 +1155,10 @@ final class Game {
             case Items.RIFLE: world.shoot(null, ox, oy, dx, dy, 40f, 1600f, 3); break;
             case Items.SHOTGUN: world.shotgun(ox, oy, dx, dy); break;
             case Items.ROCKET: world.launchRocket(ox, oy, dx, dy, null); break;
+            case Items.SNIPER: world.shoot(null, ox, oy, dx, dy, 120f, 2400f, 6); world.rumble += 0.25f; break;
+            case Items.RAILGUN: Powers.rail(world, ox, oy, dx, dy); break;
+            case Items.GLAUNCHER: Powers.lob(world, ox, oy - 120f, tx, ty); world.stats.grenades++; break;
+            case Items.FIREBALL: world.launchMeteor(ox, oy - 200f, dx, dy + 200f, 170f); break;
             default: break;
         }
         fx.sparks(ox, oy, 3, 0xFFffd25a);
@@ -1225,7 +1231,7 @@ final class Game {
                 q.on = !q.on;
                 ui.toast(Items.find(q.type).name + (q.on ? ": encendida" : ": apagada"));
                 break;
-            case Items.BEARTRAP: case Items.PENDULUM: case Items.REVTRAP: case Items.BILLY: case Items.LANDMINE: case Items.GUILLOTINE: case Items.FLAMEJET: case Items.LASER:
+            case Items.LANDMINE: case Items.GUILLOTINE: case Items.FLAMEJET: case Items.LASER:
                 ui.toast(Traps.activate(world, q));
                 break;
             case Items.TURRET: case Items.DRONE:

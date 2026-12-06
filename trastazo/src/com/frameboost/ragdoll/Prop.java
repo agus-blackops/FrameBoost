@@ -317,39 +317,6 @@ final class Prop extends Ent {
                 b.user = p; p.bodies.add(b);
                 break;
             }
-            case Items.BEARTRAP: {
-                p.color = 0xFF5d6168; p.hw = 30f; p.hh = 5f; p.on = true; p.sharp = false;
-                b = box(p, x, y - 5f, 30f, 5f, 3f, 0.9f, 0f);
-                break;
-            }
-            case Items.PENDULUM: {
-                // a static mount and a long arm with a crescent blade, swung kinematically around the mount
-                p.color = 0xFF6f7782; p.param = 250f; p.hw = 46f; p.hh = 125f; p.on = true; p.sharp = true;
-                RB mount = new RB(x, y, 0);
-                Shape ms = Shape.box(26f, 9f).mat(3f, 0.8f, 0.05f).col(0xFF3a4048); ms.user = p; mount.add(ms);
-                mount.user = p; p.bodies.add(mount);
-                b = new RB(x, y, 0);
-                Shape arm = Shape.capsule(105f, 3.5f).at(0, 112f, (float) Math.PI / 2).mat(2f, 0.6f, 0.05f).col(0xFF4a5059); arm.user = p;
-                Shape blade = Shape.box(46f, 11f).at(0, 236f, 0).mat(4f, 0.6f, 0.02f).col(0xFFc9ced6); blade.user = p;
-                b.add(arm); b.add(blade);
-                b.user = p; p.bodies.add(b);
-                break;
-            }
-            case Items.REVTRAP: {
-                p.color = 0xFF6b5a44; p.hw = 15f; p.hh = 12f; p.work = 12f;
-                b = box(p, x, y, 15f, 12f, 1.6f, 0.8f, 0.05f);
-                break;
-            }
-            case Items.BILLY: {
-                p.color = 0xFFf2f0ea; p.hw = 22f; p.hh = 38f; p.on = true; p.face = 1;
-                b = new RB(x, y, 0);
-                Shape body = Shape.box(12f, 26f).at(0, -8f, 0).mat(0.8f, 0.3f, 0.05f).col(0xFF1d1f24); body.user = p;
-                Shape wf = Shape.circle(13f).at(18f, 26f, 0).mat(1.2f, 0.002f, 0.05f).col(0xFFb3262e); wf.user = p;
-                Shape wb = Shape.circle(10f).at(-18f, 29f, 0).mat(1.2f, 0.002f, 0.05f).col(0xFFb3262e); wb.user = p;
-                b.add(body); b.add(wf); b.add(wb);
-                b.user = p; p.bodies.add(b);
-                break;
-            }
             case Items.LANDMINE: {
                 p.color = 0xFF4b5320; p.hw = 16f; p.hh = 5f; p.on = true; p.thinkT = 1.2f; p.ammo = 0;
                 b = box(p, x, y - 5f, 16f, 5f, 3f, 0.9f, 0f);

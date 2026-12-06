@@ -5,15 +5,15 @@ final class Items {
     private Items() { }
 
     static final int HAND = 0, DELETE = 1, FREEZE = 2, CUT = 3, INSPECT = 4, ROPE = 5, WELD = 6, HINGE = 7, ACTIVATE = 8,
-            HUMAN = 10, GIANT = 11, KID = 12, CROWD = 13, ROBOT = 14, ZOMBIE = 15, SKELETON = 16, SOLDIER = 17, MEDIC = 18, FIREFIGHTER = 19, THUG = 20, RUSTMAN = 21,
+            HUMAN = 10, GIANT = 11, KID = 12, CROWD = 13, ROBOT = 14, ZOMBIE = 15, SKELETON = 16, SOLDIER = 17, MEDIC = 18, FIREFIGHTER = 19, THUG = 20, RUSTMAN = 21, CONSCIOUS = 22, BATTLE = 23,
             CRATE = 30, BIGCRATE = 31, PLANK = 32, BARREL = 33, BALL = 34, BALLOON = 35, WHEEL = 36, MOTOR = 37, THRUSTER = 38, BOWLING = 39,
             MELON = 40, STEEL = 41, PLATFORM = 42,
             GRENADE = 50, DYNAMITE = 51, TNT = 52, XBARREL = 53, C4 = 54, DETONATE = 55, NUKE = 56,
-            PISTOL = 60, RIFLE = 61, SHOTGUN = 62, ROCKET = 63, KNIFE = 64, SWORD = 65, GUN_PISTOL = 66, GUN_RIFLE = 67, GUN_MG = 68, TURRET = 69, DRONE = 70,
-            FIRE = 80, LIGHTNING = 81, PUSH = 82,
+            PISTOL = 60, RIFLE = 61, SHOTGUN = 62, ROCKET = 63, KNIFE = 64, SWORD = 65, GUN_PISTOL = 66, GUN_RIFLE = 67, GUN_MG = 68, TURRET = 69, DRONE = 70, SNIPER = 71, FLAMER = 72, GLAUNCHER = 73, RAILGUN = 74,
+            FIRE = 80, LIGHTNING = 81, PUSH = 82, BLACKHOLE = 83, LEVITATE = 84, FIREBALL = 85, ICEWAVE = 86,
             SYR_HEAL = 90, SYR_ADRENALINE = 91, SYR_LIFE = 92, SYR_ZOMBIE = 93, SYR_ACID = 94, SYR_SEDATIVE = 95, SYR_FREEZE = 96,
             ROPE_ITEM = 100, ANCHOR_ITEM = 101, HOUSE = 110, BRIDGE = 111, TOWER = 112, WALL = 113, CAR = 114, PYRAMID = 115, CASTLE = 116, GREENHOUSE = 117, DOMINOES = 118, SCAFFOLD = 119, DOG = 120, PIG = 121, RAT = 122, POOP = 123, BLOCK = 130, SAW = 140, SPIKES = 141, FAN = 142, CRUSHER = 143, TESLA = 144, BAT = 145, HAMMER = 146, FRIDGE = 147,
-            GLASS = 154, RUSTBAR = 155, CRANE = 162, LEVO_COLLAPSE = 170, LEVO_QUAKE = 171, LEVO_STRIKE = 172, LEVO_TORNADO = 173, LEVO_FLOOD = 174, LEVO_METEOR = 175, LEVO_STORM = 176, BUILDING = 160, SKYSCRAPER = 161, LANDMINE = 156, GUILLOTINE = 157, FLAMEJET = 158, LASER = 159, BEARTRAP = 150, PENDULUM = 151, REVTRAP = 152, BILLY = 153, MOD_CREATE = 999, MOD_BASE = 1000, STYLE_BASE = 2000;
+            GLASS = 154, RUSTBAR = 155, CRANE = 162, LEVO_COLLAPSE = 170, LEVO_QUAKE = 171, LEVO_STRIKE = 172, LEVO_TORNADO = 173, LEVO_FLOOD = 174, LEVO_METEOR = 175, LEVO_STORM = 176, BUILDING = 160, SKYSCRAPER = 161, LANDMINE = 156, GUILLOTINE = 157, FLAMEJET = 158, LASER = 159, MOD_CREATE = 999, MOD_BASE = 1000, STYLE_BASE = 2000;
 
     static final class Item {
         final int id;
@@ -22,7 +22,7 @@ final class Items {
     }
 
     static final String PLACE = "Toca para colocar";
-    static final String[] CAT_NAMES = {"Herramientas", "Gente", "Objetos", "Explosivos", "Armas", "Efectos", "Jeringas", "Taller", "Estilo", "Desafío", "Construir", "Animales", "Máquinas", "Trampas SAW", "Levolution"};
+    static final String[] CAT_NAMES = {"Herramientas", "Gente", "Objetos", "Explosivos", "Armas", "Poderes", "Jeringas", "Taller", "Estilo", "Desafío", "Construir", "Animales", "Máquinas", "Trampas", "Levolution"};
     static final int CAT_TOOLS = 0, CAT_PEOPLE = 1, CAT_OBJECTS = 2, CAT_EXPLOSIVES = 3, CAT_WEAPONS = 4, CAT_FX = 5, CAT_SYRINGES = 6, CAT_MODS = 7, CAT_STYLE = 8, CAT_CHAL = 9, CAT_BUILD = 10, CAT_ANIMALS = 11, CAT_MACHINES = 12, CAT_TRAPS = 13, CAT_LEVO = 14;
     /** Tabs shown in the normal sandbox, the constructions first (the easiest way to start building). */
     static final int[] PALETTE = {CAT_BUILD, CAT_LEVO, 0, 1, CAT_ANIMALS, 2, CAT_MACHINES, CAT_TRAPS, 3, 4, 5, 6, 7, 8};
@@ -51,6 +51,8 @@ final class Items {
             new Item(FIREFIGHTER, "Bombero", PLACE + " · IA: apaga lo que arde"),
             new Item(THUG, "Matón", PLACE + " · IA: busca pelea con quien pille"),
             new Item(RUSTMAN, "Hombre óxido", PLACE + " · garras de acero: mata o infecta de óxido a quien alcanza"),
+            new Item(CONSCIOUS, "El Consciente", PLACE + " · tiene conciencia propia: manipula o mata de la peor forma a cualquier NPC neutral u hostil"),
+            new Item(BATTLE, "Batalla", PLACE + " · un pelotón de soldados contra una horda de zombis y matones"),
         },
         {
             new Item(CRATE, "Caja", PLACE),
@@ -83,6 +85,10 @@ final class Items {
             new Item(RIFLE, "Rifle", "Mantén pulsado para ráfaga · atraviesa"),
             new Item(SHOTGUN, "Escopeta", "Toca para disparar perdigones"),
             new Item(ROCKET, "Cohete", "Toca para lanzar un cohete explosivo"),
+            new Item(SNIPER, "Francotirador", "Toca: un disparo enorme que atraviesa a varios"),
+            new Item(RAILGUN, "Cañón de riel", "Toca: un rayo que lo atraviesa todo y arranca miembros"),
+            new Item(FLAMER, "Lanzallamas", "Mantén pulsado: un chorro de fuego"),
+            new Item(GLAUNCHER, "Lanzagranadas", "Toca: lanza una granada en arco que explota donde tocas"),
             new Item(KNIFE, "Cuchillo", PLACE + " · agarra y apuñala"),
             new Item(SWORD, "Espada", PLACE + " · agarra y corta"),
             new Item(BAT, "Bate", PLACE + " · agárralo y golpea"),
@@ -97,6 +103,10 @@ final class Items {
             new Item(FIRE, "Fuego", "Desliza sobre algo para prenderle fuego"),
             new Item(LIGHTNING, "Rayo", "Toca para lanzar un rayo"),
             new Item(PUSH, "Onda", "Toca para empujar con una onda de choque"),
+            new Item(BLACKHOLE, "Agujero negro", "Toca: lo atrae todo durante 7 s y despedaza lo que llega al centro"),
+            new Item(LEVITATE, "Levitación", "Toca: lo de la zona flota 5 s... y cae de golpe"),
+            new Item(FIREBALL, "Bola de fuego", "Toca: una bola de fuego que explota e incendia"),
+            new Item(ICEWAVE, "Ola de hielo", "Toca: congela a la gente de la zona (un golpe fuerte y se rompen)"),
         },
         {
             new Item(SYR_HEAL, "Curación", "Cura heridas, huesos rotos y quemaduras"),
@@ -138,10 +148,6 @@ final class Items {
             new Item(RUSTBAR, "Barra de óxido", PLACE + " · quien la toque se infecta y en segundos se convierte en Hombre óxido"),
         },
         {
-            new Item(BEARTRAP, "Cepo", PLACE + " en el suelo · atrapa el pie que lo pisa · Activar: volver a armarlo"),
-            new Item(PENDULUM, "Péndulo", PLACE + " · una cuchilla gigante que oscila · Activar: parar/arrancar"),
-            new Item(REVTRAP, "Trampa invertida", "Tócalo sobre una cabeza · cuenta atrás de 12 s · Activar: liberarlo a tiempo"),
-            new Item(BILLY, "Billy", PLACE + " · el muñeco del triciclo · Activar: \"Quiero jugar a un juego\""),
             new Item(LANDMINE, "Mina", PLACE + " en el suelo · explota poco después de pisarla · Activar: detonar"),
             new Item(GUILLOTINE, "Guillotina", PLACE + " · la cuchilla cae sobre quien pase debajo · Activar: soltarla"),
             new Item(FLAMEJET, "Lanzallamas", PLACE + " en el suelo · escupe fuego a ráfagas · Activar: encender/apagar"),
@@ -183,9 +189,9 @@ final class Items {
     static boolean isAnimal(int id) { return id >= DOG && id <= RAT; }
     static boolean isMachine(int id) { return (id >= SAW && id <= TESLA) || id == RUSTBAR; }
     static boolean isLevo(int id) { return id >= LEVO_COLLAPSE && id <= LEVO_STORM; }
-    static boolean isTrap(int id) { return (id >= BEARTRAP && id <= BILLY) || (id >= LANDMINE && id <= LASER); }
+    static boolean isTrap(int id) { return id >= LANDMINE && id <= LASER; }
     /** Traps bolted to the floor: they are frozen when placed. */
-    static boolean isFixedTrap(int id) { return id == BEARTRAP || id == PENDULUM || (id >= LANDMINE && id <= LASER); }
+    static boolean isFixedTrap(int id) { return id >= LANDMINE && id <= LASER; }
 
     static boolean isSpawn(int id) {
         return isBuild(id) || (id >= HUMAN && id <= PLATFORM) || (id >= GRENADE && id <= XBARREL) || id == C4 || id == KNIFE || id == SWORD
@@ -193,14 +199,15 @@ final class Items {
     }
 
     static boolean isSyringe(int id) { return id >= SYR_HEAL && id <= SYR_FREEZE; }
-    static boolean isShot(int id) { return id == PISTOL || id == RIFLE || id == SHOTGUN || id == ROCKET; }
+    static boolean isShot(int id) { return id == PISTOL || id == RIFLE || id == SHOTGUN || id == ROCKET || id == SNIPER || id == RAILGUN || id == GLAUNCHER; }
+    static boolean isPower(int id) { return id >= BLACKHOLE && id <= ICEWAVE; }
 
     static final String[] KEYS = {"human", "giant", "kid", "robot", "zombie", "skeleton", "soldier", "medic", "firefighter", "thug", "crate", "bigcrate",
             "plank", "barrel", "ball", "balloon", "steel", "wheel", "motor", "thruster", "bowling", "melon", "grenade", "dynamite", "tnt", "xbarrel",
-            "knife", "sword", "platform", "c4", "pistolgun", "riflegun", "minigun", "turret", "drone", "dog", "pig", "rat", "poop", "saw", "spikes", "fan", "crusher", "tesla", "bat", "hammer", "fridge", "beartrap", "pendulum", "reversetrap", "billy", "glass", "rustman", "rustbar", "landmine", "guillotine", "flamejet", "laser"};
+            "knife", "sword", "platform", "c4", "pistolgun", "riflegun", "minigun", "turret", "drone", "dog", "pig", "rat", "poop", "saw", "spikes", "fan", "crusher", "tesla", "bat", "hammer", "fridge", "glass", "rustman", "rustbar", "landmine", "guillotine", "flamejet", "laser"};
     static final int[] KEY_IDS = {HUMAN, GIANT, KID, ROBOT, ZOMBIE, SKELETON, SOLDIER, MEDIC, FIREFIGHTER, THUG, CRATE, BIGCRATE,
             PLANK, BARREL, BALL, BALLOON, STEEL, WHEEL, MOTOR, THRUSTER, BOWLING, MELON, GRENADE, DYNAMITE, TNT, XBARREL,
-            KNIFE, SWORD, PLATFORM, C4, GUN_PISTOL, GUN_RIFLE, GUN_MG, TURRET, DRONE, DOG, PIG, RAT, POOP, SAW, SPIKES, FAN, CRUSHER, TESLA, BAT, HAMMER, FRIDGE, BEARTRAP, PENDULUM, REVTRAP, BILLY, GLASS, RUSTMAN, RUSTBAR, LANDMINE, GUILLOTINE, FLAMEJET, LASER};
+            KNIFE, SWORD, PLATFORM, C4, GUN_PISTOL, GUN_RIFLE, GUN_MG, TURRET, DRONE, DOG, PIG, RAT, POOP, SAW, SPIKES, FAN, CRUSHER, TESLA, BAT, HAMMER, FRIDGE, GLASS, RUSTMAN, RUSTBAR, LANDMINE, GUILLOTINE, FLAMEJET, LASER};
 
     static int keyId(String k) {
         for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(k)) return KEY_IDS[i];

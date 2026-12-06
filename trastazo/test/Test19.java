@@ -88,7 +88,7 @@ public class Test19 {
         w6.spawn(Items.ZOMBIE, 1650, -140, -1, 1f);
         run(w6, 2f);
         WorldTest.shot(w6, out + "/r_models.png", 1200, -110, 1.4f);
-        check("the people palette has the Rust Man", Items.CATS[Items.CAT_PEOPLE].length == 12);
+        check("the people palette has the Rust Man", Items.CATS[Items.CAT_PEOPLE].length == 14);
         Game gp = Harness.newGame();
         gp.ui.stripOpen = true; gp.ui.cat = Items.CAT_MACHINES;
         gp.world.spawn(Items.RUSTBAR, 1450, -40, 1, 1f);

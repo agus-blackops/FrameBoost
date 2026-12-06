@@ -123,7 +123,9 @@ final class Mind {
     // ------------------------------------------------------------------------------- decisions ---
 
     static void think(World w, Person p) {
+        if (p.puppetT > 0f && p.puppeteer != null && !p.puppeteer.dead && !p.puppeteer.removed) { Conscious.puppet(w, p); return; }
         switch (p.kind) {
+            case Person.CONSCIOUS: Conscious.think(w, p); break;
             case Person.HUMAN: civilian(w, p); break;
             case Person.SOLDIER: soldier(w, p); break;
             case Person.MEDIC: medic(w, p); break;
@@ -137,6 +139,37 @@ final class Mind {
     }
 
     private static void civilian(World w, Person p) {
+        // IA mejorada: El Consciente at work is terrifying; when in danger, run to a soldier and hide behind him
+        Person horror = null;
+        for (int i = 0; i < w.ents.size(); i++) {
+            Ent e = w.ents.get(i);
+            if (e instanceof Person && ((Person) e).kind == Person.CONSCIOUS && !((Person) e).dead && Math.abs(Mind.px((Person) e) - px(p)) < 650f) { horror = (Person) e; break; }
+        }
+        if (horror != null && horror.victim != null && horror.victim != p) {
+            p.walk = px(horror) > px(p) ? -1 : 1; p.run = true; p.armsUp = true; p.target = null;
+            p.mood = "Aterrado";
+            return;
+        }
+        int run = danger(w, p, true, true);
+        if (run != 0) {
+            Person guard = null;
+            float bd = 900f;
+            for (int i = 0; i < w.ents.size(); i++) {
+                Ent e = w.ents.get(i);
+                if (!(e instanceof Person) || e == p) continue;
+                Person o = (Person) e;
+                if (o.kind != Person.SOLDIER || o.dead || !o.able) continue;
+                float d = (px(o) - px(p)) * run;               // only soldiers on the side it runs to
+                if (d > -40f && d < bd) { bd = d; guard = o; }
+            }
+            if (guard != null) {
+                float spot = px(guard) + run * 70f;           // behind the soldier
+                float dx = spot - px(p);
+                p.walk = Math.abs(dx) > 30f ? (dx > 0 ? 1 : -1) : 0; p.run = true; p.target = null;
+                p.mood = "Se esconde tras el soldado";
+                return;
+            }
+        }
         if (flee(w, p, true, true)) return;
         if (p.panicT > 0f) {            // something horrible happened nearby: run away from it
             p.walk = p.alarmX > px(p) ? -1 : 1; p.run = true; p.armsUp = true; p.target = null;
@@ -204,11 +237,11 @@ final class Mind {
                 Ent e = w.ents.get(i);
                 if (!(e instanceof Prop)) continue;
                 Prop q = (Prop) e;
-                boolean hazard = (q.type == Items.SAW && q.on) || q.type == Items.SPIKES || (q.type == Items.CRUSHER && q.on) || (q.type == Items.TESLA && q.on) || (q.type == Items.PENDULUM && q.on) || (q.type == Items.RUSTBAR && q.on) || (q.type == Items.FLAMEJET && q.on) || (q.type == Items.LASER && q.on) || (q.type == Items.GUILLOTINE && q.on);
+                boolean hazard = (q.type == Items.SAW && q.on) || q.type == Items.SPIKES || (q.type == Items.CRUSHER && q.on) || (q.type == Items.TESLA && q.on) || (q.type == Items.RUSTBAR && q.on) || (q.type == Items.FLAMEJET && q.on) || (q.type == Items.LASER && q.on) || (q.type == Items.GUILLOTINE && q.on);
                 if (!hazard || q.removed || Math.abs(q.cy() - pel.y) > 300f) continue;
                 float reach = q.type == Items.TESLA ? 300f : (q.type == Items.SPIKES ? 110f : 170f);
                 float dx = (q.cx() - pel.x) * d;
-                float half = q.type == Items.CRUSHER ? q.hw : (q.type == Items.SPIKES ? q.hw : (q.type == Items.PENDULUM ? 70f : (q.type == Items.RUSTBAR ? 24f : (q.type == Items.LASER ? 125f : (q.type == Items.GUILLOTINE ? 50f : 34f)))));
+                float half = q.type == Items.CRUSHER ? q.hw : (q.type == Items.SPIKES ? q.hw : (q.type == Items.RUSTBAR ? 24f : (q.type == Items.LASER ? 125f : (q.type == Items.GUILLOTINE ? 50f : 34f))));
                 if (dx > -half && dx - half < reach) { p.walk = -d; p.mood = "Evita el peligro"; return; }
             }
         }
@@ -245,6 +278,19 @@ final class Mind {
     private static void zombie(World w, Person p) {
         p.armsForward = true;
         Person prey = nearestPrey(w, p, 1500f);
+        // IA mejorada: they smell blood (the wounded are picked first) and rush the last stretch
+        float best = 1e9f;
+        for (int i = 0; i < w.ents.size(); i++) {
+            Ent e = w.ents.get(i);
+            if (!(e instanceof Person) || e == p) continue;
+            Person o = (Person) e;
+            if (o.dead || o.kind == Person.ZOMBIE || o.kind == Person.SKELETON || o.infected > 0f) continue;
+            float d = Math.abs(px(o) - px(p)) + Math.abs(py(o) - py(p)) * 0.5f;
+            if (d > 1500f) continue;
+            float score = d * (0.55f + 0.45f * Math.min(1f, o.blood / Math.max(1f, o.maxBlood)));
+            if (score < best) { best = score; prey = o; }
+        }
+        if (prey != null && Math.abs(px(prey) - px(p)) < 380f) p.run = true;
         p.target = prey;
         if (prey == null) { p.mood = "Merodeando"; return; }
         p.mood = "Cazando";
@@ -335,6 +381,28 @@ final class Mind {
             return;
         }
         if (adx > 950f) { p.walk = dx > 0 ? 1 : -1; p.mood = "Avanzando"; }
+        // IA mejorada: a grenade into a group, and a step back from a zombie that gets too close
+        if (p.grenadeCd <= 0f && adx > 330f && adx < 900f && p.upright()) {
+            int near = 0;
+            for (int i = 0; i < w.ents.size(); i++) {
+                Ent e = w.ents.get(i);
+                if (e instanceof Person && ((Person) e).hostile() && Math.abs(cxOf(e) - t.rb[Person.CHEST].x) < 230f) near++;
+            }
+            boolean friendly = false;
+            for (int i = 0; i < w.ents.size(); i++) {
+                Ent e = w.ents.get(i);
+                if (e instanceof Person && e != p && !((Person) e).hostile() && !((Person) e).dead && Math.abs(cxOf(e) - t.rb[Person.CHEST].x) < 260f) friendly = true;
+            }
+            if (near >= 3 && !friendly) {
+                p.grenadeCd = 9f;
+                p.punch = true; p.punchT = 0.3f;
+                Powers.lob(w, wristX(p), wristY(p) - 30f, t.rb[Person.CHEST].x, t.rb[Person.CHEST].y);
+                w.stats.grenades++;
+                p.mood = "¡Granada!";
+                return;
+            }
+        }
+        if (t.kind == Person.ZOMBIE && adx < 230f && adx > 90f * p.scale && p.shotCd > 0.1f) { p.walk = dx > 0 ? -1 : 1; p.mood = "Retrocede"; return; }
         RB tg = t.rb[Person.HEAD];
         float tx = tg.x + tg.vx * 0.05f, ty = tg.y + tg.vy * 0.05f;
         aimAt(p, tx, ty);
@@ -361,7 +429,7 @@ final class Mind {
         p.mood = "Disparando";
     }
 
-    private static void strike(World w, Person p, Person t, float dmg, float power) {
+    static void strike(World w, Person p, Person t, float dmg, float power) {
         p.punch = true; p.punchT = 0.28f;
         p.shotCd = 0.65f + w.rnd.nextFloat() * 0.3f;
         aimAt(p, t.rb[Person.HEAD].x, t.rb[Person.HEAD].y + 10f);
@@ -469,6 +537,13 @@ final class Mind {
         Person z = nearestHostile(w, p.rb[Person.CHEST].x, p.rb[Person.CHEST].y, 260f, p);
         if (z != null && z.kind == Person.ZOMBIE) { p.walk = px(z) > px(p) ? -1 : 1; p.run = true; p.mood = "Huyendo"; return; }
         Person t = nearestVictim(w, p, 1400f);
+        // IA mejorada: a thug joins a mate who is already in a fight
+        for (int i = 0; i < w.ents.size(); i++) {
+            Ent e = w.ents.get(i);
+            if (!(e instanceof Person) || e == p) continue;
+            Person o = (Person) e;
+            if (o.kind == Person.THUG && !o.dead && o.target instanceof Person && !((Person) o.target).dead && Math.abs(px(o) - px(p)) < 600f) { t = (Person) o.target; break; }
+        }
         p.target = t;
         if (t == null) { p.mood = "Aburrido"; return; }
         float dx = t.rb[Person.CHEST].x - p.rb[Person.CHEST].x;
@@ -487,6 +562,13 @@ final class Mind {
 
     /** Per frame: the firefighter's hose. */
     static void tick(World w, Person p, float dt) {
+        if (p.grenadeCd > 0f) p.grenadeCd -= dt;
+        if (p.kind == Person.CONSCIOUS) Conscious.tick(w, p, dt);
+        if (p.puppetT > 0f) {
+            p.puppetT -= dt;
+            if (!p.dead && p.puppeteer != null && !p.puppeteer.dead) { p.ko = 0f; p.tone = Math.max(p.tone, 1f); }   // the strings hold it up
+            if (p.puppetT <= 0f) p.puppeteer = null;
+        }
         if (p.kind == Person.FIREFIGHTER && p.aim && p.target != null && p.target.burning && p.able && armsWork(p)) {
             float s = p.scale;
             float hx = wristX(p), hy = wristY(p);

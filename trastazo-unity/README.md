@@ -1,4 +1,4 @@
-# Trastazo Playground para Unity 6 — 3.0 (December Update)
+# Trastazo Playground para Unity 6 — 3.1 (December Update, parte 2)
 
 El juego completo (4.0 beta) llevado a **Unity**: el mismo motor de física, personajes, IA, destrucción,
 máquinas, refrigerador, animales, retos, logros, mods, música y efectos de sonido. Funciona en
@@ -9,6 +9,35 @@ máquinas, refrigerador, animales, retos, logros, mods, música y efectos de son
 > mods) está escrita con la API documentada de Unity y comprobada de tipos contra el código real, pero **no se
 > ha podido abrir en un Editor de Unity** en el entorno donde se hizo. Es la primera vez que se compila dentro
 > de Unity: si algo falla al abrir, el informe de errores o la consola de Unity dirán dónde.
+
+## Novedades de la 3.1 (December Update, parte 2)
+
+* **El Consciente** (en *Gente*): un NPC con conciencia propia. Sabe que está en un juego y le habla al jugador
+  («Sé que me estás mirando»; si lo agarras, se suelta). A cualquier NPC **neutral u hostil** que pongas cerca lo
+  **manipula** —le obliga a pegar a otros, a meterse en un peligro (máquinas, pinchos, trampas, fuego, explosivos) o a
+  hacerse daño hasta romperse el cuello— o **lo mata de la forma más horrible**: lo levanta en el aire con la mente, le
+  arranca brazos y piernas uno a uno y lo remata (cabeza aplastada, partido por la mitad o reventado por dentro).
+  A médicos y bomberos los deja en paz. Las balas apenas le hacen daño y se cura solo.
+* **Más poderes** (la pestaña *Efectos* pasa a llamarse *Poderes*): **agujero negro** (lo atrae todo 7 s y despedaza lo que
+  llega al centro), **levitación** (la zona flota y cae de golpe), **bola de fuego** y **ola de hielo** (congela a la gente).
+* **Más armas:** **francotirador** (atraviesa a varios), **cañón de riel** (un rayo que lo atraviesa todo y arranca
+  miembros), **lanzallamas** (mantén pulsado) y **lanzagranadas** (granada en arco que explota donde tocas).
+* **IA mejorada:** los civiles corren a esconderse **detrás de un soldado** y huyen aterrados de El Consciente; los zombis
+  **huelen la sangre** (van a por los heridos) y esprintan al final; los soldados **lanzan granadas a los grupos** (nunca si
+  hay civiles cerca) y **retroceden** ante un zombi; los matones **se ayudan** en las peleas.
+* **Más acción:** *Batalla* (en *Gente*) pone un pelotón de soldados contra una horda de zombis y matones.
+* **Solo Vulkan, adiós a OpenGL:** la versión oficial (Unity 6) usa **solo Vulkan** en Android, Windows y Linux; el motor
+  OpenGL de la versión Java se ha eliminado. Godot también usa Vulkan.
+* **Nuevo motor de física TrastazoPhys 2:** **subpasos adaptativos** (lo que va muy rápido se simula en hasta 4 pasos para
+  no atravesar cosas finas) y **solver adaptativo** (más pasadas en escenas abarrotadas).
+* **Las trampas de SAW se van:** cepo, péndulo, trampa invertida y Billy desaparecen; la categoría *Trampas* conserva la
+  mina, la guillotina, el lanzallamas y el láser.
+
+*Trastazo → Configurar proyecto* pone ahora **Vulkan como única API gráfica** en Android, Windows y Linux.
+
+![El Consciente](docs/dec2-consciente.png)
+![Marioneta](docs/dec2-marioneta.png)
+![Armas](docs/dec2-armas.png)
 
 ## Novedades de la 3.0 (December Update)
 
@@ -320,6 +349,7 @@ Todo lo siguiente se ejecuta fuera de Unity, con .NET (`tools/test_all.sh`; 8.0,
 | `MachineTest` (sierra, pinchos, prensa, Tesla...) | pasa; 3 comprobaciones de pinchos son *intermitentes* (también en Java, dependen del azar) |
 | `Test39` | pasa; «los gibs incluyen órganos» falla de vez en cuando (también en Java: a veces la explosión solo revienta brazos y piernas) |
 | `Test40` (informe de errores, guardado seguro, botones en 7 tamaños) | todo pasa |
+| `Test29` (3.1: El Consciente, poderes, armas, IA, TrastazoPhys 2) | pasan |
 | `Test28` (3.0: menú, fuego, gore V7, texturas) | pasan |
 | `Test27` (2.9: fuego, polvo, mordiscos) | pasan |
 | `Test26` (2.8: grúa, agujeros, armadura) | pasan |

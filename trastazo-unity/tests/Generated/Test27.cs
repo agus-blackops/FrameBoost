@@ -12,7 +12,7 @@ namespace Trastazo
 
         public static void RunMain(string[] a){
             string out_ = a.Length > 0 ? a[0] : "/tmp";
-            Game.edition = "Unity 3.0";
+            Game.edition = "Unity 6 · 3.1";
 
             // 1. fire burns wood through: a crate falls apart, a house collapses
             World w = new World(null);

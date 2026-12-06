@@ -10,7 +10,7 @@ namespace Trastazo
      * pushes on whatever touches the ground) while two-link IK sets the leg and arm joint targets.
      */
     public sealed class Person : Ent {
-        public const int HUMAN = 0, ROBOT = 1, ZOMBIE = 2, SKELETON = 3, SOLDIER = 4, MEDIC = 5, FIREFIGHTER = 6, THUG = 7, RUSTMAN = 8;
+        public const int HUMAN = 0, ROBOT = 1, ZOMBIE = 2, SKELETON = 3, SOLDIER = 4, MEDIC = 5, FIREFIGHTER = 6, THUG = 7, RUSTMAN = 8, CONSCIOUS = 9;
 
         public const int PELVIS = 0, CHEST = 1, HEAD = 2, UARM_F = 3, FARM_F = 4, UARM_B = 5, FARM_B = 6,
                 THIGH_F = 7, SHIN_F = 8, FOOT_F = 9, THIGH_B = 10, SHIN_B = 11, FOOT_B = 12, NPARTS = 13;
@@ -59,6 +59,11 @@ namespace Trastazo
         public float mass;
         public float blood = 100f, maxBlood = 100f;
         public bool dead;
+        // El Consciente: what it says, who it is busy with and how; and, on its victims, the puppet strings
+        public string say = "";
+        public float sayT, cT, cCool, heldT, puppetT, grenadeCd = 4f;
+        public int cMode, cStage = -1, puppetMode;
+        public Person victim, puppeteer;
         public float drownT;                   // seconds with the head under water
         public float ko, tone;
         public float strength = 1f, speed = 1f;
@@ -129,6 +134,7 @@ namespace Trastazo
                 case MEDIC: p.shirt = unchecked((int)0xFFf4f6f8U); p.pants = unchecked((int)0xFF3f8f9aU); break;
                 case FIREFIGHTER: p.shirt = unchecked((int)0xFFb8402cU); p.pants = unchecked((int)0xFF2d2f36U); p.flammable = false; p.blood = 120f; hpMul = 1.2f; break;
                 case RUSTMAN: p.skin = unchecked((int)0xFFa8551fU); p.shirt = unchecked((int)0xFF4a3220U); p.pants = unchecked((int)0xFF2f2218U); p.hair = unchecked((int)0xFF3a2410U); p.flammable = false; p.blood = 230f; p.strength = 1.3f; p.speed = 0.85f; dens = 1.05f; hpMul = 1.8f; break;
+                case CONSCIOUS: p.skin = unchecked((int)0xFFc9ccd4U); p.shirt = unchecked((int)0xFF121318U); p.pants = unchecked((int)0xFF15161bU); p.hair = unchecked((int)0xFF0a0a0cU); p.flammable = false; p.blood = 400f; p.strength = 1.4f; dens = 1.1f; hpMul = 3f; break;
                 case THUG: p.shirt = unchecked((int)0xFF26282eU); p.pants = unchecked((int)0xFF3a4a6aU); p.hair = unchecked((int)0xFF111111U); p.blood = 125f; p.strength = 1.1f; hpMul = 1.2f; break;
                 default: break;
             }

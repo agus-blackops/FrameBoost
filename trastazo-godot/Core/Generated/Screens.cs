@@ -303,6 +303,7 @@ namespace Trastazo
 
         /** What is new, on the title screen's card. */
         public static readonly string[] NEWS = {
+            "Diciembre parte 2: El Consciente, poderes, armas, IA, solo Vulkan",
             "December Update: Unity 6, fuego, texturas, gore V7",
             "Mejor destrucción: fuego, polvo y trozos rotos",
             "Nueva destrucción 3.0: bola de demolición y más",
@@ -323,12 +324,12 @@ namespace Trastazo
 
         /** The December update's news, on the title screen's card. */
         public static readonly string[] DECEMBER = {
-            "Ahora con Unity 6 (Android y PC)",
-            "Android 13 o superior · Windows 10 y 11",
-            "Fuego más realista",
-            "Texturas mejoradas: objetos y gente",
-            "Gore V7 más realista",
-            "Menú principal renovado",
+            "El Consciente: un NPC con conciencia propia",
+            "Poderes: agujero negro, levitación, fuego, hielo",
+            "Armas: francotirador, riel, lanzallamas, granadas",
+            "IA más inteligente · Batallas",
+            "Solo Vulkan · motor de física TrastazoPhys 2",
+            "Adiós a las trampas de SAW",
         };
 
         /** Title screen (December update): the live scene behind, a glass card with the logo and the menu, falling snow and a news card. */
@@ -403,7 +404,7 @@ namespace Trastazo
                 r.set(nx, ny, nx + nw, ny + nh);
                 c.drawRoundRect(r, 16 * d, 16 * d, p);
                 p.setColor(unchecked((int)0xFFc0121bU)); c.drawRect(nx + 14 * d, ny + 30 * d, nx + 54 * d, ny + 32 * d, p);
-                text(c, "Novedades de diciembre", nx + 14 * d, ny + 22 * d, 13 * d, unchecked((int)0xFFffffffU), Paint.Align.LEFT, true);
+                text(c, "Diciembre · parte 2", nx + 14 * d, ny + 22 * d, 13 * d, unchecked((int)0xFFffffffU), Paint.Align.LEFT, true);
                 for (int i = 0; i < DECEMBER.Length; i++) {
                     float ly = ny + 34 * d + (i + 0.8f) * lh;
                     p.setColor(i % 2 == 0 ? unchecked((int)0xFF2fd0b5U) : unchecked((int)0xFFe0463cU));
@@ -457,7 +458,7 @@ namespace Trastazo
             button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Texturas: " + (g.textures ? "Sí" : "No"), A_TEXTURES, false);
             ry += rowH;
             button(c, lx, ry, half, rowH * 0.86f, "Mostrar FPS: " + (s.showFps ? "Sí" : "No"), A_FPS, false);
-            button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Motor: " + (Game.desktop ? "PC (Java2D)" : (s.gpu ? "GPU" : "Canvas")), A_ENGINE, false);
+            button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Gráficos: " + (Game.edition != null && Game.edition.startsWith("Unity") ? "Vulkan" : (Game.desktop ? "Java2D" : "sistema")), A_ENGINE, false);
             ry += rowH;
             button(c, lx + cw / 4, ry, cw / 2, rowH * 0.86f, "Volver", A_BACK, true);
         }

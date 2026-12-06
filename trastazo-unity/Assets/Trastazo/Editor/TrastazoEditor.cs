@@ -23,8 +23,8 @@ namespace TrastazoUnityEditor
             };
         }
 
-        public const string Version = "6.0";
-        public const int AndroidVersionCode = 34;
+        public const string Version = "6.1";
+        public const int AndroidVersionCode = 35;
 
         /** Unity 6 player settings: Android 13 (API 33) or newer, 64-bit ARM with IL2CPP; Windows 10/11 64-bit. */
         [MenuItem("Trastazo/Configurar proyecto")]
@@ -52,12 +52,19 @@ namespace TrastazoUnityEditor
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.frameboost.trastazo");
 #endif
+            // Graphics: Vulkan only, no OpenGL (December update part 2)
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan });
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan });
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan });
             // Windows 10 / 11: 64-bit, starts in a resizable 1280x720 window (F11 for full screen)
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.resizableWindow = true;
-            Debug.Log("Trastazo: ajustes de Unity 6 configurados (Android 13+, Windows 10/11 64 bits).");
+            Debug.Log("Trastazo: ajustes de Unity 6 configurados (Android 13+, Windows 10/11 64 bits, solo Vulkan).");
         }
 
         [MenuItem("Trastazo/Crear escena")]

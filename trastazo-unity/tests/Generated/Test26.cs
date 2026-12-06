@@ -12,7 +12,7 @@ namespace Trastazo
 
         public static void RunMain(string[] a){
             string out_ = a.Length > 0 ? a[0] : "/tmp";
-            Game.edition = "Unity 3.0";
+            Game.edition = "Unity 6 · 3.1";
 
             // 1. bullet holes
             World w = new World(null);

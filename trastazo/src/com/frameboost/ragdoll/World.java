@@ -8,7 +8,7 @@ final class World implements Sim.Listener, Sim.Hook {
     static final int MAX_BODIES = 900;
 
     static final class Stats {
-        int explosions, headshots, kills, severed, infections, melons, thrusts, links, revives, heals, fires, machinesDown, aiKills, recentBooms, hits, destroyed, gibs, broken, eaten, poops, shocks, impaled, shattered, fridges, trapped, trapsSprung, trapsEscaped, splats, glass, collapses, rusted, rustKills;
+        int executions, consciousKills, puppets, blackHoles, swallowed, frozen, rails, grenades, explosions, headshots, kills, severed, infections, melons, thrusts, links, revives, heals, fires, machinesDown, aiKills, recentBooms, hits, destroyed, gibs, broken, eaten, poops, shocks, impaled, shattered, fridges, trapped, trapsSprung, trapsEscaped, splats, glass, collapses, rusted, rustKills;
         float recentT;
     }
 
@@ -79,7 +79,7 @@ final class World implements Sim.Listener, Sim.Hook {
         ents.clear();
         sim.clear();
         rockets.clear();
-        events.clear(); bannerT = 0f; waterY = 1e9f; storm = 0f;
+        events.clear(); powers.clear(); bannerT = 0f; waterY = 1e9f; storm = 0f;
         fx.clear();
         for (int i = 0; i < 8; i++) trT[i] = 0f;
     }
@@ -106,6 +106,7 @@ final class World implements Sim.Listener, Sim.Hook {
             case Person.FIREFIGHTER: return Items.FIREFIGHTER;
             case Person.THUG: return Items.THUG;
             case Person.RUSTMAN: return Items.RUSTMAN;
+            case Person.CONSCIOUS: return Items.CONSCIOUS;
             default: return scale > 1.4f ? Items.GIANT : (scale < 0.8f ? Items.KID : Items.HUMAN);
         }
     }
@@ -130,6 +131,23 @@ final class World implements Sim.Listener, Sim.Hook {
             case Items.FIREFIGHTER: e = newPerson(x, y, 1f, dir, Person.FIREFIGHTER); break;
             case Items.THUG: e = newPerson(x, y, 1.08f, dir, Person.THUG); break;
             case Items.RUSTMAN: e = newPerson(x, y, 1.1f, dir, Person.RUSTMAN); break;
+            case Items.CONSCIOUS: {
+                Person c = newPerson(x, y, 1.05f, dir, Person.CONSCIOUS);
+                if (c != null) Conscious.say(this, c, "Hola. Sé que eres tú quien me ha puesto aquí.");
+                e = c;
+                break;
+            }
+            case Items.BATTLE:                                  // más acción: a squad of soldiers against a horde
+                for (int i = 0; i < 3; i++) {
+                    float sx = Math.max(sim.wallL + 70, Math.min(sim.wallR - 70, x - 520f + i * 70f));
+                    Ent q = newPerson(sx, y - (i % 2) * 30f, 1f, 1, Person.SOLDIER);
+                    if (e == null) e = q;
+                }
+                for (int i = 0; i < 6; i++) {
+                    float zx = Math.max(sim.wallL + 70, Math.min(sim.wallR - 70, x + 300f + i * 65f));
+                    newPerson(zx, y - (i % 2) * 30f, 1f, -1, i % 3 == 2 ? Person.THUG : Person.ZOMBIE);
+                }
+                break;
             case Items.CROWD:
                 for (int i = 0; i < 5; i++) {
                     float hx = Math.max(sim.wallL + 70, Math.min(sim.wallR - 70, x + (i - 2) * 75f));
@@ -164,9 +182,7 @@ final class World implements Sim.Listener, Sim.Hook {
                     case Items.POOP: ry = Math.min(y, fl - 9f); break;
                     case Items.FRIDGE: ry = Math.min(y, fl - 101f); break;
                     case Items.SAW: case Items.SPIKES: case Items.FAN: case Items.CRUSHER: case Items.TESLA: case Items.RUSTBAR: ry = Math.min(y + 40f, fl); break;
-                    case Items.BEARTRAP: case Items.LANDMINE: case Items.GUILLOTINE: case Items.FLAMEJET: case Items.LASER: ry = fl; break;
-                    case Items.PENDULUM: ry = Math.max(sim.ceilY + 30f, Math.min(y, fl - 60f) - 240f); break;
-                    case Items.BILLY: ry = Math.min(y, fl - 40f); break;
+                    case Items.LANDMINE: case Items.GUILLOTINE: case Items.FLAMEJET: case Items.LASER: ry = fl; break;
                     default: ry = Math.min(y, fl - 14f); break;
                 }
                 Prop p = Prop.make(sim, item, x, ry, rnd);
@@ -178,22 +194,7 @@ final class World implements Sim.Listener, Sim.Hook {
                 if (item == Items.KNIFE || item == Items.SWORD) { /* sharp bodies are registered by the factory */ }
                 p.register(sim);
                 if (p.fixedMachine() || p.type == Items.FRIDGE || Items.isFixedTrap(p.type)) for (RB b : p.bodies) b.setFrozen(true);
-                if (p.type == Items.BILLY) p.face = dir >= 0 ? 1 : -1;
                 e = add(p);
-                if (p.type == Items.REVTRAP) {
-                    // placed on someone: it locks on the nearest head
-                    Person best = null;
-                    float bd = 150f;
-                    for (int i = 0; i < ents.size(); i++) {
-                        Ent o = ents.get(i);
-                        if (!(o instanceof Person) || o.removed) continue;
-                        Person op = (Person) o;
-                        if (op.gibbed[Person.HEAD] || op.kind == Person.ROBOT) continue;
-                        float dd = (float) Math.hypot(op.rb[Person.HEAD].x - x, op.rb[Person.HEAD].y - y);
-                        if (dd < bd) { bd = dd; best = op; }
-                    }
-                    if (best != null) Traps.lockOn(this, p, best);
-                }
                 if (p.type == Items.FRIDGE) stockFridge(p, x);
             }
         }
@@ -222,6 +223,7 @@ final class World implements Sim.Listener, Sim.Hook {
 
     boolean integrityDirty;
     final java.util.ArrayList<Levolution.Event> events = new java.util.ArrayList<Levolution.Event>();
+    final java.util.ArrayList<float[]> powers = new java.util.ArrayList<float[]>();
     String banner = "";
     float waterY = 1e9f;           // surface of the flood (1e9 = no water)
     float storm;                   // 0..1: rain and darkness
@@ -300,6 +302,7 @@ final class World implements Sim.Listener, Sim.Hook {
         post(dt);
         if (integrityDirty) { integrityDirty = false; integrity(); }
         Levolution.update(this, dt);
+        Powers.update(this, dt);
         fx.update(dt);
         for (int i = 0; i < 8; i++) if (trT[i] > 0) trT[i] -= dt;
         for (float[] a : arcs) if (a[4] > 0f) a[4] -= dt;
@@ -612,6 +615,7 @@ final class World implements Sim.Listener, Sim.Hook {
     /** Damage to one part of a person. Heavy hits knock people out, break bones, open wounds. */
     void hurt(Person p, int part, float dmg, float x, float y, float dx, float dy) {
         if (dmg <= 0f || part < 0) return;
+        if (p.kind == Person.CONSCIOUS && !p.dead) { dmg *= 0.2f; if (fx.rf() < 0.3f) fx.sparks(x, y, 3, 0xFFb48cff); }   // its mind turns most of the harm aside
         bloodStyle(p);
         p.flash = 0.12f;
         p.hp[part] -= dmg;
