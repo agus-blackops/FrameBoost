@@ -18,6 +18,10 @@ namespace Trastazo
         public bool frozen, removed, isStatic;
         public int supportStep = -100;                     // last step this body rested on something
         public float sInvM, sInvI;
+        // TrastazoPhys 3: a body that has been at rest for a while sleeps (costs nothing, does not jitter) until something touches it
+        public bool asleep;
+        public float stillT, slInvM, slInvI;
+        public int touchStep;
         public JList<Shape> shapes = new JList<Shape>(2);
         public JList<Joint> joints = new JList<Joint>(2);
         public Object user;                                // gameplay owner
@@ -59,6 +63,7 @@ namespace Trastazo
         }
 
         public void setFrozen(bool f) {
+            wake();
             if (f == frozen || isStatic) return;
             if (f) { sInvM = invM; sInvI = invI; invM = invI = 0f; vx = vy = w = 0f; }
             else { invM = sInvM; invI = sInvI; }
@@ -67,11 +72,30 @@ namespace Trastazo
 
         public bool dynamic() { return invM > 0f; }
 
+        /** Can it move (awake, or asleep but able to wake)? Frozen and static bodies cannot. */
+        public bool movable() { return invM > 0f || asleep; }
+
+        public void sleep() {
+            if (asleep || frozen || isStatic) return;
+            slInvM = invM; slInvI = invI;
+            invM = invI = 0f;
+            vx = vy = w = 0f;
+            asleep = true;
+        }
+
+        public void wake() {
+            if (!asleep) return;
+            asleep = false;
+            invM = slInvM; invI = slInvI;
+            stillT = 0f;
+        }
+
         public void update() {
             for (int i = 0; i < shapes.size(); i++) shapes.get(i).update();
         }
 
         public void applyImpulse(float jx, float jy, float px, float py) {
+            if (asleep) wake();
             if (invM == 0f) return;
             vx += jx * invM; vy += jy * invM;
             w += invI * ((px - x) * jy - (py - y) * jx);

@@ -34,6 +34,7 @@ final class Fx {
     float bt;
 
     float flash, shake;
+    int flashColor = 0xFFfff6dd;      // Prism 2: explosions flash orange, lightning blue-white
     float floorY, wallL, wallR;
     int bloodA = 0xFFa80f18, bloodB = 0xFF5e0a0f;
     boolean gore = true;
@@ -182,6 +183,7 @@ final class Fx {
 
     void explosion(float px, float py, float R) {
         flash = Math.min(1f, flash + R / 520f);
+        flashColor = 0xFFffc27a;
         shake = Math.min(1f, shake + R / 700f);
         ring(px, py, R * 1.1f);
         add(GLOW, px, py, 0, 0, 0.5f, R * 0.9f, 0xFFffd07a);
@@ -205,6 +207,7 @@ final class Fx {
         }
         bt = 0.22f;
         flash = Math.min(1f, flash + 0.5f);
+        flashColor = 0xFFd8e8ff;
         sparks(x1, y1, 14, 0xFF9cc8ff);
     }
 

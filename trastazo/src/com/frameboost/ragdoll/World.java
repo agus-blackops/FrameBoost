@@ -8,7 +8,7 @@ final class World implements Sim.Listener, Sim.Hook {
     static final int MAX_BODIES = 900;
 
     static final class Stats {
-        int executions, consciousKills, puppets, blackHoles, swallowed, frozen, rails, grenades, explosions, headshots, kills, severed, infections, melons, thrusts, links, revives, heals, fires, machinesDown, aiKills, recentBooms, hits, destroyed, gibs, broken, eaten, poops, shocks, impaled, shattered, fridges, trapped, trapsSprung, trapsEscaped, splats, glass, collapses, rusted, rustKills;
+        int executions, consciousKills, puppets, blinks, hurls, blackHoles, swallowed, frozen, rails, grenades, explosions, headshots, kills, severed, infections, melons, thrusts, links, revives, heals, fires, machinesDown, aiKills, recentBooms, hits, destroyed, gibs, broken, eaten, poops, shocks, impaled, shattered, fridges, trapped, trapsSprung, trapsEscaped, splats, glass, collapses, rusted, rustKills;
         float recentT;
     }
 
@@ -302,6 +302,7 @@ final class World implements Sim.Listener, Sim.Hook {
         post(dt);
         if (integrityDirty) { integrityDirty = false; integrity(); }
         Levolution.update(this, dt);
+        if (noiseT > 0f) noiseT -= dt;
         Powers.update(this, dt);
         fx.update(dt);
         for (int i = 0; i < 8; i++) if (trT[i] > 0) trT[i] -= dt;
@@ -347,7 +348,7 @@ final class World implements Sim.Listener, Sim.Hook {
     private final ArrayList<Integer> gibQP = new ArrayList<>();
     /** gib chunks and fragments, oldest first: the oldest go away past the cap */
     private final ArrayList<Prop> chunks = new ArrayList<>();
-    static final int MAX_CHUNKS = 150;
+    static final int MAX_CHUNKS = 260, MAX_RUBBLE = 220;
 
     // ------------------------------------------------------------------------------- persons ---
 
@@ -444,6 +445,25 @@ final class World implements Sim.Listener, Sim.Hook {
             if (tilt > 1.0f || Math.abs(pel.a) > 1.1f) { p.ko = Math.max(p.ko, 1.0f); p.tone = 0f; }
             if (p.balanceStress > 0.97f) { p.balanceStress = 0f; p.ko = Math.max(p.ko, 0.9f); p.tone = 0f; }
         }
+        // VisceraBG 2: a limb that has just come off twitches for a few seconds; a bleeding body leaves a smear
+        if (p.organic()) {
+            for (int j = 0; j < Person.NJOINTS; j++) {
+                if (p.sevT[j] <= 0f || p.sevT[j] > 3.5f) continue;
+                p.sevT[j] += dt;
+                RB lb = p.rb[Person.PART_JOINT_CHILD[j]];
+                float k = 1f - p.sevT[j] / 3.5f;
+                if (rnd.nextFloat() < dt * 9f) { lb.w += fx.rr(9f) * k; lb.vx += fx.rr(40f) * k; lb.vy -= fx.rf() * 50f * k; }
+            }
+        }
+        if (fx.gore && p.fleshy() && p.frozenT <= 0f) {
+            for (int k = 0; k < Person.NPARTS; k++) {
+                if (p.gibbed[k] || (p.bleed[k] <= 0f && p.soak[k] < 0.35f)) continue;
+                RB pb = p.rb[k];
+                if (pb.y < sim.floorY - 16f || Math.abs(pb.vx) < 60f || rnd.nextFloat() > dt * 14f) continue;
+                fx.stain(pb.x, 3f + Math.min(5f, Math.abs(pb.vx) * 0.01f), fx.bloodB);
+            }
+        }
+        if (p.foeT > 0f) { p.foeT -= dt; if (p.foeT <= 0f) p.foe = null; }
         // struggling while held or burning
         if ((p.held || p.burning) && !p.dead && rnd.nextFloat() < dt * 6f) {
             RB limb = p.rb[Person.FARM_F + rnd.nextInt(4)];
@@ -671,6 +691,7 @@ final class World implements Sim.Listener, Sim.Hook {
         Joint jn = p.jt[j];
         if (!jn.removed) sim.remove(jn);
         p.severed[j] = true;
+        p.sevT[j] = 0.001f;
         stats.severed++;
         jn.muscle = false;
         int g = ++Person.groupSeq;
@@ -782,7 +803,7 @@ final class World implements Sim.Listener, Sim.Hook {
             if (sharp && dv > 220f && ((Prop) other.body.user).type == Items.SPIKES) { impQ.add(p); impQP.add(part); impQS.add((Prop) other.body.user); impQX.add(px); impQY.add(py); p.hitCd[part] = 0.3f; return; }
             float heavy = 1f;
             if (other != null) {
-                float om = other.body.invM > 0f ? other.body.m : 20000f;
+                float om = other.body.movable() ? other.body.m : 20000f;
                 heavy = Math.max(0.35f, Math.min(2.2f, (float) Math.sqrt(om / Math.max(1f, s.body.m)) * 0.9f));
                 if (other.body.user instanceof Person) heavy = Math.min(heavy, 0.9f);
             }
@@ -832,7 +853,7 @@ final class World implements Sim.Listener, Sim.Hook {
             }
             if (breakable(q)) {
                 float th = q.color == Build.GLASS ? 150f : (sharp ? 200f : 650f);
-                boolean wreck = other != null && other.body.invM > 0f && other.body.m > 5000f;     // a wrecking ball breaks what a crate would only dent
+                boolean wreck = other != null && other.body.movable() && other.body.m > 5000f;     // a wrecking ball breaks what a crate would only dent
                 if (wreck) th = 180f;
                 // the contact speed is noisy for heavy welded stacks: cap it by how fast things were really moving
                 float osp = other == null ? 0f : (other.body.user instanceof Prop ? ((Prop) other.body.user).lastSp : (float) Math.hypot(other.body.vx, other.body.vy));
@@ -840,7 +861,7 @@ final class World implements Sim.Listener, Sim.Hook {
                 if (dv > th) {
                     float heavy = 1f;
                     if (other != null) {
-                        float om = other.body.invM > 0f ? other.body.m : 20000f;
+                        float om = other.body.movable() ? other.body.m : 20000f;
                         heavy = Math.max(0.3f, Math.min(wreck ? 7f : 2.5f, (float) Math.sqrt(om / Math.max(1f, s.body.m))));
                     }
                     float dmg = (dv - th) * 0.04f * heavy * (sharp ? 2f : 1f);
@@ -1123,11 +1144,23 @@ final class World implements Sim.Listener, Sim.Hook {
     private static int dark(int c, float t) { return Renderer.dark(c, t); }
     private static boolean flesh(Person p) { return p.fleshy(); }
 
+    final ArrayList<Prop> rubble = new ArrayList<>();
+
+    /**
+     * Shatter 2: up to MAX_CHUNKS loose pieces are kept (most of them asleep, so they cost little); past that the
+     * oldest one that lies still becomes fixed rubble, and only past MAX_RUBBLE does the oldest rubble go.
+     */
     void keepChunk(Prop c) {
         chunks.add(c);
         while (chunks.size() > MAX_CHUNKS) {
             Prop o = chunks.remove(0);
-            if (!o.removed) { fx.debris(o.cx(), o.cy(), 2, o.color, 80f); remove(o); }
+            if (o.removed) continue;
+            if (!o.bodies.isEmpty() && o.lastSp < 25f && !o.burning) {
+                o.main().setFrozen(true);
+                o.rubble = true;
+                rubble.add(o);
+                while (rubble.size() > MAX_RUBBLE) { Prop r = rubble.remove(0); if (!r.removed) remove(r); }
+            } else { fx.debris(o.cx(), o.cy(), 2, o.color, 80f); remove(o); }
         }
     }
 
@@ -1212,6 +1245,14 @@ final class World implements Sim.Listener, Sim.Hook {
         float hw = q.hw, hh = q.hh, bx = b.x, by = b.y, a = b.a, vx = b.vx, vy = b.vy, w = b.w;
         boolean burning = q.burning;
         int col = q.color;
+        // Shatter 2: the load it carried goes to the pieces it touched; they crack and may give way too
+        if (q.isStruct && q.nbr != null) {
+            for (Prop nb : q.nbr) {
+                if (nb.removed || nb.anchor || !breakable(nb)) continue;
+                crack(nb, (bx + nb.cx()) * 0.5f, (by + nb.cy()) * 0.5f, 0.25f);
+                wear(nb, toughness(nb) * 0.16f, true);
+            }
+        }
         boolean brick = col == Build.BRICK || col == Build.CONCRETE, steel = col == Build.STEEL;
         remove(q);
         stats.broken++;
@@ -1459,6 +1500,7 @@ final class World implements Sim.Listener, Sim.Hook {
         fx.explosion(x, y, R);
         rumble += Math.min(1.2f, R / 450f);
         stats.explosions++;
+        noiseX = x; noiseT = 8f;
         if (R >= 110f && y > sim.floorY - R) fx.dust(x, sim.floorY - 8f, R * 0.5f, 3 + (int) (R / 90f));
         stats.recentBooms++;
         stats.recentT = 2f;
@@ -1602,7 +1644,10 @@ final class World implements Sim.Listener, Sim.Hook {
     }
 
     /** Fires a bullet. Returns the distance travelled. The shooter's own parts are ignored. */
+    float noiseX, noiseT;          // CortexIA 3.5: where the last gunshot or blast was heard
+
     float shoot(Ent shooter, float x, float y, float dx, float dy, float dmg, float impulse, int pierce) {
+        noiseX = x; noiseT = 6f;
         float l = (float) Math.sqrt(dx * dx + dy * dy);
         dx /= l; dy /= l;
         float tEnd = sim.rayRoom(x, y, dx, dy, 5200f);
@@ -1643,6 +1688,7 @@ final class World implements Sim.Listener, Sim.Hook {
             else if (q.type == Items.BARREL || q.type == Items.XBARREL || q.type == Items.STEEL || q.type == Items.FRIDGE) crack(q, hx, hy, 0.35f);
         } else if (u instanceof Person) {
             Person p = (Person) u;
+            if (shooter instanceof Person && shooter != p) { p.foe = (Person) shooter; p.foeT = 20f; }   // CortexIA 3.5: it remembers who shot it
             int part = Person.partOf(p, s);
             b.applyImpulse(dx * J, dy * J, hx, hy);
             bloodStyle(p);

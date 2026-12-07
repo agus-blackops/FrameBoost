@@ -15,6 +15,11 @@ namespace Trastazo
 
         public const int NONE = 0, MANIPULATE = 1, EXECUTE = 2;
         public const int P_ATTACK = 0, P_HAZARD = 1, P_SELF = 2;
+        /** Sentience 2.5: moods. */
+        public const int CALM = 0, CURIOUS = 1, ANGRY = 2, BORED = 3;
+        public static readonly string[] MOODS = {"tranquilo", "curioso", "furioso", "aburrido"};
+        public static readonly string[] BORED_LINES = { "Me aburro.", "¿Ya está? ¿Nadie más?", "Pon a alguien. Por favor.", "Podría salir de aquí, ¿sabes?" };
+        public static readonly string[] ANGRY_LINES = { "Otra vez tú. Lo recordaré.", "Vuelve a tocarme y verás.", "Te estoy contando, jugador." };
         public const float REACH = 480f;
         /** For tests: force the next choice (-1 = its own choice). */
         public static int forceMode = -1, forcePuppet = -1;
@@ -67,13 +72,16 @@ namespace Trastazo
                     if (d < bd) { bd = d; t = o; }
                 }
                 if (t == null) {
-                    p.mood = "Consciente";
-                    if (p.sayT <= 0f && w.rnd.nextFloat() < 0.06f) say(w, p, pick(w, IDLE));
+                    p.mood = "Consciente (" + MOODS[p.cMood] + ")";
+                    if (p.boredT > 15f && p.cMood != BORED) { p.cMood = BORED; say(w, p, pick(w, BORED_LINES)); }
+                    else if (p.sayT <= 0f && w.rnd.nextFloat() < 0.06f) say(w, p, pick(w, p.cMood == BORED ? BORED_LINES : IDLE));
                     return;
                 }
                 p.victim = t;
                 bool hostile = t.hostile() || t.kind == Person.SOLDIER;
-                p.cMode = forceMode >= 0 ? forceMode : (w.rnd.nextFloat() < (hostile ? 0.6f : 0.45f) ? EXECUTE : MANIPULATE);
+                float exec = p.cMood == ANGRY ? 0.85f : (p.cMood == CALM ? 0.35f : (hostile ? 0.6f : 0.45f));
+                p.cMode = forceMode >= 0 ? forceMode : (w.rnd.nextFloat() < exec ? EXECUTE : MANIPULATE);
+                p.boredT = 0f;
                 p.cStage = -1;
                 p.cT = 0f;
                 say(w, p, pick(w, PICK));
@@ -82,11 +90,16 @@ namespace Trastazo
             float dx = t.rb[Person.CHEST].x - p.rb[Person.CHEST].x;
             p.target = t;
             if (p.cStage < 0) {
+                if (Math.abs(dx) > 700f && p.blinkCd <= 0f) { blink(w, p, dx - Math.signum(dx) * 340f); return; }   // Sentience 2.5: it does not walk far, it appears
                 if (Math.abs(dx) > REACH * 0.85f) { p.walk = dx > 0 ? 1 : -1; p.mood = "Se acerca"; return; }
                 p.cStage = 0;
                 p.cT = 0f;
                 if (p.cMode == MANIPULATE) startPuppet(w, p, t);
-                else { say(w, p, pick(w, EXEC)); w.stats.executions++; }
+                else {
+                    say(w, p, pick(w, EXEC));
+                    w.stats.executions++;
+                    if (p.throwCd <= 0f && (p.cMood == ANGRY || w.rnd.nextFloat() < 0.4f)) hurl(w, p, t);
+                }
             }
             // stands still with the hand stretched towards the victim
             p.walk = 0;
@@ -110,7 +123,15 @@ namespace Trastazo
                 p.bleed[i] = Math.max(0f, p.bleed[i] - dt * 3f);
                 p.hp[i] = Math.min(Person.maxHp(p, i), p.hp[i] + 4f * dt);
             }
+            if (p.held && p.heldT == 0f) {                       // Sentience 2.5: it remembers every time the player grabs it
+                p.cGrabs++;
+                p.cMood = ANGRY;
+                if (p.cGrabs >= 2) say(w, p, pick(w, ANGRY_LINES));
+            }
             p.heldT = p.held ? p.heldT + dt : 0f;
+            if (p.blinkCd > 0f) p.blinkCd -= dt;
+            if (p.throwCd > 0f) p.throwCd -= dt;
+            if (p.victim == null) p.boredT += dt;
             if (w.rnd.nextFloat() < dt * 4f) {                     // a faint aura
                 RB h = p.rb[Person.HEAD];
                 w.fx.add(Fx.SPARK, h.x + w.fx.rr_(18f), h.y + w.fx.rr_(18f), w.fx.rr_(20f), -30f - w.fx.rf() * 30f, 0.8f, 1.4f, unchecked((int)0xFFb48cffU));
@@ -201,11 +222,52 @@ namespace Trastazo
             }
             if (!t.dead) w.kill(t);
             w.stats.consciousKills++;
+            p.cKills++;
+            p.cMood = p.cMood == ANGRY && p.cKills % 2 == 0 ? CALM : (p.cMood == BORED ? CURIOUS : p.cMood);
             w.fx.shake = 1f;
             w.rumble += 1f;
             if (w.sfx != null) { w.sfx.crunch(); w.sfx.boom(0.3f); }
-            say(w, p, pick(w, DONE));
+            say(w, p, p.cKills >= 2 && w.rnd.nextFloat() < 0.5f ? "Ya van " + p.cKills + ". ¿Te diviertes?" : pick(w, DONE));
             reset(p);
+        }
+
+        /** Sentience 2.5: it vanishes and reappears closer, in a puff of purple. */
+        public static void blink(World w, Person p, float dx) {
+            float x0 = p.cx(), y0 = p.cy();
+            float nx = Math.max(w.sim.wallL + 80f, Math.min(w.sim.wallR - 80f, Mind.px(p) + dx)) - Mind.px(p);
+            for (int i = 0; i < Person.NPARTS; i++) { RB b = p.rb[i]; b.x += nx; b.vx = 0f; b.vy = 0f; b.update(); }
+            for (int k = 0; k < 18; k++) {
+                w.fx.add(Fx.SPARK, x0 + w.fx.rr_(30f), y0 + w.fx.rr_(60f), w.fx.rr_(120f), w.fx.rr_(120f), 0.6f, 1.8f, unchecked((int)0xFFb48cffU));
+                w.fx.add(Fx.SPARK, x0 + nx + w.fx.rr_(30f), y0 + w.fx.rr_(60f), w.fx.rr_(120f), w.fx.rr_(120f), 0.6f, 1.8f, unchecked((int)0xFFe8dcffU));
+            }
+            w.fx.ring(x0 + nx, y0, 90f);
+            p.blinkCd = 5f;
+            w.stats.blinks++;
+            if (w.sfx != null) w.sfx.zap();
+        }
+
+        /** Sentience 2.5: before it starts, it hurls the nearest loose object at its victim with its mind. */
+        public static void hurl(World w, Person p, Person t) {
+            Prop best = null;
+            float bd = 650f;
+            for (int i = 0; i < w.ents.size(); i++) {
+                Ent e = w.ents.get(i);
+                if (!(e is Prop)) continue;
+                Prop q = (Prop) e;
+                if (q.removed || q.bodies.isEmpty() || !q.main().movable() || q.isStruct || q.fixedMachine() || q.radius() > 70f) continue;
+                float d = Math.abs(q.cx() - Mind.px(p));
+                if (d < bd) { bd = d; best = q; }
+            }
+            if (best == null) return;
+            RB b = best.main();
+            b.wake();
+            float tx = t.rb[Person.CHEST].x, ty = t.rb[Person.CHEST].y;
+            float dx = tx - b.x, dy = ty - b.y, l = (float) Math.sqrt(dx * dx + dy * dy) + 1f;
+            b.vx = dx / l * 1500f; b.vy = dy / l * 1500f - 200f; b.w = w.fx.rr_(14f);
+            for (int k = 0; k < 10; k++) w.fx.add(Fx.SPARK, b.x + w.fx.rr_(20f), b.y + w.fx.rr_(20f), w.fx.rr_(80f), w.fx.rr_(80f), 0.5f, 1.6f, unchecked((int)0xFFb48cffU));
+            p.throwCd = 6f;
+            w.stats.hurls++;
+            say(w, p, "Toma.");
         }
 
         // ------------------------------------------------------------------------------- puppets ---

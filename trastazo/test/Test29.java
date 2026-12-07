@@ -9,7 +9,7 @@ public class Test29 {
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Unity 6 · 3.1";
+        Game.edition = "Unity 6 · 3.2";
 
         // 0. the SAW traps are gone
         check("the SAW traps are gone", Items.keyId("billy") < 0 && Items.keyId("beartrap") < 0 && Items.CATS[Items.CAT_TRAPS].length == 4

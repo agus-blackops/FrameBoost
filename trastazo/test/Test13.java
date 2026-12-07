@@ -9,7 +9,7 @@ public class Test13 {
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Unity 6 · 3.1";
+        Game.edition = "Unity 6 · 3.2";
         World w;
         // 5. destruction engine: a hard hit cracks a crate, a harder one breaks it into uneven pieces around the hit
         w = new World(null);

@@ -72,7 +72,7 @@ final class Mind {
             float score = 0f;
             if (e instanceof Person) {
                 Person o = (Person) e;
-                if (o.hostile()) {
+                if (o.hostile() || (o == b.foe && !o.dead)) {
                     if (!hostiles || (b.kind == Person.THUG && o.kind == Person.THUG)) continue;
                     float d = Math.abs(px(o) - x) + Math.abs(py(o) - y) * 0.5f;
                     if (d < 520f) score = 1.5f - d / 520f;
@@ -171,6 +171,14 @@ final class Mind {
             }
         }
         if (flee(w, p, true, true)) return;
+        if (p.panicT <= 0f) {           // CortexIA 3.5: panic spreads from person to person
+            for (int i = 0; i < w.ents.size(); i++) {
+                Ent e = w.ents.get(i);
+                if (!(e instanceof Person) || e == p) continue;
+                Person o = (Person) e;
+                if (o.kind == Person.HUMAN && !o.dead && o.panicT > 1.5f && Math.abs(px(o) - px(p)) < 260f) { p.panicT = o.panicT * 0.6f; p.alarmX = o.alarmX; break; }
+            }
+        }
         if (p.panicT > 0f) {            // something horrible happened nearby: run away from it
             p.walk = p.alarmX > px(p) ? -1 : 1; p.run = true; p.armsUp = true; p.target = null;
             p.mood = "Pánico";
@@ -292,7 +300,10 @@ final class Mind {
         }
         if (prey != null && Math.abs(px(prey) - px(p)) < 380f) p.run = true;
         p.target = prey;
-        if (prey == null) { p.mood = "Merodeando"; return; }
+        if (prey == null) {
+            if (w.noiseT > 0f && Math.abs(w.noiseX - px(p)) > 60f) { p.walk = w.noiseX > px(p) ? 1 : -1; p.mood = "Oye ruido"; return; }   // CortexIA 3.5
+            p.mood = "Merodeando"; return;
+        }
         p.mood = "Cazando";
         float dx = px(prey) - px(p);
         if (Math.abs(dx) > 38f * p.scale) p.walk = dx > 0 ? 1 : -1;
@@ -416,7 +427,8 @@ final class Mind {
         float mx = wristX(p) + ax * 26f * p.scale, my = wristY(p) + ay * 26f * p.scale;
         float dist = (float) Math.hypot(tx - mx, ty - my);
         if (!clearShot(w, p, mx, my, ax, ay, dist + 40f)) { p.mood = "¡Civil en la línea!"; return; }
-        float spread = (w.rnd.nextFloat() - 0.5f) * 0.05f;
+        if (adx > 520f) { p.kneel = true; p.mood = "Dispara agachado"; }   // CortexIA 3.5: steadier from a knee
+        float spread = (w.rnd.nextFloat() - 0.5f) * (adx > 520f ? 0.025f : 0.05f);
         float ca = (float) Math.cos(spread), sa = (float) Math.sin(spread);
         w.shoot(p, mx, my, ax * ca - ay * sa, ax * sa + ay * ca, 24f, 780f, 1);
         if (w.sfx != null) w.sfx.shot();
@@ -431,6 +443,7 @@ final class Mind {
 
     static void strike(World w, Person p, Person t, float dmg, float power) {
         p.punch = true; p.punchT = 0.28f;
+        if (t != p) { t.foe = p; t.foeT = 20f; }            // CortexIA 3.5: it remembers who hit it
         p.shotCd = 0.65f + w.rnd.nextFloat() * 0.3f;
         aimAt(p, t.rb[Person.HEAD].x, t.rb[Person.HEAD].y + 10f);
         int part = w.rnd.nextFloat() < 0.55f ? Person.HEAD : Person.CHEST;
@@ -537,6 +550,7 @@ final class Mind {
         Person z = nearestHostile(w, p.rb[Person.CHEST].x, p.rb[Person.CHEST].y, 260f, p);
         if (z != null && z.kind == Person.ZOMBIE) { p.walk = px(z) > px(p) ? -1 : 1; p.run = true; p.mood = "Huyendo"; return; }
         Person t = nearestVictim(w, p, 1400f);
+        if (p.foe != null && !p.foe.dead && !p.foe.removed && Math.abs(px(p.foe) - px(p)) < 1200f && p.foe.kind != Person.CONSCIOUS) t = p.foe;   // CortexIA 3.5: revenge
         // IA mejorada: a thug joins a mate who is already in a fight
         for (int i = 0; i < w.ents.size(); i++) {
             Ent e = w.ents.get(i);

@@ -63,6 +63,8 @@ final class Sim {
     }
 
     Joint add(Joint j) {
+        if (j.a != null) j.a.wake();                       // a body that gets joined to something must be awake
+        if (j.b != null) j.b.wake();
         joints.add(j);
         j.removed = false;
         if (j.a != null) j.a.joints.add(j);
@@ -90,6 +92,44 @@ final class Sim {
     }
 
     // ------------------------------------------------------------------------------- stepping ---
+
+    /** TrastazoPhys 3: sleeping bodies and rolling resistance. */
+    boolean sleeping = true;
+    int asleepCount;
+    static final float SLEEP_SPEED = 7f, SLEEP_SPIN = 0.18f, SLEEP_TIME = 0.6f, ROLLING = 1.2f;
+
+    /** A sleeper is woken by anything moving into it, and when nothing holds it up any more. */
+    private void wakeTouched() {
+        for (int i = 0; i < nc; i++) {
+            Contact c = cs[i];
+            RB a = c.a, b = c.b;
+            if (a.asleep && b.invM > 0f && b.vx * b.vx + b.vy * b.vy + b.w * b.w * 100f > 900f) wake(a);
+            if (b.asleep && a.invM > 0f && a.vx * a.vx + a.vy * a.vy + a.w * a.w * 100f > 900f) wake(b);
+        }
+        for (int i = 0; i < bodies.size(); i++) {
+            RB b = bodies.get(i);
+            if (b.asleep && b.touchStep != stepNo) wake(b);
+        }
+    }
+
+    private void wake(RB b) { b.wake(); }
+
+    /** Bodies that stay still on something for a while go to sleep; round things slowly stop rolling. */
+    private void settle(float dt) {
+        int n = 0;
+        for (int i = 0; i < bodies.size(); i++) {
+            RB b = bodies.get(i);
+            if (b.asleep) { n++; continue; }
+            if (b.invM == 0f || b.frozen || b.isStatic || !b.joints.isEmpty() || b.gravScale != 1f || b.shapes.isEmpty()) continue;
+            boolean supported = stepNo - b.supportStep < 3;
+            if (supported && b.shapes.size() == 1 && b.shapes.get(0).type == Shape.CIRCLE) b.w *= 1f - Math.min(0.5f, ROLLING * dt);
+            if (supported && b.vx * b.vx + b.vy * b.vy < SLEEP_SPEED * SLEEP_SPEED && Math.abs(b.w) < SLEEP_SPIN) {
+                b.stillT += dt;
+                if (b.stillT > SLEEP_TIME) { b.sleep(); n++; }
+            } else b.stillT = 0f;
+        }
+        asleepCount = n;
+    }
 
     /** TrastazoPhys 2: how many sub-steps the next step needs so that nothing moves more than ~3/4 of its own size. */
     int lastSub = 1;
@@ -129,8 +169,14 @@ final class Sim {
         time += dt;
         stepNo++;
         if (hook != null) hook.before(dt);
-        for (int i = 0; i < bodies.size(); i++) bodies.get(i).update();
+        for (int i = 0; i < bodies.size(); i++) {
+            RB b = bodies.get(i);
+            // something pushed a sleeping body (its velocity is no longer zero): it wakes up
+            if (b.asleep && (b.vx != 0f || b.vy != 0f || b.w != 0f || b.fx != 0f || b.fy != 0f)) { float vx = b.vx, vy = b.vy, w = b.w; b.wake(); b.vx = vx; b.vy = vy; b.w = w; }
+            b.update();
+        }
         broadphase();
+        if (sleeping) wakeTouched();
         // integrate velocities
         float g = gravity * gravMul;
         for (int i = 0; i < bodies.size(); i++) {
@@ -170,6 +216,7 @@ final class Sim {
             b.x += b.vx * dt; b.y += b.vy * dt;
             b.setAngle(b.a + b.w * dt);
         }
+        if (sleeping) settle(dt);
         for (int i = joints.size() - 1; i >= 0; i--) {
             Joint j = joints.get(i);
             j.post(DT);                                    // break forces measured per full step: sub-steps must not make joints weaker
@@ -238,7 +285,7 @@ final class Sim {
     private boolean shouldCollide(Shape a, Shape b) {
         RB ra = a.body, rb = b.body;
         if (ra == rb) return false;
-        if (ra.invM == 0f && rb.invM == 0f) return false;
+        if (ra.invM == 0f && rb.invM == 0f && !ra.asleep && !rb.asleep) return false;   // sleepers keep their contacts: losing them means their support is gone
         if (a.group != 0 && a.group == b.group) return false;
         ArrayList<Joint> js = ra.joints.size() <= rb.joints.size() ? ra.joints : rb.joints;
         for (int i = 0; i < js.size(); i++) {
@@ -265,6 +312,7 @@ final class Sim {
         if (pen > -0.6f) {
             if (ny > 0.55f) c.a.supportStep = stepNo; else if (ny < -0.55f) c.b.supportStep = stepNo;
         }
+        c.a.touchStep = stepNo; c.b.touchStep = stepNo;
         c.key = ((long) sa.id << 40) | ((long) (sb == null ? 0 : sb.id) << 8) | (feat & 255);
         if (sb == null) {
             c.fric = (float) Math.sqrt(sa.friction * (feat >= 8 && feat < 16 ? floorFriction : wallFriction));
@@ -300,7 +348,7 @@ final class Sim {
     }
 
     private void planes(Shape s) {
-        if (s.body.invM == 0f) return;
+        if (s.body.invM == 0f && !s.body.asleep) return;
         // quick reject using the AABB
         if (s.maxY < floorY - MARGIN && s.minY > ceilY + MARGIN && s.minX > wallL + MARGIN && s.maxX < wallR - MARGIN) return;
         int n = samples(s);
@@ -731,6 +779,7 @@ final class Sim {
     void blast(float x, float y, float radius, float speed) {
         for (int i = 0; i < bodies.size(); i++) {
             RB b = bodies.get(i);
+            if (b.asleep && Math.abs(b.x - x) < radius + 60f && Math.abs(b.y - y) < radius + 60f) b.wake();
             if (b.invM == 0f) continue;
             float dx = b.x - x, dy = b.y - y;
             float d = (float) Math.sqrt(dx * dx + dy * dy);

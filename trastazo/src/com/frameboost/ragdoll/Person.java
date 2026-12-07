@@ -58,9 +58,13 @@ final class Person extends Ent {
     // El Consciente: what it says, who it is busy with and how; and, on its victims, the puppet strings
     String say = "";
     float sayT, cT, cCool, heldT, puppetT, grenadeCd = 4f;
-    int cMode, cStage = -1, puppetMode;
+    int cMode, cStage = -1, puppetMode, cMood = 1, cKills, cGrabs;
+    float blinkCd, throwCd, boredT;
     Person victim, puppeteer;
-    float drownT;                   // seconds with the head under water
+    float drownT;
+    final float[] sevT = new float[NJOINTS];      // VisceraBG 2: seconds since each joint was severed (the limb twitches)
+    Person foe;                                   // CortexIA 3.5: who hurt it last
+    float foeT;                   // seconds with the head under water
     float ko, tone;
     float strength = 1f, speed = 1f;
     float flash;

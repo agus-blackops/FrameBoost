@@ -1,4 +1,4 @@
-# Trastazo Playground para Unity 6 — 3.1 (December Update, parte 2)
+# Trastazo Playground para Unity 6 — 3.2 (motores nuevos)
 
 El juego completo (4.0 beta) llevado a **Unity**: el mismo motor de física, personajes, IA, destrucción,
 máquinas, refrigerador, animales, retos, logros, mods, música y efectos de sonido. Funciona en
@@ -9,6 +9,20 @@ máquinas, refrigerador, animales, retos, logros, mods, música y efectos de son
 > mods) está escrita con la API documentada de Unity y comprobada de tipos contra el código real, pero **no se
 > ha podido abrir en un Editor de Unity** en el entorno donde se hizo. Es la primera vez que se compila dentro
 > de Unity: si algo falla al abrir, el informe de errores o la consola de Unity dirán dónde.
+
+## Novedades de la 3.2: motores nuevos
+
+| Motor | Versión | Qué trae |
+|---|---|---|
+| Física | **TrastazoPhys 3** | **Cuerpos que se duermen:** lo que lleva un rato quieto deja de simularse (no tiembla y no gasta) y despierta si algo lo toca, lo empuja, explota cerca, lo alcanza un poder o pierde su apoyo. **Resistencia a la rodadura:** las pelotas acaban parándose. |
+| Gráficos | **Prism 2** | **Sombras de contacto** donde las cosas tocan el suelo, **luz del fuego** que ilumina la pared, **estelas de movimiento** detrás de lo que va muy rápido y **destellos de color** (naranja en explosiones, azulado en rayos). |
+| Destrucción | **Shatter 2** | **Escombros que se quedan:** se guardan hasta 260 trozos sueltos y, pasado eso, los más antiguos quietos se fijan como escombro permanente (hasta 220). **Tensión:** al romperse una pieza de un edificio, sus vecinas se agrietan y se debilitan. **Telarañas** en el cristal agrietado. |
+| Sangre y gore | **VisceraBG 2** | **Fracturas abiertas** (el hueso asoma por la piel), **miembros arrancados que se retuercen** unos segundos y **rastros de sangre** al arrastrarse un cuerpo ensangrentado. |
+| IA | **CortexIA 3.5** | **Rencores:** recuerdan quién les pegó o disparó (los matones se vengan, los civiles le huyen). **El pánico se contagia** entre civiles. **Los zombis oyen** disparos y explosiones y van hacia el ruido. **Los soldados se agachan** para disparar de lejos con más precisión. |
+| El Consciente | **Sentience 2.5** | **Estados de ánimo** (tranquilo, curioso, furioso, aburrido) que cambian lo que hace. **Memoria:** cuenta sus víctimas («Ya van 3») y las veces que lo agarras. **Teletransporte** en vez de cruzar la sala andando. **Lanza objetos** con la mente a su víctima antes de ejecutarla. |
+
+![Prism 2](docs/eng-prism2.png)
+![Shatter 2](docs/eng-shatter2-escombros.png)
 
 ## Novedades de la 3.1 (December Update, parte 2)
 
@@ -349,6 +363,7 @@ Todo lo siguiente se ejecuta fuera de Unity, con .NET (`tools/test_all.sh`; 8.0,
 | `MachineTest` (sierra, pinchos, prensa, Tesla...) | pasa; 3 comprobaciones de pinchos son *intermitentes* (también en Java, dependen del azar) |
 | `Test39` | pasa; «los gibs incluyen órganos» falla de vez en cuando (también en Java: a veces la explosión solo revienta brazos y piernas) |
 | `Test40` (informe de errores, guardado seguro, botones en 7 tamaños) | todo pasa |
+| `Test30` (3.2: TrastazoPhys 3, Prism 2, Shatter 2, VisceraBG 2, CortexIA 3.5, Sentience 2.5) | pasan |
 | `Test29` (3.1: El Consciente, poderes, armas, IA, TrastazoPhys 2) | pasan |
 | `Test28` (3.0: menú, fuego, gore V7, texturas) | pasan |
 | `Test27` (2.9: fuego, polvo, mordiscos) | pasan |

@@ -96,7 +96,7 @@ namespace Trastazo
             float ox = m.x + dir * 16f, oy = m.y - 8f;
             for (int i = 0; i < w.sim.bodies.size(); i++) {
                 RB b = w.sim.bodies.get(i);
-                if (b.invM == 0f || b.user == q) continue;
+                if (!b.movable() || b.user == q) continue;
                 float dx = (b.x - ox) * dir, dy = b.y - oy;
                 if (dx < 0f || dx > FAN_RANGE) continue;
                 float spread = 60f + dx * 0.25f;

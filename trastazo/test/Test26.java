@@ -10,7 +10,7 @@ public class Test26 {
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Unity 6 · 3.1";
+        Game.edition = "Unity 6 · 3.2";
 
         // 1. bullet holes
         World w = new World(null);

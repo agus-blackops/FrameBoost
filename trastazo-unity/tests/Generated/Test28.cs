@@ -7,19 +7,20 @@ namespace Trastazo
     /** December update: new title screen, realistic fire, gore V7 and improved textures. */
     public class Test28 {
         public static int fails;
+        public static bool hasDecember() { foreach (string n in Screens.NEWS) if (n.contains("December Update")) return true; return false; }
         public static void check(string n, bool ok) { Sys.println((ok ? "PASS " : "FAIL ") + n); if (!ok) fails++; }
         public static void run(World w, float secs) { int n = (int) (secs * 60); for (int i = 0; i < n; i++) w.update(1f / 60f); }
 
         public static void RunMain(string[] a){
             string out_ = a.Length > 0 ? a[0] : "/tmp";
-            Game.edition = "Unity 6 · 3.1";
+            Game.edition = "Unity 6 · 3.2";
 
             // 1. the renewed title screen
             Game g = Harness.newGame();
             g.screens.screen = Screens.TITLE; g.screens.time = 6f;
             Harness.run(g, 0.5f);
             Harness.shot(g, out_ + "/u_dec_title.png");
-            check("the December news card lists the update", Screens.DECEMBER.Length >= 5 && (Screens.NEWS[0].startsWith("December") || Screens.NEWS[1].startsWith("December")));
+            check("the December news card lists the update", Screens.DECEMBER.Length >= 5 && hasDecember());
 
             // 2. fire: tongues of flame, embers and soot
             World w = new World(null);

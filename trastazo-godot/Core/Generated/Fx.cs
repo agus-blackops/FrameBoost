@@ -33,6 +33,7 @@ namespace Trastazo
         public float bt;
 
         public float flash, shake;
+        public int flashColor = unchecked((int)0xFFfff6ddU);      // Prism 2: explosions flash orange, lightning blue-white
         public float floorY, wallL, wallR;
         public int bloodA = unchecked((int)0xFFa80f18U), bloodB = unchecked((int)0xFF5e0a0fU);
         public bool gore = true;
@@ -181,6 +182,7 @@ namespace Trastazo
 
         public void explosion(float px, float py, float R) {
             flash = Math.min(1f, flash + R / 520f);
+            flashColor = unchecked((int)0xFFffc27aU);
             shake = Math.min(1f, shake + R / 700f);
             ring(px, py, R * 1.1f);
             add(GLOW, px, py, 0, 0, 0.5f, R * 0.9f, unchecked((int)0xFFffd07aU));
@@ -204,6 +206,7 @@ namespace Trastazo
             }
             bt = 0.22f;
             flash = Math.min(1f, flash + 0.5f);
+            flashColor = unchecked((int)0xFFd8e8ffU);
             sparks(x1, y1, 14, unchecked((int)0xFF9cc8ffU));
         }
 

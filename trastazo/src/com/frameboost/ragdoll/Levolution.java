@@ -173,7 +173,7 @@ final class Levolution {
             w.fx.debris(e.a, floor - 80f, 30, Build.CONCRETE, 520f);
             for (int i = 0; i < w.sim.bodies.size(); i++) {  // the blast of air pushes everything along the ground, harder the nearer
                 RB b = w.sim.bodies.get(i);
-                if (b.invM == 0f) continue;
+                if (!b.movable()) continue;
                 float dx = b.x - e.a;
                 if (Math.abs(dx) > reach + 200f || b.y < floor - 420f) continue;
                 float f = 1f - Math.abs(dx) / (reach + 200f);
@@ -215,7 +215,7 @@ final class Levolution {
         float swing = (float) Math.cos(t * 11f) * 1000f * k;                 // the ground slides to and fro
         for (int i = 0; i < w.sim.bodies.size(); i++) {
             RB b = w.sim.bodies.get(i);
-            if (b.invM == 0f || b.y < floor - 420f) continue;
+            if (!b.movable() || b.y < floor - 420f) continue;
             float near = Math.max(0.2f, 1f - Math.abs(b.x - e.a) / 1700f);     // strongest at the epicentre
             b.vx += swing * near * dt;
             if (b.vy > -90f && w.rnd.nextFloat() < dt * 2.2f * k * near) {
@@ -315,7 +315,7 @@ final class Levolution {
         float reach = 430f * e.s;
         for (int i = 0; i < w.sim.bodies.size(); i++) {
             RB b = w.sim.bodies.get(i);
-            if (b.invM == 0f) continue;
+            if (!b.movable()) continue;
             float dx = b.x - cx;
             float ad = Math.abs(dx);
             if (ad > reach || b.y < floor - 1300f) continue;
@@ -369,7 +369,7 @@ final class Levolution {
         float g = w.sim.gravity;
         for (int i = 0; i < w.sim.bodies.size(); i++) {
             RB b = w.sim.bodies.get(i);
-            if (b.invM == 0f || b.y < w.waterY) continue;
+            if (!b.movable() || b.y < w.waterY) continue;
             float depth = Math.min(1f, (b.y - w.waterY) / 26f);
             boolean sinks = false;
             if (b.user instanceof Prop) {

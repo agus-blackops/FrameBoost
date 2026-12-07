@@ -1,4 +1,4 @@
-# Trastazo Playground 6.1 — December Update (parte 2)
+# Trastazo Playground 6.2 — Motores nuevos
 
 **Trastazo Playground** (antes *Trastazo*): laboratorio de muñecos, trampas y caos para Android. La 3.3 es un juego nuevo: el motor de física, los personajes,
 la IA y el mundo se han escrito otra vez desde una hoja en blanco. Sigue siendo código propio en Java, sin
@@ -12,6 +12,23 @@ motores ni assets externos (el APK pesa ~200 KB).
 
 APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 5.0+, pantalla horizontal; se instala
 encima de las versiones anteriores).
+
+## Novedades de la 6.2: motores nuevos
+
+Los motores propios del juego tienen ahora nombre y versión (se ven al pie del menú principal):
+
+| Motor | Versión | Qué trae |
+|---|---|---|
+| Física | **TrastazoPhys 3** | **Cuerpos que se duermen:** lo que lleva un rato quieto deja de simularse (no tiembla y no gasta) y despierta si algo lo toca, lo empuja, explota cerca, lo alcanza un poder o pierde su apoyo. **Resistencia a la rodadura:** las pelotas acaban parándose. |
+| Gráficos | **Prism 2** | **Sombras de contacto** donde las cosas tocan el suelo, **luz del fuego** que ilumina la pared, **estelas de movimiento** detrás de lo que va muy rápido y **destellos de color** (naranja en explosiones, azulado en rayos). |
+| Destrucción | **Shatter 2** | **Escombros que se quedan:** se guardan hasta 260 trozos sueltos y, pasado eso, los más antiguos quietos se fijan como escombro permanente (hasta 220). **Tensión:** al romperse una pieza de un edificio, sus vecinas se agrietan y se debilitan. **Telarañas** en el cristal agrietado. |
+| Sangre y gore | **VisceraBG 2** | **Fracturas abiertas** (el hueso asoma por la piel), **miembros arrancados que se retuercen** unos segundos y **rastros de sangre** al arrastrarse un cuerpo ensangrentado. |
+| IA | **CortexIA 3.5** | **Rencores:** recuerdan quién les pegó o disparó (los matones se vengan, los civiles le huyen). **El pánico se contagia** entre civiles. **Los zombis oyen** disparos y explosiones y van hacia el ruido. **Los soldados se agachan** para disparar de lejos con más precisión. |
+| El Consciente | **Sentience 2.5** | **Estados de ánimo** (tranquilo, curioso, furioso, aburrido) que cambian lo que hace. **Memoria:** cuenta sus víctimas («Ya van 3») y las veces que lo agarras. **Teletransporte** en vez de cruzar la sala andando. **Lanza objetos** con la mente a su víctima antes de ejecutarla. |
+
+![Prism 2](../trastazo-unity/docs/eng-prism2.png)
+![Shatter 2: cristal](../trastazo-unity/docs/eng-shatter2-cristal.png)
+![VisceraBG 2](../trastazo-unity/docs/eng-viscera2.png)
 
 ## Novedades de la 6.1 (December Update, parte 2)
 

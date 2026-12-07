@@ -546,7 +546,7 @@ final class Game {
         if (canvasDraw.lighting) drawAtmosphere(c);
         if (fx.flash > 0.01f) {
             p.setStyle(Paint.Style.FILL);
-            p.setColor(Renderer.alpha(0xFFfff6dd, fx.flash * 0.7f));
+            p.setColor(Renderer.alpha(fx.flashColor, fx.flash * 0.7f));
             c.drawRect(0, 0, sw, sh, p);
         }
         drawOverlay(c);

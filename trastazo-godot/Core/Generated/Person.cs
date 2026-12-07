@@ -62,9 +62,13 @@ namespace Trastazo
         // El Consciente: what it says, who it is busy with and how; and, on its victims, the puppet strings
         public string say = "";
         public float sayT, cT, cCool, heldT, puppetT, grenadeCd = 4f;
-        public int cMode, cStage = -1, puppetMode;
+        public int cMode, cStage = -1, puppetMode, cMood = 1, cKills, cGrabs;
+        public float blinkCd, throwCd, boredT;
         public Person victim, puppeteer;
-        public float drownT;                   // seconds with the head under water
+        public float drownT;
+        public float[] sevT = new float[NJOINTS];      // VisceraBG 2: seconds since each joint was severed (the limb twitches)
+        public Person foe;                                   // CortexIA 3.5: who hurt it last
+        public float foeT;                   // seconds with the head under water
         public float ko, tone;
         public float strength = 1f, speed = 1f;
         public float flash;

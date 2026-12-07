@@ -37,7 +37,7 @@ namespace Trastazo
             if (k < 0f) k = 0f;
             for (int i = 0; i < w.sim.bodies.size(); i++) {
                 RB b = w.sim.bodies.get(i);
-                if (b.invM == 0f) continue;
+                if (!b.movable()) continue;
                 float dx = x - b.x, dy = y - b.y, d2 = dx * dx + dy * dy, d = (float) Math.sqrt(d2) + 1f;
                 if (d > 1300f) continue;
                 float acc = Math.min(9000f, 6.0e7f / (d2 + 6000f)) * k;
@@ -80,7 +80,7 @@ namespace Trastazo
             bool end = t >= LIFT_TIME;
             for (int i = 0; i < w.sim.bodies.size(); i++) {
                 RB b = w.sim.bodies.get(i);
-                if (b.invM == 0f) continue;
+                if (!b.movable()) continue;
                 float dx = b.x - x, dy = b.y - y;
                 if (dx * dx + dy * dy > R * R * 1.8f) continue;
                 if (end) { b.vy += 1700f; continue; }               // dropped, hard

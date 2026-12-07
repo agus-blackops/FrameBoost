@@ -303,6 +303,7 @@ final class Screens {
 
     /** What is new, on the title screen's card. */
     static final String[] NEWS = {
+        "Motores nuevos: TrastazoPhys 3, Prism 2, Shatter 2, VisceraBG 2, CortexIA 3.5, Sentience 2.5",
         "Diciembre parte 2: El Consciente, poderes, armas, IA, solo Vulkan",
         "December Update: Unity 6, fuego, texturas, gore V7",
         "Mejor destrucción: fuego, polvo y trozos rotos",
@@ -324,12 +325,12 @@ final class Screens {
 
     /** The December update's news, on the title screen's card. */
     static final String[] DECEMBER = {
-        "El Consciente: un NPC con conciencia propia",
-        "Poderes: agujero negro, levitación, fuego, hielo",
-        "Armas: francotirador, riel, lanzallamas, granadas",
-        "IA más inteligente · Batallas",
-        "Solo Vulkan · motor de física TrastazoPhys 2",
-        "Adiós a las trampas de SAW",
+        "TrastazoPhys 3: cuerpos en reposo que duermen",
+        "Prism 2: sombras de contacto, luz del fuego, estelas",
+        "Shatter 2: escombros que se quedan, tensión, cristal",
+        "VisceraBG 2: fracturas abiertas, espasmos, rastros",
+        "CortexIA 3.5: rencores, pánico, oyen disparos",
+        "Sentience 2.5: humores, memoria, teletransporte",
     };
 
     /** Title screen (December update): the live scene behind, a glass card with the logo and the menu, falling snow and a news card. */
@@ -404,7 +405,7 @@ final class Screens {
             r.set(nx, ny, nx + nw, ny + nh);
             c.drawRoundRect(r, 16 * d, 16 * d, p);
             p.setColor(0xFFc0121b); c.drawRect(nx + 14 * d, ny + 30 * d, nx + 54 * d, ny + 32 * d, p);
-            text(c, "Diciembre · parte 2", nx + 14 * d, ny + 22 * d, 13 * d, 0xFFffffff, Paint.Align.LEFT, true);
+            text(c, "Motores nuevos", nx + 14 * d, ny + 22 * d, 13 * d, 0xFFffffff, Paint.Align.LEFT, true);
             for (int i = 0; i < DECEMBER.length; i++) {
                 float ly = ny + 34 * d + (i + 0.8f) * lh;
                 p.setColor(i % 2 == 0 ? 0xFF2fd0b5 : 0xFFe0463c);
@@ -413,7 +414,7 @@ final class Screens {
             }
         }
         String plat = Game.edition != null ? Game.edition : (Game.desktop ? "versión PC" : "Android");
-        text(c, "Trastazo Playground · v" + Report.VERSION + " · " + plat, colX, sh - 16 * d, 11 * d, 0x88ffffff, Paint.Align.LEFT, false);
+        text(c, "Trastazo Playground · v" + Report.VERSION + " · " + plat + "   |   " + Engines.line(), colX, sh - 16 * d, 11 * d, 0x88ffffff, Paint.Align.LEFT, false);
         if (Game.desktop) text(c, "Ratón: arrastra y toca · clic derecho: mover cámara · rueda: zoom · Esc: menú · Espacio: pausa · 1-9: categorías · F11: pantalla completa", colX, sh - 32 * d, 10 * d, 0x88ffffff, Paint.Align.LEFT, false);
     }
 

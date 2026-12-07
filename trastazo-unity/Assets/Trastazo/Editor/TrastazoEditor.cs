@@ -23,8 +23,8 @@ namespace TrastazoUnityEditor
             };
         }
 
-        public const string Version = "6.1";
-        public const int AndroidVersionCode = 35;
+        public const string Version = "6.2";
+        public const int AndroidVersionCode = 36;
 
         /** Unity 6 player settings: Android 13 (API 33) or newer, 64-bit ARM with IL2CPP; Windows 10/11 64-bit. */
         [MenuItem("Trastazo/Configurar proyecto")]

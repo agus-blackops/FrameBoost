@@ -10,7 +10,7 @@ public class Test27 {
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Unity 6 · 3.1";
+        Game.edition = "Unity 6 · 3.2";
 
         // 1. fire burns wood through: a crate falls apart, a house collapses
         World w = new World(null);

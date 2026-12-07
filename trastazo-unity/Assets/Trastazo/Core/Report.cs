@@ -8,7 +8,7 @@ namespace Trastazo
      */
     public static class Report
     {
-        public const string VERSION = "6.1";
+        public const string VERSION = "6.2";
         public static string lastCrash;
         private static File dir;
         private static string platform = "";

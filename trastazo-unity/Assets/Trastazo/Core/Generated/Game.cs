@@ -542,7 +542,7 @@ namespace Trastazo
             if (canvasDraw.lighting) drawAtmosphere(c);
             if (fx.flash > 0.01f) {
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(Renderer.alpha(unchecked((int)0xFFfff6ddU), fx.flash * 0.7f));
+                p.setColor(Renderer.alpha(fx.flashColor, fx.flash * 0.7f));
                 c.drawRect(0, 0, sw, sh, p);
             }
             drawOverlay(c);

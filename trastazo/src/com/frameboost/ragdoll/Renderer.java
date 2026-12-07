@@ -190,6 +190,7 @@ final class Renderer {
             rf.set(e.cx() - rad * 0.8f * k, w.sim.floorY - 3f, e.cx() + rad * 0.8f * k, w.sim.floorY + 6f);
             c.drawOval(rf, p);
         }
+        if (detail) prismUnder(c, w);
         // props, then people on top
         for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Prop) drawProp(c, (Prop) e, w); }
         drawLinks(c, w);
@@ -693,7 +694,7 @@ final class Renderer {
             default: for (RB b : q.bodies) for (Shape s : b.shapes) { if (s.type == Shape.CIRCLE) circleShape(c, s, col); else if (s.type == Shape.BOX) boxShape(c, s, col, true); else capsuleShape(c, s, col); }
         }
         if (q.ncr > 0 && q.type != Items.BLOCK && q.type != Items.GLASS && detail) cracks(c, q);
-        if (m.frozen && !Items.isTrap(q.type) && !q.isStruct) pin(c, m.x, m.y);
+        if (m.frozen && !Items.isTrap(q.type) && !q.isStruct && !q.rubble) pin(c, m.x, m.y);
     }
 
     /** The flood: a translucent body of water with a wavy surface, in front of everything that is in it. */
@@ -1413,6 +1414,22 @@ final class Renderer {
                 }
                 continue;
             }
+            if (q.color == Build.GLASS) {
+                // Shatter 2: a spider web in glass: rings round the point of impact between the radial cracks
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(0.8f);
+                p.setColor(alpha(0xFFffffff, 0.75f));
+                int rings = 1 + (int) (k * 2.5f);
+                for (int rg = 1; rg <= rings; rg++) {
+                    float rr = rg * (4f + k * 5f);
+                    for (int sct = 0; sct < 6; sct++) {
+                        float a0 = sct * 1.047f + (seed & 7) * 0.1f, a1 = a0 + 1.047f;
+                        float x0 = Math.max(-hw, Math.min(hw, u + (float) Math.cos(a0) * rr)), y0 = Math.max(-hh, Math.min(hh, v + (float) Math.sin(a0) * rr));
+                        float x1 = Math.max(-hw, Math.min(hw, u + (float) Math.cos(a1) * rr * 0.92f)), y1 = Math.max(-hh, Math.min(hh, v + (float) Math.sin(a1) * rr * 0.92f));
+                        c.drawLine(x0, y0, x1, y1, p);
+                    }
+                }
+            }
             // a jagged star of cracks: a few branches, each one bending twice
             int branches = 3 + (int) (k * 3f);
             float len = (6f + k * 22f) * Math.min(1f, Math.max(0.5f, Math.min(hw, hh) / 25f) + 0.3f);
@@ -1640,7 +1657,7 @@ final class Renderer {
         boolean shaped = (idx == Person.CHEST || idx == Person.PELVIS) && humanoid(b) && detail;
         if (s.type == Shape.CAPSULE) { if (!shaped) limb(c, s, hurtColor(b, idx, col)); }
         else if (s.type == Shape.CIRCLE) circleShape(c, s, hurtColor(b, idx, col));
-        if (detail) { soaked(c, b, idx, s); torn(c, b, idx, s); rustPatches(c, b, idx, s); }
+        if (detail) { soaked(c, b, idx, s); torn(c, b, idx, s); rustPatches(c, b, idx, s); openFracture(c, b, idx, s); }
         wounds(c, b, idx);
     }
 
@@ -1660,6 +1677,26 @@ final class Renderer {
             float x = s.cx + s.ax * s.hl * t - s.ay * off * s.r * 0.5f, y = s.cy + s.ay * s.hl * t + s.ax * off * s.r * 0.5f;
             c.drawCircle(x, y, Math.min(r, s.r * 0.95f), p);
         }
+    }
+
+    /** VisceraBG 2: a broken limb of flesh shows the broken bone poking out through the skin. */
+    private void openFracture(Draw2D c, Person b, int idx, Shape s) {
+        if (!gore || !b.broken[idx] || s.type != Shape.CAPSULE || !flesh(b) || b.frozenT > 0f || idx == Person.CHEST || idx == Person.PELVIS) return;
+        float nx = -s.ay, ny = s.ax;
+        int side = (b.id + idx) % 2 == 0 ? 1 : -1;
+        float mx = s.cx + s.ax * s.hl * 0.1f + nx * s.r * 0.7f * side, my = s.cy + s.ay * s.hl * 0.1f + ny * s.r * 0.7f * side;
+        float tx = mx + nx * s.r * 1.5f * side + s.ax * s.r * 0.6f, ty = my + ny * s.r * 1.5f * side + s.ay * s.r * 0.6f;
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF8e1111); c.drawCircle(mx, my, s.r * 0.55f, p);
+        p.setColor(alpha(0xFFa52531, 0.9f)); c.drawCircle(mx, my, s.r * 0.38f, p);
+        poly[0] = mx - s.ax * s.r * 0.35f; poly[1] = my - s.ay * s.r * 0.35f;
+        poly[2] = mx + s.ax * s.r * 0.35f; poly[3] = my + s.ay * s.r * 0.35f;
+        poly[4] = tx; poly[5] = ty;
+        p.setColor(0xFFefe9d6); c.drawPoly(poly, 3, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.9f); p.setColor(0xFF9d9682);
+        c.drawLine(poly[0], poly[1], tx, ty, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(alpha(0xFF9a0c16, 0.85f)); c.drawCircle(tx - (tx - mx) * 0.35f, ty - (ty - my) * 0.35f, s.r * 0.16f, p);
     }
 
     /** Gore V4: a limb wrecked far beyond broken shows torn muscle and the bone inside. */
@@ -2248,6 +2285,54 @@ final class Renderer {
             p.setStyle(Paint.Style.FILL);
         }
         c.emissive(false);
+    }
+
+    /**
+     * Prism 2, drawn under everything: contact shadows where things touch the floor, the warm light of anything on
+     * fire, and motion smears behind whatever moves very fast.
+     */
+    private void prismUnder(Draw2D c, World w) {
+        float fl = w.sim.floorY;
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < w.ents.size(); i++) {
+            Ent e = w.ents.get(i);
+            if (e.bodies.isEmpty()) continue;
+            // contact shadow: a dark, tight spot where it rests on the floor
+            for (int k = 0; k < e.bodies.size(); k++) {
+                RB b = e.bodies.get(k);
+                if (b.shapes.isEmpty()) continue;
+                Shape s = b.shapes.get(0);
+                if (s.maxY < fl - 3f || s.maxX - s.minX < 2f) continue;
+                p.setColor(alpha(0xFF000000, 0.32f));
+                rf.set(s.minX + 1f, fl - 2f, s.maxX - 1f, fl + 3f);
+                c.drawOval(rf, p);
+            }
+            // firelight on the wall behind
+            if (e.burning) {
+                float r = e.radius() * 1.8f + 40f;
+                c.emissive(true);
+                p.setColor(alpha(0xFFff8a2a, 0.10f + 0.04f * (float) Math.sin(time * 17f + e.id)));
+                c.drawCircle(e.cx(), e.cy() - 10f, r, p);
+                p.setColor(alpha(0xFFffb04a, 0.08f));
+                c.drawCircle(e.cx(), e.cy() - 10f, r * 0.55f, p);
+                c.emissive(false);
+                c.light(e.cx(), e.cy(), r * 2f, 0xFFff8a2a, 0.9f);
+            }
+            // motion smear
+            for (int k = 0; k < e.bodies.size(); k++) {
+                RB b = e.bodies.get(k);
+                float sp2 = b.vx * b.vx + b.vy * b.vy;
+                if (sp2 < 900f * 900f || b.shapes.isEmpty()) continue;
+                Shape s = b.shapes.get(0);
+                float rad = s.type == Shape.BOX ? Math.min(s.hl, s.hh) : s.r;
+                int col = e instanceof Prop ? ((Prop) e).color : ((Person) e).shirt;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(rad * 1.6f);
+                p.setColor(alpha(col, 0.22f));
+                c.drawLine(b.x, b.y, b.x - b.vx * 0.035f, b.y - b.vy * 0.035f, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+        }
     }
 
     /** Black holes: a dark core, a bright purple-orange disc round it and a faint ring of bent light. */
