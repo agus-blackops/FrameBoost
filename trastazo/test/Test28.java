@@ -3,20 +3,20 @@ package com.frameboost.ragdoll;
 /** December update: new title screen, realistic fire, gore V7 and improved textures. */
 public class Test28 {
     static int fails;
-    static boolean hasDecember() { for (String n : Screens.NEWS) if (n.contains("December Update")) return true; return false; }
+    static boolean hasDecember() { for (String n : Screens.NEWS) if (n.contains("1.0")) return true; return false; }
     static void check(String n, boolean ok) { System.out.println((ok ? "PASS " : "FAIL ") + n); if (!ok) fails++; }
     static void run(World w, float secs) { int n = (int) (secs * 60); for (int i = 0; i < n; i++) w.update(1f / 60f); }
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Unity 6 · 3.2";
+        Game.edition = "Android 13+ · OpenGL ES 3.0";
 
         // 1. the renewed title screen
         Game g = Harness.newGame();
         g.screens.screen = Screens.TITLE; g.screens.time = 6f;
         Harness.run(g, 0.5f);
         Harness.shot(g, out + "/u_dec_title.png");
-        check("the December news card lists the update", Screens.DECEMBER.length >= 5 && hasDecember());
+        check("the news card lists the update", Screens.DECEMBER.length >= 5 && hasDecember());
 
         // 2. fire: tongues of flame, embers and soot
         World w = new World(null);

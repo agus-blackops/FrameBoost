@@ -33,7 +33,7 @@ final class Game {
     }
     /** True in the PC port: mouse and keyboard, settings show full screen instead of vibration/engine. */
     static boolean desktop;
-    /** Edition shown on the title screen ("Unity 1.3" in the Unity build; null = the Android/PC beta). */
+    /** Edition shown on the title screen (platform and graphics API); null on the PC build. */
     static String edition;
     boolean fullscreen;
     Host host;

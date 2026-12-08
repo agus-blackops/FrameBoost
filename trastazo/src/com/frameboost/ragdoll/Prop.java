@@ -35,10 +35,6 @@ final class Prop extends Ent {
     final float[] crU = new float[MAXCRACK], crV = new float[MAXCRACK], crS = new float[MAXCRACK];
     int ncr;
     float impX = Float.NaN, impY;   // last hard hit (world), where a fracture starts
-    // SAW traps
-    float talkT;                    // Billy: speech bubble time left
-    int talkLine;
-    Person victim;                  // reverse bear trap: whose head it is locked on
     boolean gib, frag;              // flesh chunk / fragment of something that broke
     // animals
     int face = 1;                   // which way the head points

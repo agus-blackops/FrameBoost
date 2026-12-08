@@ -303,39 +303,33 @@ final class Screens {
 
     /** What is new, on the title screen's card. */
     static final String[] NEWS = {
+        "Versión 1.0: el juego completo",
+        "Prism 5: 7 mejoras gráficas nuevas",
+        "Texturas nuevas: ropa, piel, robots, zombis y objetos",
         "Prism 4: rayos de luz con polvo, sombras y reflejos",
         "Sprites de fuego: llamas, bola de fuego, explosión en 3 fases",
-        "Prism 3.5: aire que ondula sobre el fuego y destellos",
-        "Mejora gráfica: Prism 3 (OpenGL ES 3.0)",
-        "Fuera Unity y Godot: motor propio con OpenGL ES 3.0",
-        "Motores nuevos: TrastazoPhys 3, Prism 2, Shatter 2, VisceraBG 2, CortexIA 3.5, Sentience 2.5",
-        "Diciembre parte 2: El Consciente, poderes, armas, IA, solo Vulkan",
-        "December Update: Unity 6, fuego, texturas, gore V7",
-        "Mejor destrucción: fuego, polvo y trozos rotos",
-        "Nueva destrucción 3.0: bola de demolición y más",
-        "Levolution V5: inundación, meteoritos, tormenta",
-        "Levolution V2: más realista",
-        "Levolution: derrumbe, terremoto, bombardeo, tornado",
-        "Edificio y rascacielos + destrucción tipo The Finals",
-        "Más trampas: mina, guillotina, lanzallamas, láser",
+        "Motor propio con OpenGL ES 3.0",
+        "El Consciente, poderes, más armas e IA más lista",
+        "Motores: TrastazoPhys 3, Shatter 2, VisceraBG 2, CortexIA 3.5, Sentience 2.5",
+        "Destrucción: fuego, polvo, trozos rotos y bola de demolición",
+        "Levolution: derrumbe, terremoto, bombardeo, tornado, inundación, meteoritos, tormenta",
+        "Edificio y rascacielos destructibles",
+        "Trampas: mina, guillotina, lanzallamas, láser",
         "Hombre óxido y barra de óxido",
-        "Modelo de humanos V3 renovado",
-        "Sangre V6 remake: más real",
-        "Gore V6: realista: coágulos, palidez, espasmos",
-        "Trampas de SAW: cepo, péndulo, Billy...",
-        "Destruction Engine 1.5: cristal y colapsos",
-        "5 construcciones: castillo, pirámide, dominó...",
-        "Texturas nuevas para personas y objetos",
+        "Modelo de humanos V3, sangre y gore realistas",
+        "Construcciones: castillo, pirámide, dominó, puente, torre...",
+        "Animales, máquinas, jeringas, mods y desafíos",
     };
 
     /** The December update's news, on the title screen's card. */
     static final String[] DECEMBER = {
-        "TrastazoPhys 3: cuerpos en reposo que duermen",
-        "Prism 4: rayos de luz, polvo, sombras, reflejos",
-        "Shatter 2: escombros que se quedan, tensión, cristal",
-        "VisceraBG 2: fracturas abiertas, espasmos, rastros",
-        "CortexIA 3.5: rencores, pánico, oyen disparos",
-        "Sentience 2.5: humores, memoria, teletransporte",
+        "Sombras suaves en la pared",
+        "Oclusión ambiental en las esquinas",
+        "Cielos vivos: nubes, estrellas fugaces",
+        "Niebla a ras de suelo",
+        "Destellos en el metal",
+        "Luz de borde en las personas",
+        "Gradación de color por escenario",
     };
 
     /** Title screen (December update): the live scene behind, a glass card with the logo and the menu, falling snow and a news card. */
@@ -375,7 +369,7 @@ final class Screens {
         float logoSize = Math.min(54 * d, colW / 7.4f), logoY = cardT + 40 * d + logoSize * 0.95f;
         logo(c, colX + colW / 2, logoY, logoSize);
         {   // the update ribbon over the card's corner, and the edition under it
-            String tag = "DECEMBER UPDATE";
+            String tag = "VERSIÓN 1.0";
             p.setTextSize(11 * d); p.setFakeBoldText(true);
             float bw = p.measureText(tag) + 20 * d, bh = 20 * d, bx = colX + colW / 2 - bw / 2, by = cardT + 12 * d;
             p.setFakeBoldText(false);
@@ -410,7 +404,7 @@ final class Screens {
             r.set(nx, ny, nx + nw, ny + nh);
             c.drawRoundRect(r, 16 * d, 16 * d, p);
             p.setColor(0xFFc0121b); c.drawRect(nx + 14 * d, ny + 30 * d, nx + 54 * d, ny + 32 * d, p);
-            text(c, "Motores nuevos", nx + 14 * d, ny + 22 * d, 13 * d, 0xFFffffff, Paint.Align.LEFT, true);
+            text(c, "Prism 5: 7 mejoras gráficas", nx + 14 * d, ny + 22 * d, 13 * d, 0xFFffffff, Paint.Align.LEFT, true);
             for (int i = 0; i < DECEMBER.length; i++) {
                 float ly = ny + 34 * d + (i + 0.8f) * lh;
                 p.setColor(i % 2 == 0 ? 0xFF2fd0b5 : 0xFFe0463c);

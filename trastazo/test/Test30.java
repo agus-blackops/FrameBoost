@@ -9,7 +9,7 @@ public class Test30 {
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
         Game.edition = "Unity 6 · 3.2";
-        check("the engines and their versions", Engines.line().equals("TrastazoPhys 3 · Prism 4 · Shatter 2 · VisceraBG 2 · CortexIA 3.5 · Sentience 2.5"));
+        check("the engines and their versions", Engines.line().equals("TrastazoPhys 3 · Prism 5 · Shatter 2 · VisceraBG 2 · CortexIA 3.5 · Sentience 2.5"));
 
         // ---- TrastazoPhys 3: things at rest go to sleep, wake when touched, blasts and powers still reach them
         World w = new World(null);

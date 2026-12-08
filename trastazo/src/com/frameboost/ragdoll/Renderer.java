@@ -72,6 +72,7 @@ final class Renderer {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFF9bc4e6);
                 c.drawRect(wx, wy, wx + 300f, wy + 220f, p);
+                if (detail) windowClouds(c, wx, wy);
                 p.setColor(alpha(0xFFffffff, 0.35f));
                 c.drawRect(wx + 20f, wy + 20f, wx + 120f, wy + 100f, p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(8f); p.setColor(0xFFe9e0cf);
@@ -98,7 +99,7 @@ final class Renderer {
                 for (int i = 0; i < 14; i++) { float bx = wl + i * 250f, bh = 160f + ((i * 73) % 5) * 70f; c.drawRect(bx, fl - bh, bx + 150f, fl, p); }
                 p.setColor(0xFFffe08a);
                 for (int i = 0; i < 14; i++) for (int j = 0; j < 3; j++) if (((i * 7 + j * 3) & 3) != 0) c.drawRect(wl + i * 250f + 30f + j * 40f, fl - 80f - j * 50f, wl + i * 250f + 52f + j * 40f, fl - 60f - j * 50f, p);
-                for (int i = 0; i < 60; i++) { float sx = wl + (i * 97 % 3200), sy = ct + 60f + (i * 53 % 900); c.drawCircle(sx, sy, 2f, p); }
+                for (int i = 0; i < 60; i++) { float sx = wl + (i * 97 % 3200), sy = ct + 60f + (i * 53 % 900); c.drawCircle(sx, sy, detail ? 1.2f + 1.2f * (0.5f + 0.5f * (float) Math.sin(time * (1.5f + (i % 5) * 0.7f) + i)) : 2f, p); }
                 break;
             }
             case 3: {
@@ -140,6 +141,7 @@ final class Renderer {
                 c.drawCircle(2700f, fl - 700f, 70f, p);
             }
         }
+        if (detail) { skyLife(c, w); cornerOcclusion(c, w); }
         if (detail && lampTheme()) lampFixtures(c, w);
         // floor
         p.setStyle(Paint.Style.FILL);
@@ -179,6 +181,7 @@ final class Renderer {
         gore = w.fx.gore;
         background(c, w, x0, x1, y0, y1);
         w.fx.drawStains(c, p);
+        if (detail) wallShadows(c, w, x0, x1);
         // ground shadows (Prism 4: cast away from the room's light, longer for tall things)
         p.setStyle(Paint.Style.FILL);
         for (int i = 0; i < w.ents.size(); i++) {
@@ -200,12 +203,12 @@ final class Renderer {
         }
         if (detail) { prismUnder(c, w); reflections(c, w, x0, x1); }
         // props, then people on top
-        for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Prop) drawProp(c, (Prop) e, w); }
+        for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Prop) { drawProp(c, (Prop) e, w); if (detail) { propTexture(c, (Prop) e); glint(c, (Prop) e, w); } } }
         drawLinks(c, w);
         for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Person) drawPerson(c, (Person) e, w); }
         drawPins(c, w);
         drawArcs(c, w);
-        if (detail) volumetric(c, w, x0, x1, y0, y1);
+        if (detail) { volumetric(c, w, x0, x1, y0, y1); groundMist(c, w, x0, x1); }
         w.fx.draw(c, p);
         drawPowers(c, w);
         if (w.waterY < w.sim.floorY) drawWater(c, w, x0, x1);
@@ -243,6 +246,7 @@ final class Renderer {
         }
         c.emissive(false);
         drawLights(c, w);
+        if (detail) grade(c, x0, x1, y0, y1);
         c.restore();
     }
 
@@ -1488,52 +1492,7 @@ final class Renderer {
         c.restore();
     }
 
-    // ------------------------------------------------------------------------------ SAW traps ----
-
-    /** Seven-segment digits (the reverse trap's timer). */
-    private void seg7(Draw2D c, int digit, float x, float y, float h) {
-        int[] segs = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
-        int m = segs[Math.max(0, Math.min(9, digit))];
-        float w = h * 0.5f, hh = h * 0.5f;
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, h * 0.14f));
-        if ((m & 1) != 0) c.drawLine(x, y, x + w, y, p);
-        if ((m & 2) != 0) c.drawLine(x + w, y, x + w, y + hh, p);
-        if ((m & 4) != 0) c.drawLine(x + w, y + hh, x + w, y + h, p);
-        if ((m & 8) != 0) c.drawLine(x, y + h, x + w, y + h, p);
-        if ((m & 16) != 0) c.drawLine(x, y + hh, x, y + h, p);
-        if ((m & 32) != 0) c.drawLine(x, y, x, y + hh, p);
-        if ((m & 64) != 0) c.drawLine(x, y + hh, x + w, y + hh, p);
-        p.setStyle(Paint.Style.FILL);
-    }
-
-    /** One jaw of the bear trap: a toothed half circle that swings from flat (open) to upright (shut). */
-    private void jaw(Draw2D c, int side, float k, float bloody) {
-        float R = 19f, flat = 0.18f + 0.82f * k, phi = (1f - k) * 1.5708f;
-        float cs = (float) Math.cos(phi), sn = (float) Math.sin(phi) * side;
-        int n = 10;
-        for (int pass = 0; pass < 2; pass++) {
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(pass == 0 ? 5.2f : 3f);
-            p.setColor(pass == 0 ? 0xFF1d2026 : mix(0xFF8a9099, 0xFF7a1016, bloody * 0.6f));
-            float px = 0f, py = 0f;
-            for (int i = 1; i <= n; i++) {
-                float t = i / (float) n * 3.1416f;
-                float x0 = -side * R * (float) Math.sin(t), y0 = -R + R * (float) Math.cos(t);
-                float x = x0 * cs - y0 * sn, y = (x0 * sn + y0 * cs) * flat;
-                c.drawLine(px, py, x, y, p);
-                if (pass == 1 && i < n && (i & 1) == 0) {
-                    // teeth point to the centre of the circle
-                    float cx = R * sn, cy = -R * cs * flat;
-                    float tx = cx - x, ty = cy - y, tl = (float) Math.hypot(tx, ty) + 1e-3f;
-                    p.setStrokeWidth(2f); p.setColor(0xFFd5dae2);
-                    c.drawLine(x, y, x + tx / tl * 6f, y + ty / tl * 6f, p);
-                    p.setStrokeWidth(3f); p.setColor(mix(0xFF8a9099, 0xFF7a1016, bloody * 0.6f));
-                }
-                px = x; py = y;
-            }
-        }
-        p.setStyle(Paint.Style.FILL);
-    }
+    // ---------------------------------------------------------------------------------- traps ----
 
     private void drawMine(Draw2D c, Prop q) {
         RB m = q.main();
@@ -1648,6 +1607,14 @@ final class Renderer {
         p.setStrokeWidth(Math.max(0.6f, s.r * 0.16f));
         p.setColor(alpha(light(col, 0.4f), 0.55f));
         c.drawLine(x0 + nx * o2 + s.ax * s.r * 0.3f, y0 + ny * o2 + s.ay * s.r * 0.3f, x1 + nx * o2 - s.ax * s.r * 0.3f, y1 + ny * o2 - s.ay * s.r * 0.3f, p);
+        if (rimDir != 0f && s.r > 2.5f) {                  // 1.0: the room's light catches the edge that faces it
+            float rx = -s.ay, ry = s.ax;
+            if (rx * rimDir < 0f) { rx = -rx; ry = -ry; }
+            float o3 = s.r * 0.86f;
+            p.setStrokeWidth(Math.max(0.7f, s.r * 0.2f));
+            p.setColor(alpha(lightColor(), 0.32f));
+            c.drawLine(x0 + rx * o3, y0 + ry * o3, x1 + rx * o3, y1 + ry * o3, p);
+        }
         if (s.hl > s.r * 1.2f) {
             float mx = s.cx + s.ax * s.hl * 0.1f, my = s.cy + s.ay * s.hl * 0.1f;
             p.setColor(alpha(dark(col, 0.3f), 0.35f));
@@ -1683,6 +1650,7 @@ final class Renderer {
         boolean shaped = (idx == Person.CHEST || idx == Person.PELVIS) && humanoid(b) && detail;
         if (s.type == Shape.CAPSULE) { if (!shaped) limb(c, s, hurtColor(b, idx, col)); }
         else if (s.type == Shape.CIRCLE) circleShape(c, s, hurtColor(b, idx, col));
+        if (detail && s.type == Shape.CAPSULE && !shaped) fabric(c, b, idx, s, col);
         if (detail) { soaked(c, b, idx, s); torn(c, b, idx, s); rustPatches(c, b, idx, s); openFracture(c, b, idx, s); }
         wounds(c, b, idx);
     }
@@ -2248,6 +2216,8 @@ final class Renderer {
 
     private void drawPerson(Draw2D c, Person b, World w) {
         if (b.cell != null && b.cell.work < 0.5f) return;           // still behind the closed fridge door
+        float sl = detail ? shadowSlope(w, b.cx()) : 0f;
+        rimDir = Math.abs(sl) < 0.05f ? 0f : -Math.signum(sl);
         int skin = b.skin;
         int top = topStyle(b), bot = bottomStyle(b);
         boolean longSleeves = top == TOP_HOODIE || top == TOP_SHIRT || top == TOP_JACKET;
@@ -2277,6 +2247,7 @@ final class Renderer {
         if (b.rb[Person.PELVIS].frozen) pin(c, b.rb[Person.PELVIS].x, b.rb[Person.PELVIS].y);
         if (b.adrenaline > 0f) { p.setStyle(Paint.Style.FILL); c.emissive(true); p.setColor(alpha(0xFFffd23f, 0.25f)); c.drawCircle(b.cx(), b.cy() - 40f, b.radius() * 0.5f, p); c.emissive(false); }
         if ((b.kind == Person.CONSCIOUS || b.puppetT > 0f) && !b.gibbed[Person.HEAD] && !b.dead) consciousLook(c, b);
+        rimDir = 0f;
     }
 
     /** El Consciente's glowing eyes and the purple thread to its victim; its puppets' eyes glow too. */
@@ -2317,6 +2288,331 @@ final class Renderer {
      * Prism 2, drawn under everything: contact shadows where things touch the floor, the warm light of anything on
      * fire, and motion smears behind whatever moves very fast.
      */
+    // ------------------------------------------------------------- Prism 5 (version 1.0) ----------
+
+    /** Which side the room's light comes from while a person is drawn (+1 right, -1 left, 0 none): rim light. */
+    float rimDir;
+
+    /** 1. Soft shadows on the back wall: every body's silhouette, offset away from the light and blurred. */
+    private void wallShadows(Draw2D c, World w, float x0, float x1) {
+        float fl = w.sim.floorY;
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < w.ents.size(); i++) {
+            Ent e = w.ents.get(i);
+            if (e.bodies.isEmpty()) continue;
+            float cx = e.cx();
+            if (cx < x0 - 300f || cx > x1 + 300f) continue;
+            if (e instanceof Person && ((Person) e).cell != null && ((Person) e).cell.work < 0.5f) continue;
+            float sl = Math.max(-1f, Math.min(1f, shadowSlope(w, cx)));
+            for (int layer = 0; layer < 2; layer++) {
+                float ox = sl * (layer == 0 ? 30f : 18f), oy = layer == 0 ? 20f : 12f, grow = layer == 0 ? 5f : 1.5f;
+                int col = alpha(0xFF000000, layer == 0 ? 0.05f : 0.07f);
+                for (int k = 0; k < e.bodies.size(); k++) {
+                    RB b = e.bodies.get(k);
+                    for (int j = 0; j < b.shapes.size(); j++) {
+                        Shape s = b.shapes.get(j);
+                        float sx = s.cx + ox, sy = Math.min(s.cy + oy, fl - 2f);
+                        p.setColor(col);
+                        if (s.type == Shape.CIRCLE) c.drawCircle(sx, sy, s.r + grow, p);
+                        else if (s.type == Shape.CAPSULE) {
+                            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s.r * 2f + grow * 2f);
+                            c.drawLine(sx - s.ax * s.hl, sy - s.ay * s.hl, sx + s.ax * s.hl, sy + s.ay * s.hl, p);
+                            p.setStyle(Paint.Style.FILL);
+                        } else {
+                            float ux = s.ax * (s.hl + grow), uy = s.ay * (s.hl + grow), vx = -s.ay * (s.hh + grow), vy = s.ax * (s.hh + grow);
+                            poly[0] = sx - ux - vx; poly[1] = sy - uy - vy; poly[2] = sx + ux - vx; poly[3] = sy + uy - vy;
+                            poly[4] = sx + ux + vx; poly[5] = sy + uy + vy; poly[6] = sx - ux + vx; poly[7] = sy - uy + vy;
+                            c.drawPoly(poly, 4, p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** 2. Ambient occlusion: the corners of the room (floor, ceiling and side walls) are darker. */
+    private void cornerOcclusion(Draw2D c, World w) {
+        float fl = w.sim.floorY, ct = w.sim.ceilY, wl = w.sim.wallL, wr = w.sim.wallR;
+        p.setStyle(Paint.Style.FILL);
+        int n = 8;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) n, a = 0.2f * (1f - t) * (1f - t);
+            p.setColor(alpha(0xFF000000, a));
+            c.drawRect(wl, fl - 90f * (t + 1f / n), wr, fl - 90f * t, p);            // floor corner
+            c.drawRect(wl, ct + 110f * t, wr, ct + 110f * (t + 1f / n), p);          // ceiling
+            c.drawRect(wl + 120f * t, ct, wl + 120f * (t + 1f / n), fl, p);          // side walls
+            c.drawRect(wr - 120f * (t + 1f / n), ct, wr - 120f * t, fl, p);
+        }
+    }
+
+    /** 3. Living skies: clouds drift past the window, stars twinkle, a shooting star now and then, heat shimmer. */
+    private void windowClouds(Draw2D c, float wx, float wy) {
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < 4; i++) {
+            float u = ((time * (6f + i * 2.5f) + i * 97f) % 420f) - 60f;   // slides across and wraps
+            float cy = wy + 40f + i * 42f, cw = 50f + (i % 2) * 30f, ch = 14f + (i % 3) * 4f;
+            float l = Math.max(wx + 4f, wx + u - cw), r = Math.min(wx + 296f, wx + u + cw);
+            if (r - l < 6f) continue;
+            p.setColor(alpha(0xFFffffff, 0.55f - i * 0.08f));
+            rf.set(l, cy - ch, r, cy + ch); c.drawRoundRect(rf, ch, ch, p);
+            p.setColor(alpha(0xFFc9d9ea, 0.5f));
+            rf.set(l + 4f, cy + ch * 0.2f, r - 4f, cy + ch); c.drawRoundRect(rf, ch * 0.6f, ch * 0.6f, p);
+        }
+    }
+    private void skyLife(Draw2D c, World w) {
+        float fl = w.sim.floorY;
+        if (theme == 2) {
+            float cyc = time % 9f;
+            if (cyc < 0.9f) {                       // shooting star
+                float k = cyc / 0.9f, sx = 600f + 1700f * k, sy = fl - 1300f + 380f * k;
+                c.emissive(true);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f);
+                p.setColor(alpha(0xFFffffff, 0.9f * (1f - k)));
+                c.drawLine(sx, sy, sx - 140f, sy - 32f, p);
+                p.setStyle(Paint.Style.FILL);
+                c.emissive(false);
+            }
+        } else if (theme == 5) {
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f);
+            for (int r = 0; r < 4; r++) {
+                float y = fl - 260f - r * 26f;
+                p.setColor(alpha(0xFFfff2d0, 0.16f - r * 0.03f));
+                float px = w.sim.wallL, py = y;
+                for (float x = w.sim.wallL + 40f; x <= w.sim.wallR; x += 40f) {
+                    float yy = y + (float) Math.sin(x * 0.02f + time * 2.2f + r) * 3f;
+                    c.drawLine(px, py, x, yy, p); px = x; py = yy;
+                }
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    /** 4. Ground mist: slow, translucent layers that drift along the floor. */
+    private void groundMist(Draw2D c, World w, float x0, float x1) {
+        if (theme == 4) return;
+        float fl = w.sim.floorY;
+        int col = theme == 5 ? 0xFFe8c48a : mix(lightColor(), 0xFF9aa3b0, 0.5f);
+        p.setStyle(Paint.Style.FILL);
+        for (int layer = 0; layer < 3; layer++) {
+            float sp = 14f + layer * 9f, step = 380f + layer * 90f;
+            float start = (float) Math.floor((x0 - 400f) / step) * step;
+            for (float x = start; x < x1 + 400f; x += step) {
+                float cx = x + (time * sp * (layer == 1 ? -1f : 1f)) % step;
+                float h = 18f + layer * 8f + 6f * (float) Math.sin(x * 0.01f + time * 0.5f);
+                p.setColor(alpha(col, 0.045f - layer * 0.01f));
+                rf.set(cx - step * 0.7f, fl - h * 2f, cx + step * 0.7f, fl + 6f);
+                c.drawOval(rf, p);
+            }
+        }
+    }
+
+    /** 5. Specular glints: polished metal flashes a little star when it turns towards the light. */
+    private void glint(Draw2D c, Prop q, World w) {
+        switch (q.type) {
+            case Items.STEEL: case Items.BARREL: case Items.XBARREL: case Items.KNIFE: case Items.SWORD: case Items.WHEEL: case Items.MOTOR:
+            case Items.GUN_PISTOL: case Items.GUN_RIFLE: case Items.GUN_MG: case Items.HAMMER: case Items.FRIDGE: case Items.TURRET: case Items.DRONE: case Items.GRENADE:
+                break;
+            default: return;
+        }
+        RB m = q.main();
+        if (m.shapes.isEmpty()) return;
+        float g = (float) Math.cos(m.a * 2f + q.id * 1.7f + time * 0.35f);
+        if (g < 0.86f) return;
+        g = (g - 0.86f) / 0.14f;
+        Shape s = m.shapes.get(0);
+        float gx = s.minX + (s.maxX - s.minX) * 0.28f, gy = s.minY + Math.min(4f, (s.maxY - s.minY) * 0.25f);
+        float L = 7f + 9f * g;
+        c.emissive(true);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f);
+        p.setColor(alpha(0xFFffffff, 0.85f * g));
+        c.drawLine(gx - L, gy, gx + L, gy, p);
+        c.drawLine(gx, gy - L * 0.7f, gx, gy + L * 0.7f, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(alpha(0xFFffffff, 0.9f * g)); c.drawCircle(gx, gy, 1.8f, p);
+        c.emissive(false);
+    }
+
+    /** 6. Colour grading per room: a tint from the top of the view and a darker bottom, like a film look. */
+    private void grade(Draw2D c, float x0, float x1, float y0, float y1) {
+        int[] top = {0xFFffd7a0, 0xFFa0c8ff, 0xFF2a4aa8, 0xFFff9a40, 0xFFff40c0, 0xFFffb060, 0xFF90a8d0};
+        int tc = top[Math.max(0, Math.min(top.length - 1, theme))];
+        float hgt = y1 - y0;
+        p.setStyle(Paint.Style.FILL);
+        int n = 8;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) n;
+            p.setColor(alpha(tc, 0.07f * (1f - t)));
+            c.drawRect(x0, y0 + hgt * 0.5f * t, x1, y0 + hgt * 0.5f * (t + 1f / n), p);
+            p.setColor(alpha(0xFF000000, 0.09f * t));
+            c.drawRect(x0, y0 + hgt * (0.6f + 0.4f * t), x1, y0 + hgt * (0.6f + 0.4f * (t + 1f / n)), p);
+        }
+    }
+
+    // ----------------------------------------------------------------- 1.0 textures ----------------
+
+    /** Clothes and skin textures: denim twill with contrast stitching, knit ribs, warm skin, robot panels, zombie rot. */
+    private void fabric(Draw2D c, Person b, int idx, Shape s, int col) {
+        if (b.gibbed[idx]) return;
+        float x0 = s.cx - s.ax * s.hl, y0 = s.cy - s.ay * s.hl, x1 = s.cx + s.ax * s.hl, y1 = s.cy + s.ay * s.hl;
+        float nx = -s.ay, ny = s.ax, r = s.r;
+        if (ny > 0f) { nx = -nx; ny = -ny; }              // n points up
+        float len = s.hl * 2f;
+        p.setStyle(Paint.Style.STROKE);
+        if (b.kind == Person.ROBOT) {
+            p.setStrokeWidth(1f); p.setColor(alpha(0xFF000000, 0.35f));
+            c.drawLine(s.cx + nx * r * 0.9f, s.cy + ny * r * 0.9f, s.cx - nx * r * 0.9f, s.cy - ny * r * 0.9f, p);
+            p.setStyle(Paint.Style.FILL); p.setColor(alpha(0xFFdfe4ea, 0.6f));
+            c.drawCircle(s.cx + s.ax * 4f + nx * r * 0.45f, s.cy + s.ay * 4f + ny * r * 0.45f, 1.1f, p);
+            c.drawCircle(s.cx - s.ax * 4f - nx * r * 0.45f, s.cy - s.ay * 4f - ny * r * 0.45f, 1.1f, p);
+            return;
+        }
+        if (b.kind == Person.SKELETON) return;
+        if (col == b.skin) {
+            // subsurface scattering: a warm, reddish edge on the shadow side
+            p.setStrokeWidth(Math.max(0.8f, r * 0.35f));
+            p.setColor(alpha(b.kind == Person.ZOMBIE ? 0xFF3a4a18 : 0xFFc8463c, 0.12f));
+            float o = r * 0.6f;
+            c.drawLine(x0 - nx * o, y0 - ny * o, x1 - nx * o, y1 - ny * o, p);
+            if (b.kind == Person.ZOMBIE) {
+                p.setStyle(Paint.Style.FILL);
+                for (int i = 0; i < 2; i++) {
+                    int h = b.id * 73 + idx * 19 + i * 41;
+                    float t = ((h & 15) / 15f - 0.5f) * len * 0.7f, side = ((h >> 4) & 1) == 0 ? 0.3f : -0.3f;
+                    p.setColor(alpha(0xFF2c3a12, 0.35f));
+                    c.drawCircle(s.cx + s.ax * t + nx * r * side, s.cy + s.ay * t + ny * r * side, r * 0.3f, p);
+                }
+            }
+            return;
+        }
+        if (col == b.pants) {
+            // denim twill: short diagonal lines, and an orange contrast stitch along the outer seam
+            p.setStrokeWidth(0.7f); p.setColor(alpha(dark(col, 0.4f), 0.35f));
+            for (float t = 3f; t < len - 2f; t += 4f) {
+                float px = x0 + s.ax * t, py = y0 + s.ay * t;
+                c.drawLine(px + nx * r * 0.7f, py + ny * r * 0.7f, px + s.ax * 3f - nx * r * 0.7f, py + s.ay * 3f - ny * r * 0.7f, p);
+            }
+            p.setStrokeWidth(0.9f); p.setColor(alpha(0xFFd89a4a, 0.55f));
+            float o = r * 0.78f;
+            for (float t = 2f; t < len - 3f; t += 5f) {
+                float ax = x0 + s.ax * t - nx * o, ay = y0 + s.ay * t - ny * o;
+                c.drawLine(ax, ay, ax + s.ax * 2.4f, ay + s.ay * 2.4f, p);
+            }
+        } else if (col == b.shirt) {
+            // knit ribs across the sleeve, and a hem at the end of it
+            p.setStrokeWidth(0.6f); p.setColor(alpha(dark(col, 0.3f), 0.22f));
+            for (float t = 3f; t < len - 1f; t += 3.2f) {
+                float px = x0 + s.ax * t, py = y0 + s.ay * t;
+                c.drawLine(px + nx * r * 0.85f, py + ny * r * 0.85f, px - nx * r * 0.85f, py - ny * r * 0.85f, p);
+            }
+            p.setStrokeWidth(Math.max(1f, r * 0.3f)); p.setColor(alpha(dark(col, 0.35f), 0.5f));
+            float hx = x1 - s.ax * 2f, hy = y1 - s.ay * 2f;
+            c.drawLine(hx + nx * r * 0.9f, hy + ny * r * 0.9f, hx - nx * r * 0.9f, hy - ny * r * 0.9f, p);
+        }
+    }
+
+    /** New object textures: paper-wrapped TNT, welded barrels, scratched steel, plank end grain, ball panels, tyre tread. */
+    private void propTexture(Draw2D c, Prop q) {
+        RB m = q.main();
+        if (m.shapes.isEmpty()) return;
+        Shape s = m.shapes.get(0);
+        switch (q.type) {
+            case Items.TNT: {
+                local(c, m.x, m.y, m.a);
+                float hw = s.hl, hh = s.hh, sw = hw * 2f / 3f;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.7f); p.setColor(alpha(0xFF000000, 0.18f));
+                for (int i = 0; i < 3; i++) {
+                    float xa = -hw + i * sw + sw * 0.15f, xb = -hw + (i + 1) * sw - sw * 0.15f;
+                    for (float y = -hh + 5f; y < hh - 3f; y += 6f) if (y < -hh * 0.32f || y > hh * 0.18f) c.drawLine(xa, y, xb, y + 1.2f, p);
+                }
+                c.restore();
+                break;
+            }
+            case Items.BARREL: case Items.XBARREL: {
+                local(c, m.x, m.y, m.a);
+                float hw = s.hl, hh = s.hh;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(alpha(0xFF000000, 0.25f));
+                c.drawLine(hw * 0.15f, -hh + 2f, hw * 0.15f, hh - 2f, p);                // weld seam
+                p.setStrokeWidth(0.8f); p.setColor(alpha(0xFFffffff, 0.15f));
+                for (float y = -hh + 4f; y < hh - 3f; y += 4f) c.drawLine(hw * 0.15f - 1.5f, y, hw * 0.15f + 1.5f, y + 1.5f, p);
+                p.setStyle(Paint.Style.FILL);
+                for (int i = 0; i < 3; i++) {                                              // drips from the lid
+                    int h = q.id * 37 + i * 59;
+                    float dx = -hw * 0.6f + (h % 9) / 8f * hw * 1.2f, dl = 5f + (h % 7) * 2f;
+                    p.setColor(alpha(dark(q.color, 0.5f), 0.45f));
+                    rf.set(dx - 1.3f, -hh + 1f, dx + 1.3f, -hh + dl); c.drawRoundRect(rf, 1.3f, 1.3f, p);
+                    c.drawCircle(dx, -hh + dl, 1.8f, p);
+                }
+                c.restore();
+                break;
+            }
+            case Items.STEEL: {
+                local(c, m.x, m.y, m.a);
+                float hw = s.hl, hh = s.hh;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.8f);
+                for (int i = 0; i < 5; i++) {
+                    int h = q.id * 211 + i * 67;
+                    float sx = -hw + 6f + (h % 97) / 96f * (hw * 2f - 20f), sy = -hh * 0.5f + ((h / 97) % 9) / 8f * hh;
+                    p.setColor(alpha(0xFFffffff, 0.22f)); c.drawLine(sx, sy, sx + 6f + (h % 5) * 2f, sy - 1.5f, p);
+                }
+                p.setStyle(Paint.Style.FILL);
+                for (int i = 0; i < 3; i++) {
+                    int h = q.id * 151 + i * 89;
+                    float rx = -hw + 8f + (h % 89) / 88f * (hw * 2f - 16f);
+                    p.setColor(alpha(0xFF8a4a20, 0.3f)); c.drawCircle(rx, hh - hh * 0.2f, 2.2f + (h % 3), p);
+                }
+                c.restore();
+                break;
+            }
+            case Items.PLANK: {
+                local(c, m.x, m.y, m.a);
+                float hw = s.hl, hh = s.hh;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.7f); p.setColor(alpha(dark(q.color, 0.45f), 0.6f));
+                for (int e = -1; e <= 1; e += 2) for (int ring = 1; ring <= 2; ring++) {
+                    float rr = hh * 0.35f * ring;
+                    rf.set(e * hw - e * 1.5f - rr * 0.5f, -rr, e * hw - e * 1.5f + rr * 0.5f, rr);
+                    c.drawArc(rf, e < 0 ? -90f : 90f, 180f, false, p);
+                }
+                c.restore();
+                break;
+            }
+            case Items.BALL: case Items.BOWLING: {
+                local(c, m.x, m.y, m.a);
+                float r = s.r;
+                p.setStyle(Paint.Style.STROKE);
+                if (q.type == Items.BALL) {
+                    p.setStrokeWidth(1f); p.setColor(alpha(0xFF000000, 0.2f));
+                    rf.set(-r * 0.75f, -r * 0.75f, r * 0.2f, r * 0.75f); c.drawArc(rf, -60f, 120f, false, p);
+                    rf.set(-r * 0.2f, -r * 0.75f, r * 0.75f, r * 0.75f); c.drawArc(rf, 120f, 120f, false, p);
+                } else {
+                    p.setStrokeWidth(1.6f);                                                 // marbled swirls
+                    for (int i = 0; i < 3; i++) {
+                        p.setColor(alpha(i == 1 ? 0xFFffffff : 0xFF9a3ad0, 0.18f));
+                        rf.set(-r * (0.8f - i * 0.2f), -r * 0.5f + i * 3f, r * (0.6f - i * 0.1f), r * 0.6f - i * 2f);
+                        c.drawArc(rf, 20f + i * 70f, 150f, false, p);
+                    }
+                }
+                p.setStyle(Paint.Style.FILL);
+                c.restore();
+                break;
+            }
+            case Items.WHEEL: case Items.MOTOR: {
+                local(c, m.x, m.y, m.a);
+                float r = s.r;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f); p.setColor(0xFF0c0d10);
+                for (int i = 0; i < 24; i++) {
+                    float a = i * 0.2618f, ca = (float) Math.cos(a), sa = (float) Math.sin(a);
+                    c.drawLine(ca * (r - 0.5f), sa * (r - 0.5f), ca * (r - 4f) - sa * 1.5f, sa * (r - 4f) + ca * 1.5f, p);
+                }
+                p.setStrokeWidth(0.8f); p.setColor(alpha(0xFFffffff, 0.12f));
+                rf.set(-r * 0.78f, -r * 0.78f, r * 0.78f, r * 0.78f); c.drawArc(rf, 200f, 70f, false, p);
+                p.setStyle(Paint.Style.FILL);
+                c.restore();
+                break;
+            }
+            default: break;
+        }
+    }
+
     // ------------------------------------------------------------------ Prism 4: volumetric light --
 
     static final float WIN_X = 1500f, WIN_W = 300f, WIN_TOP = 520f, WIN_H = 220f, WIN_SLOPE = 0.55f;

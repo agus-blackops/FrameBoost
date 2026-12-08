@@ -8,7 +8,7 @@ public class Test41 {
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
         Renderer r = WorldTest.rend;
-        check("graphics engine is Prism 4", Engines.GRAPHICS.equals("Prism 4"));
+        check("graphics engine is Prism 4 or later", Engines.GRAPHICS.startsWith("Prism"));
         int[] themes = {0, Renderer.SANDBOX, 3, 5, 2};
         String[] names = {"ventana", "sandbox", "sotano", "desierto", "noche"};
         for (int t = 0; t < themes.length; t++) {

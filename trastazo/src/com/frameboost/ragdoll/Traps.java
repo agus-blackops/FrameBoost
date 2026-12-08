@@ -1,9 +1,6 @@
 package com.frameboost.ragdoll;
 
-/**
- * SAW traps: the bear trap that snaps shut on a foot, the swinging pendulum blade, the reverse bear trap
- * locked on a head with a countdown, and Billy, the puppet on the tricycle.
- */
+/** Traps: the landmine, the guillotine, the flame jet and the laser tripwire. */
 final class Traps {
     private Traps() { }
 

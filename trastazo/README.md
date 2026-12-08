@@ -1,13 +1,44 @@
-# Trastazo Playground 6.6 — Sprites de fuego
+# Trastazo Playground 1.0 — El juego completo
 
-**Trastazo Playground** (antes *Trastazo*): laboratorio de muñecos, trampas y caos para Android. La 3.3 es un juego nuevo: el motor de física, los personajes,
-la IA y el mundo se han escrito otra vez desde una hoja en blanco. Sigue siendo código propio en Java, sin
-motores ni assets externos (el APK pesa ~200 KB).
+**Trastazo Playground**: laboratorio de muñecos, trampas y caos para Android y PC. Código propio en Java, con motor
+propio (OpenGL ES 3.0 en Android), sin motores ni assets externos.
 
-**PC (Windows, Linux, macOS):** [`dist/trastazo-pc.zip`](dist/trastazo-pc.zip) — descomprimir y abrir `Trastazo.bat` (o `java -jar Trastazo.jar`). Necesita Java 8 o superior ([adoptium.net](https://adoptium.net)).
+**PC (Windows 10/11, Linux, macOS):** [`dist/trastazo-pc.zip`](dist/trastazo-pc.zip) — descomprimir y abrir `Trastazo.bat` (o `java -jar Trastazo.jar`). Necesita Java 8 o superior ([adoptium.net](https://adoptium.net)).
 
-APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 5.0+, pantalla horizontal; se instala
-encima de las versiones anteriores).
+APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 13 o superior, OpenGL ES 3.0, pantalla
+horizontal; se instala encima de las versiones anteriores).
+
+## Novedades de la 1.0: el juego completo
+
+La 1.0 deja de ser beta. Incluye todo lo de las betas (física TrastazoPhys 3, destrucción Shatter 2, gore VisceraBG 2,
+IA CortexIA 3.5, El Consciente con Sentience 2.5, poderes, armas, máquinas, animales, trampas, Levolution, edificios,
+construcciones, jeringas, mods, desafíos y logros) **menos las trampas de SAW** (ya quitadas, y ahora también su
+código sobrante) **y lo descartado** (las versiones Unity y Godot, HTML y Vulkan).
+
+### Prism 5: 7 mejoras gráficas
+
+1. **Sombras suaves en la pared:** cada cuerpo proyecta su silueta difuminada en la pared del fondo, desplazada lejos de la luz.
+2. **Oclusión ambiental:** las esquinas de la habitación (suelo, techo y paredes) se oscurecen.
+3. **Cielos vivos:** nubes que pasan por la ventana, estrellas que titilan y una estrella fugaz de vez en cuando, y calima en el desierto.
+4. **Niebla a ras de suelo:** capas translúcidas que se mueven despacio por el suelo (polvo de arena en el desierto).
+5. **Destellos en el metal:** el acero, los barriles, cuchillos, espadas, ruedas, armas, nevera, torreta, dron y granadas destellan al girar hacia la luz.
+6. **Luz de borde:** el lado de brazos y piernas que mira a la luz de la sala tiene un borde iluminado del color de esa luz.
+7. **Gradación de color por escenario:** cada sala tiene su tono (cálido, frío, nocturno, neón...) y la parte de abajo de la imagen es más oscura, como en el cine.
+
+### Texturas nuevas
+
+* **NPCs:** vaqueros con tejido de sarga y costura naranja, mangas de punto con dobladillo, piel con un borde cálido en el lado
+  de la sombra, robots con juntas de panel y tornillos, zombis con manchas de podredumbre.
+* **Objetos:** TNT envuelto en papel, barriles con soldadura y chorretones de pintura, acero con arañazos y óxido, tablones con
+  los anillos de la madera en los extremos, balón con costuras, bola de bolos jaspeada y neumáticos con dibujo.
+
+Todo esto va en GPU, Canvas y PC, y se desactiva con el detalle bajo.
+
+![Menú de la 1.0](../archivo/trastazo-unity/docs/v1-menu.png)
+![Ventana](../archivo/trastazo-unity/docs/v1-ventana.png)
+![Texturas de cerca](../archivo/trastazo-unity/docs/v1-texturas.png)
+![Noche](../archivo/trastazo-unity/docs/v1-noche.png)
+![En la GPU](../archivo/trastazo-unity/docs/v1-gpu.png)
 
 ## Novedades de la 6.7: Prism 4 (luz volumétrica)
 
