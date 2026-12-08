@@ -303,6 +303,7 @@ final class Screens {
 
     /** What is new, on the title screen's card. */
     static final String[] NEWS = {
+        "Prism 3.5: aire que ondula sobre el fuego y destellos",
         "Mejora gráfica: Prism 3 (OpenGL ES 3.0)",
         "Fuera Unity y Godot: motor propio con OpenGL ES 3.0",
         "Motores nuevos: TrastazoPhys 3, Prism 2, Shatter 2, VisceraBG 2, CortexIA 3.5, Sentience 2.5",
@@ -328,7 +329,7 @@ final class Screens {
     /** The December update's news, on the title screen's card. */
     static final String[] DECEMBER = {
         "TrastazoPhys 3: cuerpos en reposo que duermen",
-        "Prism 3: tonos de cine, grano, bloom suave, aberración",
+        "Prism 3.5: calor, destellos, tonos de cine, grano",
         "Shatter 2: escombros que se quedan, tensión, cristal",
         "VisceraBG 2: fracturas abiertas, espasmos, rastros",
         "CortexIA 3.5: rencores, pánico, oyen disparos",

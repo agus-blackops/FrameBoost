@@ -2317,6 +2317,7 @@ final class Renderer {
                 c.drawCircle(e.cx(), e.cy() - 10f, r * 0.55f, p);
                 c.emissive(false);
                 c.light(e.cx(), e.cy(), r * 2f, 0xFFff8a2a, 0.9f);
+                c.heat(e.cx(), e.cy() - e.radius() * 0.3f, e.radius() * 1.2f + 30f, 1f);
             }
             // motion smear
             for (int k = 0; k < e.bodies.size(); k++) {

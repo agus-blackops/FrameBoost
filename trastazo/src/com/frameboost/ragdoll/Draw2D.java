@@ -33,4 +33,6 @@ interface Draw2D {
     boolean hasLighting();
     /** Screen-space refraction ripple (shock waves). No-op without post-processing. */
     void ripple(float x, float y, float radius, float strength);
+    /** Prism 3.5: heat haze over something hot (fire, a blast): the image wobbles above it. No-op without post-processing. */
+    default void heat(float x, float y, float radius, float strength) { }
 }

@@ -88,7 +88,7 @@ final class GLEngine implements Draw2D {
     private static final String COMPOSITE_FS =
             "#version 300 es\nprecision highp float;\n"
             + "uniform sampler2D uScene; uniform sampler2D uGlow; uniform sampler2D uLight;\n"
-            + "uniform vec4 uRip[4]; uniform vec3 uAmbient; uniform float uAspect, uFlash, uBloom, uLightAmt, uVignette, uSat, uAber, uTime, uTone;\n"
+            + "uniform vec4 uRip[4]; uniform vec4 uHeat[4]; uniform vec3 uAmbient; uniform float uAspect, uFlash, uBloom, uLightAmt, uVignette, uSat, uAber, uTime, uTone;\n"
             + "in vec2 vUv; out vec4 fragColor;\n"
             + "void main() {\n"
             + "  vec2 off = vec2(0.0);\n"
@@ -103,6 +103,16 @@ final class GLEngine implements Draw2D {
             + "      off += dir * w;\n"
             + "    }\n"
             + "  }\n"
+            + "  for (int i = 0; i < 4; i++) {\n"                         // Prism 3.5: heat haze: the air above a fire wobbles
+            + "    vec4 h = uHeat[i];\n"
+            + "    if (h.w > 0.0) {\n"
+            + "      vec2 dv = vUv - h.xy; dv.x *= uAspect;\n"
+            + "      float up = dv.y;\n"                                    // only above the source
+            + "      float fall = exp(-dot(dv, dv) / (h.z * h.z)) * smoothstep(-0.02, 0.05, up);\n"
+            + "      off.x += sin(vUv.y * 90.0 - uTime * 9.0 + h.x * 40.0) * 0.0035 * h.w * fall;\n"
+            + "      off.y += sin(vUv.x * 70.0 + uTime * 6.0) * 0.0012 * h.w * fall;\n"
+            + "    }\n"
+            + "  }\n"
             + "  vec2 uv = vUv + off;\n"
             + "  vec3 c = texture(uScene, uv).rgb;\n"
             + "  if (uAber > 0.002) {\n"                                  // Prism 3: colour fringes towards the edges when the screen shakes or flashes
@@ -112,6 +122,11 @@ final class GLEngine implements Draw2D {
             + "  vec3 L = uAmbient + texture(uLight, vUv).rgb * uLightAmt;\n"
             + "  c = c * min(L, vec3(1.6)) + texture(uLight, vUv).rgb * 0.035;\n"
             + "  vec3 g = texture(uGlow, vUv).rgb;\n  c += g * uBloom * (1.0 - c * 0.5);\n"
+            + "  if (uTone > 0.0) {\n"                                    // Prism 3.5: a horizontal anamorphic streak off very bright things
+            + "    vec3 s = vec3(0.0);\n"
+            + "    for (int k = 1; k <= 6; k++) { float o = float(k) * 0.022; s += (texture(uGlow, vUv + vec2(o, 0.0)).rgb + texture(uGlow, vUv - vec2(o, 0.0)).rgb) * (1.0 - float(k) / 7.0); }\n"
+            + "    c += s * vec3(0.55, 0.7, 1.0) * 0.045 * uBloom * uTone;\n"
+            + "  }\n"
             + "  if (uTone > 0.0) {\n"                                    // Prism 3: filmic tone mapping (ACES fit) and split toning: cool shadows, warm highlights
             + "    vec3 x = c * 0.92;\n"
             + "    vec3 f = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n"
@@ -158,7 +173,9 @@ final class GLEngine implements Draw2D {
 
     // programs
     private int pShape, pBlur, pComp, quadVbo;
-    private int uScreen, uBlurTex, uBlurDir, uCScene, uCGlow, uCLight, uCRip, uCAmb, uCAspect, uCFlash, uCBloom, uCLightAmt, uCVig, uCSat, uCAber, uCTime, uCTone;
+    private int uScreen, uBlurTex, uBlurDir, uCScene, uCGlow, uCLight, uCRip, uCAmb, uCAspect, uCFlash, uCBloom, uCLightAmt, uCVig, uCSat, uCAber, uCTime, uCTone, uCHeat;
+    private final float[] heatArr = new float[16];
+    private int heatN;
     // render targets
     private int sw, sh;
     private final int[] fbo = new int[5], tex = new int[5];        // 0 scene, 1 glowA, 2 glowB, 3 light
@@ -202,6 +219,7 @@ final class GLEngine implements Draw2D {
         uCAber = GLES30.glGetUniformLocation(pComp, "uAber");
         uCTime = GLES30.glGetUniformLocation(pComp, "uTime");
         uCTone = GLES30.glGetUniformLocation(pComp, "uTone");
+        uCHeat = GLES30.glGetUniformLocation(pComp, "uHeat");
 
         int[] ids = new int[3];
         GLES30.glGenBuffers(3, ids, 0);
@@ -291,6 +309,7 @@ final class GLEngine implements Draw2D {
     void begin() {
         scene.quads = glow.quads = lights.quads = 0;
         ripN = 0;
+        heatN = 0;
         sp = 0;
         ma = 1; mb = 0; mc = 0; md = 1; me = 0; mf = 0;
         emissive = false;
@@ -339,6 +358,8 @@ final class GLEngine implements Draw2D {
         bindTex(2, tex[3], uCLight);
         for (int i = ripN; i < 4; i++) rip[i * 4 + 3] = 0f;
         GLES30.glUniform4fv(uCRip, 4, rip, 0);
+        for (int i = heatN; i < 4; i++) heatArr[i * 4 + 3] = 0f;
+        GLES30.glUniform4fv(uCHeat, 4, effects ? heatArr : new float[16], 0);
         GLES30.glUniform3f(uCAmb, ambR, ambG, ambB);
         GLES30.glUniform1f(uCAspect, sw / (float) sh);
         GLES30.glUniform1f(uCFlash, flash);
@@ -586,6 +607,16 @@ final class GLEngine implements Draw2D {
     }
 
     @Override public boolean hasLighting() { return effects; }
+
+    @Override public void heat(float x, float y, float radius, float strength) {
+        if (heatN >= 4 || sw == 0) return;
+        float X = tx(x, y), Y = ty(x, y);
+        heatArr[heatN * 4] = X / sw;
+        heatArr[heatN * 4 + 1] = 1f - Y / sh;
+        heatArr[heatN * 4 + 2] = Math.max(0.03f, radius * scaleOf() / sh);
+        heatArr[heatN * 4 + 3] = strength;
+        heatN++;
+    }
 
     @Override public void ripple(float x, float y, float radius, float strength) {
         if (ripN >= 4 || sw == 0) return;
