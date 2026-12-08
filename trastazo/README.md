@@ -1,4 +1,4 @@
-# Trastazo Playground 6.2 — Motores nuevos
+# Trastazo Playground 6.3 — OpenGL ES 3.0
 
 **Trastazo Playground** (antes *Trastazo*): laboratorio de muñecos, trampas y caos para Android. La 3.3 es un juego nuevo: el motor de física, los personajes,
 la IA y el mundo se han escrito otra vez desde una hoja en blanco. Sigue siendo código propio en Java, sin
@@ -6,16 +6,24 @@ motores ni assets externos (el APK pesa ~200 KB).
 
 **PC (Windows, Linux, macOS):** [`dist/trastazo-pc.zip`](dist/trastazo-pc.zip) — descomprimir y abrir `Trastazo.bat` (o `java -jar Trastazo.jar`). Necesita Java 8 o superior ([adoptium.net](https://adoptium.net)).
 
-**Godot 1.0:** el mismo juego como proyecto de Godot 4.3 .NET en [`../trastazo-godot`](../trastazo-godot/README.md) (Android, Windows, Linux, macOS). Mismo núcleo que Unity, capa de Godot nueva.
-
-**Unity 6 (3.0) — versión oficial para Android y PC:** el mismo juego como proyecto de Unity (Android, Windows, Linux, macOS) en [`../trastazo-unity`](../trastazo-unity/README.md), con menú nuevo, trampas de SAW, sangre V3, gore V4 y motor de destrucción (lo mismo que trae el APK 4.3).
-
 APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 5.0+, pantalla horizontal; se instala
 encima de las versiones anteriores).
 
+## Novedades de la 6.3: fuera Unity y Godot, OpenGL ES 3.0
+
+* **Se cancelan las versiones de Unity y Godot** (quedan archivadas en [`../archivo`](../archivo/LEEME.md), sin mantener).
+  El juego sigue siendo el Java de siempre, con su **motor gráfico propio**.
+* **Motor gráfico OpenGL ES 3.0 (Prism 2.5):** vuelve el motor GPU, ahora en **OpenGL ES 3.0** (shaders GLSL ES 3.00) y con
+  buffers de brillo y luz de **16 bits en coma flotante** cuando el móvil los admite (bloom más brillante y sin bandas).
+  Si el móvil no puede, se usa el Canvas como antes. Requiere **Android 13 o superior** con OpenGL ES 3.0.
+  En PC sigue el dibujo Java2D.
+
+![OpenGL ES 3.0](../archivo/trastazo-unity/docs/gl-es3-explosion.png)
+* El «solo Vulkan» de la 6.1 se retira: era de la versión de Unity.
+
 ## Novedades de la 6.2: motores nuevos
 
-Los motores propios del juego tienen ahora nombre y versión (se ven al pie del menú principal):
+Los motores propios del juego tienen ahora nombre y versión (se ven al pie del menú principal; Prism pasa a 2.5 con OpenGL ES 3.0):
 
 | Motor | Versión | Qué trae |
 |---|---|---|
@@ -26,9 +34,9 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
 | IA | **CortexIA 3.5** | **Rencores:** recuerdan quién les pegó o disparó (los matones se vengan, los civiles le huyen). **El pánico se contagia** entre civiles. **Los zombis oyen** disparos y explosiones y van hacia el ruido. **Los soldados se agachan** para disparar de lejos con más precisión. |
 | El Consciente | **Sentience 2.5** | **Estados de ánimo** (tranquilo, curioso, furioso, aburrido) que cambian lo que hace. **Memoria:** cuenta sus víctimas («Ya van 3») y las veces que lo agarras. **Teletransporte** en vez de cruzar la sala andando. **Lanza objetos** con la mente a su víctima antes de ejecutarla. |
 
-![Prism 2](../trastazo-unity/docs/eng-prism2.png)
-![Shatter 2: cristal](../trastazo-unity/docs/eng-shatter2-cristal.png)
-![VisceraBG 2](../trastazo-unity/docs/eng-viscera2.png)
+![Prism 2](../archivo/trastazo-unity/docs/eng-prism2.png)
+![Shatter 2: cristal](../archivo/trastazo-unity/docs/eng-shatter2-cristal.png)
+![VisceraBG 2](../archivo/trastazo-unity/docs/eng-viscera2.png)
 
 ## Novedades de la 6.1 (December Update, parte 2)
 
@@ -46,7 +54,7 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
   **huelen la sangre** (van a por los heridos) y esprintan al final; los soldados **lanzan granadas a los grupos** (nunca si
   hay civiles cerca) y **retroceden** ante un zombi; los matones **se ayudan** en las peleas.
 * **Más acción:** *Batalla* (en *Gente*) pone un pelotón de soldados contra una horda de zombis y matones.
-* **Solo Vulkan, adiós a OpenGL:** la versión oficial (Unity 6) usa **solo Vulkan** en Android, Windows y Linux; el motor
+* **(Retirado en la 6.3) Solo Vulkan, adiós a OpenGL:** la versión oficial (Unity 6) usa **solo Vulkan** en Android, Windows y Linux; el motor
   OpenGL de la versión Java se ha eliminado. Godot también usa Vulkan.
 * **Nuevo motor de física TrastazoPhys 2:** **subpasos adaptativos** (lo que va muy rápido se simula en hasta 4 pasos para
   no atravesar cosas finas) y **solver adaptativo** (más pasadas en escenas abarrotadas).
@@ -56,21 +64,21 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
 > La versión Java (APK y `.jar` de esta carpeta) dibuja con el Canvas del sistema: el «solo Vulkan» se aplica a la versión
 > oficial de Unity 6.
 
-![El Consciente](../trastazo-unity/docs/dec2-consciente.png)
-![Agujero negro](../trastazo-unity/docs/dec2-agujero-negro.png)
-![Batalla](../trastazo-unity/docs/dec2-batalla.png)
+![El Consciente](../archivo/trastazo-unity/docs/dec2-consciente.png)
+![Agujero negro](../archivo/trastazo-unity/docs/dec2-agujero-negro.png)
+![Batalla](../archivo/trastazo-unity/docs/dec2-batalla.png)
 
 ## Novedades de la 6.0 (December Update)
 
-* **Ahora es Unity 6** para Android y PC: el proyecto [`../trastazo-unity`](../trastazo-unity/README.md) pasa a Unity 6 y es
+* **Ahora es Unity 6** para Android y PC: el proyecto [`../archivo/trastazo-unity`](../archivo/trastazo-unity/README.md) pasa a Unity 6 y es
   la versión oficial. El APK y el `.jar` de esta carpeta (Java) quedan como versión de compatibilidad, con lo mismo.
 * **Compatibilidad: Android 13 o superior** (API 33; el APK ya no se instala en versiones anteriores) y **Windows 10 / 11**.
 * **Fuego más realista**, **texturas mejoradas** (objetos y gente), **gore V7** y **menú principal renovado**
   (detalles en el README de Unity).
 
-![Menú renovado](../trastazo-unity/docs/dec-menu.png)
-![Fuego](../trastazo-unity/docs/dec-fuego.png)
-![Gore V7](../trastazo-unity/docs/dec-gore.png)
+![Menú renovado](../archivo/trastazo-unity/docs/dec-menu.png)
+![Fuego](../archivo/trastazo-unity/docs/dec-fuego.png)
+![Gore V7](../archivo/trastazo-unity/docs/dec-gore.png)
 
 ## Novedades de la 5.6
 
@@ -81,8 +89,8 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
   * **Muros castigados:** las piezas de un edificio que han aguantado muchos golpes **pierden mordiscos** en los bordes antes de ceder.
   * **Polvo al caer:** los cascotes de un edificio **dejan estela de polvo** mientras ruedan, y se conservan **más escombros** en el suelo (150).
 
-![Casa ardiendo](../trastazo-unity/docs/dest4-casa.png)
-![Muro castigado](../trastazo-unity/docs/dest4-muro.png)
+![Casa ardiendo](../archivo/trastazo-unity/docs/dest4-casa.png)
+![Muro castigado](../archivo/trastazo-unity/docs/dest4-muro.png)
 
 ## Novedades de la 5.5
 
@@ -95,8 +103,8 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
   * **Astillas y polvo:** una pieza dañada que aún no se rompe **suelta esquirlas** (y polvo si es de un edificio), y las
     explosiones grandes junto al suelo **levantan una nube de polvo**.
 
-![Grúa de demolición](../trastazo-unity/docs/dest3-grua.png)
-![Hormigón con armadura](../trastazo-unity/docs/dest3-armadura.png)
+![Grúa de demolición](../archivo/trastazo-unity/docs/dest3-grua.png)
+![Hormigón con armadura](../archivo/trastazo-unity/docs/dest3-armadura.png)
 
 ## Novedades de la 5.4
 
@@ -112,9 +120,9 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
   * **Terremoto:** tiene **epicentro** (donde tocas): sacude más cerca de él y menos lejos.
   * **Derrumbe:** tras caer, **explosiones secundarias** (gas y cableado) entre los escombros, con fuego.
 
-![Inundación](../trastazo-unity/docs/levo5-inundacion.png)
-![Meteoritos](../trastazo-unity/docs/levo5-meteoritos.png)
-![Tormenta](../trastazo-unity/docs/levo5-tormenta.png)
+![Inundación](../archivo/trastazo-unity/docs/levo5-inundacion.png)
+![Meteoritos](../archivo/trastazo-unity/docs/levo5-meteoritos.png)
+![Tormenta](../archivo/trastazo-unity/docs/levo5-tormenta.png)
 
 ## Novedades de la 5.3
 
@@ -130,9 +138,9 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
   * **Tornado:** embudo en forma de **cuerda** que se ensancha, se **balancea**, con **nube oscura** arriba, anillo de tierra en la base,
     escombros lanzados y fuerza distinta cada vez.
 
-![Derrumbe V2](../trastazo-unity/docs/levo2-derrumbe.png)
-![Bombardeo V2](../trastazo-unity/docs/levo2-bombardeo.png)
-![Tornado V2](../trastazo-unity/docs/levo2-tornado.png)
+![Derrumbe V2](../archivo/trastazo-unity/docs/levo2-derrumbe.png)
+![Bombardeo V2](../archivo/trastazo-unity/docs/levo2-bombardeo.png)
+![Tornado V2](../archivo/trastazo-unity/docs/levo2-tornado.png)
 
 ## Novedades de la 5.2
 
@@ -146,9 +154,9 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
   * **Tornado:** un embudo de humo y escombros que recorre la sala 16 s, arranca lo que pilla, destroza edificios y lanza
     rayos.
 
-![Levolution](../trastazo-unity/docs/levo-paleta.png)
-![Derrumbe](../trastazo-unity/docs/levo-derrumbe.png)
-![Tornado](../trastazo-unity/docs/levo-tornado.png)
+![Levolution](../archivo/trastazo-unity/docs/levo-paleta.png)
+![Derrumbe](../archivo/trastazo-unity/docs/levo-derrumbe.png)
+![Tornado](../archivo/trastazo-unity/docs/levo-tornado.png)
 
 ## Novedades de la 5.1
 
@@ -164,9 +172,9 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
   * Los edificios no gastan física mientras están intactos (sus piezas están quietas hasta que pierden apoyo) y se
     guardan y cargan con la escena.
 
-![Edificio con un agujero](../trastazo-unity/docs/finals-edificio.png)
-![Rascacielos](../trastazo-unity/docs/finals-rascacielos.png)
-![Rascacielos cayendo](../trastazo-unity/docs/finals-colapso.png)
+![Edificio con un agujero](../archivo/trastazo-unity/docs/finals-edificio.png)
+![Rascacielos](../archivo/trastazo-unity/docs/finals-rascacielos.png)
+![Rascacielos cayendo](../archivo/trastazo-unity/docs/finals-colapso.png)
 
 ## Novedades de la 5.0
 
@@ -181,9 +189,9 @@ Los motores propios del juego tienen ahora nombre y versión (se ven al pie del 
     cruza. *Activar* lo enciende/apaga.
   * La gente con cabeza evita lanzallamas, láseres y guillotinas encendidos.
 
-![Más trampas](../trastazo-unity/docs/trampas2-paleta.png)
-![Guillotina](../trastazo-unity/docs/trampas2-guillotina.png)
-![Láser](../trastazo-unity/docs/trampas2-laser.png)
+![Más trampas](../archivo/trastazo-unity/docs/trampas2-paleta.png)
+![Guillotina](../archivo/trastazo-unity/docs/trampas2-guillotina.png)
+![Láser](../archivo/trastazo-unity/docs/trampas2-laser.png)
 
 ## Novedades de la 4.9
 

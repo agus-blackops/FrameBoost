@@ -271,8 +271,11 @@ final class Game {
             case Screens.A_QUALITY: settings.highQuality = !settings.highQuality; saveSettings(); break;
             case Screens.A_FPS: settings.showFps = !settings.showFps; saveSettings(); break;
             case Screens.A_ENGINE:
-                ui.toast(edition != null && edition.startsWith("Unity") ? "Gráficos: Vulkan (Unity 6). OpenGL ya no se usa"
-                        : "Gráficos: los del sistema. La versión oficial (Unity 6) usa solo Vulkan");
+                if (desktop) { ui.toast("En PC se usa el motor Java2D"); break; }
+                settings.gpu = !settings.gpu;
+                saveSettings();
+                if (host != null) host.switchEngine(settings.gpu);
+                ui.toast(settings.gpu ? "Motor gráfico: GPU (OpenGL ES 3.0)" : "Motor gráfico: Canvas");
                 break;
             case Screens.A_TEXTURES: settings.textures = !settings.textures; saveSettings(); break;
             default:
@@ -564,6 +567,15 @@ final class Game {
     };
 
     /** Per-frame settings for the GPU engine (lighting mood, flash, quality). */
+    /** Per-frame settings of the GPU engine (ambient light, flash, effects) taken from the game. */
+    void setupEngine(GLEngine e) {
+        int t = Math.max(0, Math.min(AMBIENT.length - 1, renderer.theme));
+        e.ambR = AMBIENT[t][0]; e.ambG = AMBIENT[t][1]; e.ambB = AMBIENT[t][2];
+        e.flash = Math.min(0.8f, fx.flash * 0.75f);
+        e.effects = settings.highQuality;
+        e.vignette = t == 2 || t == 4 ? 0.8f : 0.5f;
+    }
+
     /** Everything that is interface, drawn on top of the world (a Canvas overlay on the GPU path). */
     void drawOverlay(Canvas c) {
         Challenges.drawOverlay(c, this, p);

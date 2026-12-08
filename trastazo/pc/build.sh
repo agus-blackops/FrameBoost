@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 OUT=build/pc
 rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/pkg/Trastazo"
 find pc/shim pc/src -name '*.java' > "$OUT/sources.txt"
-find src -name '*.java' ! -name MainActivity.java ! -name GameView.java >> "$OUT/sources.txt"
+find src -name "*.java" ! -name MainActivity.java ! -name GameView.java ! -name GLGameView.java >> "$OUT/sources.txt"
 javac -nowarn --release 8 -encoding UTF-8 -d "$OUT/classes" @"$OUT/sources.txt" 2>&1 | grep -v "^warning: \[options\]" | grep -v "^Note:" | grep -v "^[0-9]* warning" || true
 test -f "$OUT/classes/com/frameboost/ragdoll/PcMain.class"
 cp dist/trastazo-logo-512.png "$OUT/classes/trastazo-logo.png"

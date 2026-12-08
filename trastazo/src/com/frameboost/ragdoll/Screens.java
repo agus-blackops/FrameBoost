@@ -303,6 +303,7 @@ final class Screens {
 
     /** What is new, on the title screen's card. */
     static final String[] NEWS = {
+        "Fuera Unity y Godot: motor propio con OpenGL ES 3.0",
         "Motores nuevos: TrastazoPhys 3, Prism 2, Shatter 2, VisceraBG 2, CortexIA 3.5, Sentience 2.5",
         "Diciembre parte 2: El Consciente, poderes, armas, IA, solo Vulkan",
         "December Update: Unity 6, fuego, texturas, gore V7",
@@ -326,7 +327,7 @@ final class Screens {
     /** The December update's news, on the title screen's card. */
     static final String[] DECEMBER = {
         "TrastazoPhys 3: cuerpos en reposo que duermen",
-        "Prism 2: sombras de contacto, luz del fuego, estelas",
+        "Prism 2.5: OpenGL ES 3.0 · sombras, luz del fuego, estelas",
         "Shatter 2: escombros que se quedan, tensión, cristal",
         "VisceraBG 2: fracturas abiertas, espasmos, rastros",
         "CortexIA 3.5: rencores, pánico, oyen disparos",
@@ -459,7 +460,7 @@ final class Screens {
         button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Texturas: " + (g.textures ? "Sí" : "No"), A_TEXTURES, false);
         ry += rowH;
         button(c, lx, ry, half, rowH * 0.86f, "Mostrar FPS: " + (s.showFps ? "Sí" : "No"), A_FPS, false);
-        button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Gráficos: " + (Game.edition != null && Game.edition.startsWith("Unity") ? "Vulkan" : (Game.desktop ? "Java2D" : "sistema")), A_ENGINE, false);
+        button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Motor: " + (Game.desktop ? "PC (Java2D)" : (s.gpu ? "GPU ES 3.0" : "Canvas")), A_ENGINE, false);
         ry += rowH;
         button(c, lx + cw / 4, ry, cw / 2, rowH * 0.86f, "Volver", A_BACK, true);
     }
