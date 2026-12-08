@@ -566,7 +566,6 @@ final class Game {
         {0.93f, 0.93f, 0.97f}, {1.0f, 1.0f, 1.0f}, {0.42f, 0.47f, 0.66f}, {0.84f, 0.78f, 0.72f}, {0.55f, 0.48f, 0.68f}, {1.0f, 0.97f, 0.9f}, {0.96f, 0.97f, 1.0f},
     };
 
-    /** Per-frame settings for the GPU engine (lighting mood, flash, quality). */
     /** Per-frame settings of the GPU engine (ambient light, flash, effects) taken from the game. */
     void setupEngine(GLEngine e) {
         int t = Math.max(0, Math.min(AMBIENT.length - 1, renderer.theme));
@@ -574,6 +573,8 @@ final class Game {
         e.flash = Math.min(0.8f, fx.flash * 0.75f);
         e.effects = settings.highQuality;
         e.vignette = t == 2 || t == 4 ? 0.8f : 0.5f;
+        e.aber = Math.min(0.7f, fx.shake * 0.5f + fx.flash * 0.3f);
+        e.time = renderer.time;
     }
 
     /** Everything that is interface, drawn on top of the world (a Canvas overlay on the GPU path). */

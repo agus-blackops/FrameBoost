@@ -88,7 +88,7 @@ final class GLEngine implements Draw2D {
     private static final String COMPOSITE_FS =
             "#version 300 es\nprecision highp float;\n"
             + "uniform sampler2D uScene; uniform sampler2D uGlow; uniform sampler2D uLight;\n"
-            + "uniform vec4 uRip[4]; uniform vec3 uAmbient; uniform float uAspect, uFlash, uBloom, uLightAmt, uVignette, uSat;\n"
+            + "uniform vec4 uRip[4]; uniform vec3 uAmbient; uniform float uAspect, uFlash, uBloom, uLightAmt, uVignette, uSat, uAber, uTime, uTone;\n"
             + "in vec2 vUv; out vec4 fragColor;\n"
             + "void main() {\n"
             + "  vec2 off = vec2(0.0);\n"
@@ -105,19 +105,35 @@ final class GLEngine implements Draw2D {
             + "  }\n"
             + "  vec2 uv = vUv + off;\n"
             + "  vec3 c = texture(uScene, uv).rgb;\n"
+            + "  if (uAber > 0.002) {\n"                                  // Prism 3: colour fringes towards the edges when the screen shakes or flashes
+            + "    vec2 dir = (uv - 0.5) * uAber * 0.008;\n"
+            + "    c.r = texture(uScene, uv + dir).r; c.b = texture(uScene, uv - dir).b;\n"
+            + "  }\n"
             + "  vec3 L = uAmbient + texture(uLight, vUv).rgb * uLightAmt;\n"
             + "  c = c * min(L, vec3(1.6)) + texture(uLight, vUv).rgb * 0.035;\n"
             + "  vec3 g = texture(uGlow, vUv).rgb;\n  c += g * uBloom * (1.0 - c * 0.5);\n"
+            + "  if (uTone > 0.0) {\n"                                    // Prism 3: filmic tone mapping (ACES fit) and split toning: cool shadows, warm highlights
+            + "    vec3 x = c * 0.92;\n"
+            + "    vec3 f = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n"
+            + "    c = mix(c, f, uTone);\n"
+            + "    float lm = dot(c, vec3(0.299, 0.587, 0.114));\n"
+            + "    c += (vec3(-0.012, 0.0, 0.02) * (1.0 - lm) + vec3(0.025, 0.012, -0.01) * lm) * uTone;\n"
+            + "  }\n"
             + "  float l = dot(c, vec3(0.299, 0.587, 0.114));\n"
             + "  c = mix(vec3(l), c, uSat);\n"
             + "  vec2 q = vUv - 0.5;\n"
             + "  c *= 1.0 - uVignette * dot(q, q) * 1.9;\n"
             + "  c = mix(c, vec3(1.0, 0.97, 0.88), uFlash);\n"
+            + "  if (uTone > 0.0) {\n"                                    // Prism 3: fine film grain, stronger in the dark
+            + "    float n = fract(sin(dot(vUv * 913.7 + uTime, vec2(12.9898, 78.233))) * 43758.5453);\n"
+            + "    c += (n - 0.5) * 0.028 * uTone * (1.1 - l);\n"
+            + "  }\n"
             + "  fragColor = vec4(c, 1.0);\n"
             + "}\n";
 
     // ------------------------------------------------------------------------------ settings ----
     float ambR = 1f, ambG = 1f, ambB = 1f;
+    float aber, time, tone = 0.75f;      // Prism 3: colour fringes, shader clock, filmic strength
     float flash, bloomAmt = 0.5f, lightAmt = 0.85f, vignette = 0.55f, saturation = 1.08f;
     boolean effects = true;          // bloom + lights (quality setting)
     int targetFbo = 0;               // where the final image goes (0 = the window)
@@ -142,7 +158,7 @@ final class GLEngine implements Draw2D {
 
     // programs
     private int pShape, pBlur, pComp, quadVbo;
-    private int uScreen, uBlurTex, uBlurDir, uCScene, uCGlow, uCLight, uCRip, uCAmb, uCAspect, uCFlash, uCBloom, uCLightAmt, uCVig, uCSat;
+    private int uScreen, uBlurTex, uBlurDir, uCScene, uCGlow, uCLight, uCRip, uCAmb, uCAspect, uCFlash, uCBloom, uCLightAmt, uCVig, uCSat, uCAber, uCTime, uCTone;
     // render targets
     private int sw, sh;
     private final int[] fbo = new int[5], tex = new int[5];        // 0 scene, 1 glowA, 2 glowB, 3 light
@@ -183,6 +199,9 @@ final class GLEngine implements Draw2D {
         uCLightAmt = GLES30.glGetUniformLocation(pComp, "uLightAmt");
         uCVig = GLES30.glGetUniformLocation(pComp, "uVignette");
         uCSat = GLES30.glGetUniformLocation(pComp, "uSat");
+        uCAber = GLES30.glGetUniformLocation(pComp, "uAber");
+        uCTime = GLES30.glGetUniformLocation(pComp, "uTime");
+        uCTone = GLES30.glGetUniformLocation(pComp, "uTone");
 
         int[] ids = new int[3];
         GLES30.glGenBuffers(3, ids, 0);
@@ -296,7 +315,7 @@ final class GLEngine implements Draw2D {
             GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE);
             drawBatch(glow, sw, sh);
             GLES30.glDisable(GLES30.GL_BLEND);
-            for (int it = 0; it < 2; it++) {
+            for (int it = 0; it < 3; it++) {                  // Prism 3: a third blur pass, a wider and softer bloom
                 blur(1, 2, 1f / tw[1], 0);
                 blur(2, 1, 0, 1f / th[1]);
             }
@@ -327,6 +346,9 @@ final class GLEngine implements Draw2D {
         GLES30.glUniform1f(uCLightAmt, effects ? lightAmt : 0f);
         GLES30.glUniform1f(uCVig, vignette);
         GLES30.glUniform1f(uCSat, saturation);
+        GLES30.glUniform1f(uCAber, effects ? aber : 0f);
+        GLES30.glUniform1f(uCTime, time % 100f);
+        GLES30.glUniform1f(uCTone, effects ? tone : 0f);
         fullscreen();
         check("frame");
     }

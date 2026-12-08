@@ -1,4 +1,4 @@
-# Trastazo Playground 6.3 — OpenGL ES 3.0
+# Trastazo Playground 6.4 — Prism 3
 
 **Trastazo Playground** (antes *Trastazo*): laboratorio de muñecos, trampas y caos para Android. La 3.3 es un juego nuevo: el motor de física, los personajes,
 la IA y el mundo se han escrito otra vez desde una hoja en blanco. Sigue siendo código propio en Java, sin
@@ -8,6 +8,20 @@ motores ni assets externos (el APK pesa ~200 KB).
 
 APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 5.0+, pantalla horizontal; se instala
 encima de las versiones anteriores).
+
+## Novedades de la 6.4: mejora gráfica (Prism 3)
+
+Solo en el motor de GPU (OpenGL ES 3.0); el modo Canvas y el de PC se quedan como estaban:
+
+* **Tonos de cine:** mapeo de tonos filmico (ajuste ACES): las luces fuertes (explosiones, fuego, rayos) ya no se «queman» a blanco
+  plano y conservan color; sombras algo frías y luces algo cálidas (*split toning*).
+* **Bloom más suave:** una tercera pasada de desenfoque da un resplandor más ancho y limpio.
+* **Aberración cromática:** al temblar la pantalla o destellar una explosión, los bordes de la imagen se separan en franjas de color.
+* **Grano de película:** un grano fino, más visible en las zonas oscuras.
+* Se activan con *Calidad: Alta*; con *Ahorro* se apagan, igual que el bloom y las luces.
+
+![Prism 3: explosión](../archivo/trastazo-unity/docs/prism3-explosion.png)
+![Prism 3: sala](../archivo/trastazo-unity/docs/prism3-sala.png)
 
 ## Novedades de la 6.3: fuera Unity y Godot, OpenGL ES 3.0
 
@@ -23,7 +37,7 @@ encima de las versiones anteriores).
 
 ## Novedades de la 6.2: motores nuevos
 
-Los motores propios del juego tienen ahora nombre y versión (se ven al pie del menú principal; Prism pasa a 2.5 con OpenGL ES 3.0):
+Los motores propios del juego tienen ahora nombre y versión (se ven al pie del menú principal; Prism pasa a 3 con OpenGL ES 3.0):
 
 | Motor | Versión | Qué trae |
 |---|---|---|
