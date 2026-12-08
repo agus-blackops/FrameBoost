@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.frameboost.ragdoll"
-    android:versionCode="40"
-    android:versionName="6.6">
+    android:versionCode="41"
+    android:versionName="6.7">
 
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />

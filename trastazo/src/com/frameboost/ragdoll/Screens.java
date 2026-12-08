@@ -303,6 +303,7 @@ final class Screens {
 
     /** What is new, on the title screen's card. */
     static final String[] NEWS = {
+        "Prism 4: rayos de luz con polvo, sombras y reflejos",
         "Sprites de fuego: llamas, bola de fuego, explosión en 3 fases",
         "Prism 3.5: aire que ondula sobre el fuego y destellos",
         "Mejora gráfica: Prism 3 (OpenGL ES 3.0)",
@@ -330,7 +331,7 @@ final class Screens {
     /** The December update's news, on the title screen's card. */
     static final String[] DECEMBER = {
         "TrastazoPhys 3: cuerpos en reposo que duermen",
-        "Prism 3.5: calor, destellos, tonos de cine, grano",
+        "Prism 4: rayos de luz, polvo, sombras, reflejos",
         "Shatter 2: escombros que se quedan, tensión, cristal",
         "VisceraBG 2: fracturas abiertas, espasmos, rastros",
         "CortexIA 3.5: rencores, pánico, oyen disparos",

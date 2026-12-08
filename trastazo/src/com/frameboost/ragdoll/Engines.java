@@ -5,7 +5,7 @@ final class Engines {
     private Engines() { }
 
     static final String PHYSICS = "TrastazoPhys 3";
-    static final String GRAPHICS = "Prism 3.5";
+    static final String GRAPHICS = "Prism 4";
     static final String DESTRUCTION = "Shatter 2";
     static final String GORE = "VisceraBG 2";
     static final String AI = "CortexIA 3.5";

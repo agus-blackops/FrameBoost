@@ -140,6 +140,7 @@ final class Renderer {
                 c.drawCircle(2700f, fl - 700f, 70f, p);
             }
         }
+        if (detail && lampTheme()) lampFixtures(c, w);
         // floor
         p.setStyle(Paint.Style.FILL);
         p.setColor(th[3]);
@@ -178,25 +179,33 @@ final class Renderer {
         gore = w.fx.gore;
         background(c, w, x0, x1, y0, y1);
         w.fx.drawStains(c, p);
-        // ground shadows
+        // ground shadows (Prism 4: cast away from the room's light, longer for tall things)
         p.setStyle(Paint.Style.FILL);
-        p.setColor(alpha(0xFF000000, 0.22f));
         for (int i = 0; i < w.ents.size(); i++) {
             Ent e = w.ents.get(i);
             float h = w.sim.floorY - e.cy();
             if (h > 700f || h < -40f) continue;
             float rad = e.radius();
             float k = Math.max(0.3f, 1f - h / 700f);
-            rf.set(e.cx() - rad * 0.8f * k, w.sim.floorY - 3f, e.cx() + rad * 0.8f * k, w.sim.floorY + 6f);
+            float l = e.cx() - rad * 0.8f * k, r = e.cx() + rad * 0.8f * k;
+            if (detail) {
+                float off = shadowSlope(w, e.cx()) * Math.min(260f, rad * 1.7f) * k;
+                p.setColor(alpha(0xFF000000, 0.12f * k + 0.04f));
+                rf.set(Math.min(l, l + off), w.sim.floorY - 3f, Math.max(r, r + off), w.sim.floorY + 10f);
+                c.drawOval(rf, p);
+                p.setColor(alpha(0xFF000000, 0.14f));
+            } else p.setColor(alpha(0xFF000000, 0.22f));
+            rf.set(l, w.sim.floorY - 3f, r, w.sim.floorY + 6f);
             c.drawOval(rf, p);
         }
-        if (detail) prismUnder(c, w);
+        if (detail) { prismUnder(c, w); reflections(c, w, x0, x1); }
         // props, then people on top
         for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Prop) drawProp(c, (Prop) e, w); }
         drawLinks(c, w);
         for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Person) drawPerson(c, (Person) e, w); }
         drawPins(c, w);
         drawArcs(c, w);
+        if (detail) volumetric(c, w, x0, x1, y0, y1);
         w.fx.draw(c, p);
         drawPowers(c, w);
         if (w.waterY < w.sim.floorY) drawWater(c, w, x0, x1);
@@ -251,6 +260,10 @@ final class Renderer {
                 if (q.machine() && q.on && !q.dead) c.light(cx, cy, 110f, q.target != null ? 0xFFff3b30 : 0xFF35e0ff, 0.45f);
             }
         }
+        if (lampTheme()) {
+            float lc = lampCount(w);
+            for (int i = 0; i < lc; i++) c.light(lampX(w, i), w.sim.floorY - 600f, 720f, lightColor(), 0.32f * lampFlicker(i));
+        } else if (theme == 0) c.light(1450f, w.sim.floorY - 80f, 520f, lightColor(), 0.4f);
         if (theme == 4) for (float x = 100; x < w.sim.wallR; x += 300) c.light(x, w.sim.floorY, 360f, (((int) x / 300) & 1) == 0 ? 0xFF00e5ff : 0xFFff2bd6, 0.45f);
         else if (theme == 2) c.light(2600f, w.sim.floorY - 780f, 900f, 0xFF8fa8ff, 0.35f);
     }
@@ -2304,6 +2317,221 @@ final class Renderer {
      * Prism 2, drawn under everything: contact shadows where things touch the floor, the warm light of anything on
      * fire, and motion smears behind whatever moves very fast.
      */
+    // ------------------------------------------------------------------ Prism 4: volumetric light --
+
+    static final float WIN_X = 1500f, WIN_W = 300f, WIN_TOP = 520f, WIN_H = 220f, WIN_SLOPE = 0.55f;
+    static final float LAMP_DROP = 900f, LAMP_STEP = 900f;
+
+    /** Rooms lit by hanging ceiling lamps (lab, basement, sandbox). */
+    boolean lampTheme() { return theme == 1 || theme == 3 || theme == SANDBOX; }
+    int lampCount(World w) { return Math.max(1, (int) ((w.sim.wallR - w.sim.wallL - 300f) / LAMP_STEP)); }
+    float lampX(World w, int i) {
+        int n = lampCount(w);
+        float span = w.sim.wallR - w.sim.wallL;
+        return w.sim.wallL + span * (i + 0.5f) / n;
+    }
+    /** The basement's bulbs buzz and flicker now and then; the others hold steady. */
+    float lampFlicker(int i) {
+        if (theme != 3) return 1f;
+        float f = (float) Math.sin(time * 31f + i * 7.3f) * (float) Math.sin(time * 2.3f + i);
+        return f > 0.93f ? 0.45f : 0.92f + 0.08f * (float) Math.sin(time * 9f + i);
+    }
+    int lightColor() {
+        switch (theme) {
+            case 0: return 0xFFfff1d0;
+            case 1: return 0xFFe6f2ff;
+            case 2: return 0xFFbfd0ff;
+            case 3: return 0xFFffcf8a;
+            case SANDBOX: return 0xFFf0f4ff;
+            default: return 0xFFffe2a8;
+        }
+    }
+    /** Where the sun or the moon sits in outdoor themes (null if none). */
+    private float[] skyLight(World w) {
+        if (theme == 2) return new float[]{2600f, w.sim.floorY - 780f};
+        if (theme == 5) return new float[]{2700f, w.sim.floorY - 700f};
+        return null;
+    }
+
+    /** How far a shadow stretches sideways per unit of height, away from the light that lights x. */
+    float shadowSlope(World w, float x) {
+        float fl = w.sim.floorY;
+        if (theme == 0) return -WIN_SLOPE;
+        if (lampTheme()) {
+            float best = 1e9f;
+            for (int i = 0; i < lampCount(w); i++) { float d = x - lampX(w, i); if (Math.abs(d) < Math.abs(best)) best = d; }
+            return Math.max(-1.2f, Math.min(1.2f, best / LAMP_DROP));
+        }
+        float[] s = skyLight(w);
+        if (s != null) return Math.max(-1.5f, Math.min(1.5f, (x - s[0]) / (fl - s[1])));
+        return 0f;
+    }
+
+    private void lampFixtures(Draw2D c, World w) {
+        float ct = w.sim.ceilY, ly = w.sim.floorY - LAMP_DROP;
+        int col = lightColor();
+        for (int i = 0; i < lampCount(w); i++) {
+            float lx = lampX(w, i), fl = lampFlicker(i);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3f); p.setColor(0xFF15171b);
+            c.drawLine(lx, ct, lx, ly - 30f, p);
+            p.setStyle(Paint.Style.FILL);
+            poly[0] = lx - 14f; poly[1] = ly - 32f; poly[2] = lx + 14f; poly[3] = ly - 32f;
+            poly[4] = lx + 46f; poly[5] = ly; poly[6] = lx - 46f; poly[7] = ly;
+            p.setColor(theme == 1 ? 0xFFb8c2cc : 0xFF2b2f36);
+            c.drawPoly(poly, 4, p);
+            p.setColor(alpha(0xFFffffff, 0.18f));
+            poly[4] = lx + 4f; poly[6] = lx - 30f;
+            c.drawPoly(poly, 4, p);
+            c.emissive(true);
+            p.setColor(mix(0xFF6a6250, col, fl));
+            rf.set(lx - 38f, ly - 6f, lx + 38f, ly + 8f);
+            c.drawOval(rf, p);
+            p.setColor(alpha(col, 0.22f * fl));
+            c.drawCircle(lx, ly + 2f, 60f, p);
+            c.emissive(false);
+        }
+    }
+
+    /**
+     * A shaft of light with horizontal top and bottom edges: (al..ar at ay) down to (bl..br at by).
+     * It fades along its length and is softer at its edges (an inner, brighter core over a wider veil).
+     */
+    private void shaft(Draw2D c, float al, float ar, float ay, float bl, float br, float by, int col, float a0, float a1) {
+        int n = 6;
+        for (int layer = 0; layer < 2; layer++) {
+            float inset = layer == 0 ? 0f : 0.18f;
+            for (int i = 0; i < n; i++) {
+                float t0 = i / (float) n, t1 = (i + 1) / (float) n;
+                float l0 = al + (bl - al) * t0, r0 = ar + (br - ar) * t0, l1 = al + (bl - al) * t1, r1 = ar + (br - ar) * t1;
+                float w0 = (r0 - l0) * inset, w1 = (r1 - l1) * inset;
+                poly[0] = l0 + w0; poly[1] = ay + (by - ay) * t0;
+                poly[2] = r0 - w0; poly[3] = poly[1];
+                poly[4] = r1 - w1; poly[5] = ay + (by - ay) * t1;
+                poly[6] = l1 + w1; poly[7] = poly[5];
+                float a = a0 + (a1 - a0) * (t0 + t1) * 0.5f;
+                p.setColor(alpha(col, a * 0.55f));
+                c.drawPoly(poly, 4, p);
+            }
+        }
+    }
+
+    /** Light shafts (window, lamps, sun or moon rays) with dust motes floating in them. */
+    private void volumetric(Draw2D c, World w, float x0, float x1, float y0, float y1) {
+        float fl = w.sim.floorY;
+        int col = lightColor();
+        p.setStyle(Paint.Style.FILL);
+        int shafts = 0;
+        if (theme == 0) {
+            float wy = fl - WIN_TOP, a = WIN_SLOPE;
+            // two panes, with the window's middle bar casting a dark stripe between them
+            for (int pane = 0; pane < 2; pane++) {
+                float p0 = WIN_X + 6f + pane * WIN_W * 0.5f, p1 = p0 + WIN_W * 0.5f - 12f;
+                if (Math.max(p1, p0) < x0 - 600f || Math.min(p0, p1) - a * WIN_TOP > x1) continue;
+                float yb = wy + WIN_H;
+                // the part next to the glass: the right edge is still the pane, the left one already slants
+                shaft(c, p0, p1, wy, p0 - a * WIN_H, p1, yb, col, 0.10f, 0.09f);
+                shaft(c, p0 - a * WIN_H, p1, yb, p0 - a * WIN_TOP, p1 - a * (WIN_TOP - WIN_H), fl, col, 0.09f, 0.05f);
+                motes(c, w, 101 + pane, p0, p1, wy, p0 - a * WIN_TOP, p1 - a * (WIN_TOP - WIN_H), fl, col);
+                shafts++;
+            }
+        } else if (lampTheme()) {
+            float ly = fl - LAMP_DROP;
+            for (int i = 0; i < lampCount(w); i++) {
+                float lx = lampX(w, i), f = lampFlicker(i);
+                if (lx + 400f < x0 || lx - 400f > x1) continue;
+                shaft(c, lx - 38f, lx + 38f, ly + 6f, lx - 330f, lx + 330f, fl, col, 0.11f * f, 0.025f * f);
+                motes(c, w, 200 + i, lx - 38f, lx + 38f, ly + 6f, lx - 330f, lx + 330f, fl, col);
+                shafts++;
+            }
+        } else {
+            float[] s = skyLight(w);
+            if (s != null) {
+                // god rays fanning down from the sun or the moon, slowly breathing
+                for (int r = 0; r < 6; r++) {
+                    float base = s[0] - 1500f + r * 520f + 90f * (float) Math.sin(time * 0.11f + r * 1.7f);
+                    float wd = 90f + 50f * (float) Math.sin(time * 0.17f + r * 2.3f);
+                    if (Math.max(s[0], base + wd) < x0 || Math.min(s[0], base - wd) > x1) continue;
+                    shaft(c, s[0] - 4f, s[0] + 4f, s[1], base - wd, base + wd, fl, col, theme == 2 ? 0.07f : 0.09f, 0.012f);
+                    if (r % 2 == 0) motes(c, w, 300 + r, s[0] - 4f, s[0] + 4f, s[1] + 120f, base - wd, base + wd, fl, col);
+                    shafts++;
+                }
+            }
+        }
+        lastShafts = shafts;
+    }
+    int lastShafts;
+
+    /** Dust drifting in a shaft: no state, each mote is a function of time, so it costs nothing to keep. */
+    private void motes(Draw2D c, World w, int seed, float al, float ar, float ay, float bl, float br, float by, int col) {
+        int n = 18;
+        c.emissive(true);
+        for (int i = 0; i < n; i++) {
+            int h = (seed * 7919 + i * 104729) * 2654435;
+            float u = ((h >>> 4) & 1023) / 1023f, v0 = ((h >>> 14) & 1023) / 1023f, sp = 0.02f + ((h >>> 24) & 15) / 15f * 0.03f;
+            float v = (v0 + time * sp) % 1f;
+            float l = al + (bl - al) * v, r = ar + (br - ar) * v;
+            float x = l + (r - l) * (0.1f + 0.8f * u) + 14f * (float) Math.sin(time * 0.6f + i * 1.9f + seed);
+            float y = ay + (by - ay) * v;
+            float tw = 0.5f + 0.5f * (float) Math.sin(time * (1.3f + u) + i * 2.1f);
+            float fade = Math.min(1f, Math.min(v * 6f, (1f - v) * 4f));
+            p.setColor(alpha(light(col, 0.4f), (0.25f + 0.45f * tw) * fade));
+            c.drawCircle(x, y, 1.4f + 1.2f * u, p);
+        }
+        c.emissive(false);
+    }
+
+    /** A glossy floor: what glows or burns near it shows a soft, stretched reflection; lights leave pools. */
+    private void reflections(Draw2D c, World w, float x0, float x1) {
+        float fl = w.sim.floorY;
+        p.setStyle(Paint.Style.FILL);
+        c.emissive(true);
+        int col = lightColor();
+        if (theme == 0) {
+            float a = WIN_SLOPE;
+            float l = WIN_X - a * WIN_TOP, r = WIN_X + WIN_W - a * (WIN_TOP - WIN_H);
+            p.setColor(alpha(col, 0.16f)); rf.set(l, fl - 4f, r, fl + 26f); c.drawOval(rf, p);
+            p.setColor(alpha(col, 0.10f)); rf.set(l + 40f, fl + 8f, r - 40f, fl + 70f); c.drawOval(rf, p);
+        } else if (lampTheme()) {
+            for (int i = 0; i < lampCount(w); i++) {
+                float lx = lampX(w, i), f = lampFlicker(i);
+                if (lx + 400f < x0 || lx - 400f > x1) continue;
+                p.setColor(alpha(col, 0.13f * f)); rf.set(lx - 300f, fl - 4f, lx + 300f, fl + 22f); c.drawOval(rf, p);
+                streak(c, lx, fl, 34f, 90f, col, 0.10f * f);
+            }
+        } else if (theme == 4) {
+            for (float x = 100; x < w.sim.wallR; x += 300) {
+                if (x + 200f < x0 || x - 200f > x1) continue;
+                streak(c, x, fl, 60f, 140f, (((int) x / 300) & 1) == 0 ? 0xFF00e5ff : 0xFFff2bd6, 0.12f);
+            }
+        }
+        for (int i = 0; i < w.ents.size(); i++) {
+            Ent e = w.ents.get(i);
+            if (e.bodies.isEmpty()) continue;
+            float cx = e.cx(), h = fl - e.cy();
+            if (h > 420f || cx < x0 - 300f || cx > x1 + 300f) continue;
+            float near = 1f - Math.max(0f, h) / 420f;
+            if (e.burning) streak(c, cx, fl, e.radius() * 1.1f + 10f, 60f + 120f * near, 0xFFff8a2a, (0.16f + 0.04f * (float) Math.sin(time * 19f + e.id)) * near);
+            else if (e instanceof Prop) {
+                Prop q = (Prop) e;
+                if (q.machine() && q.on && !q.dead) streak(c, cx, fl, 22f, 60f * near + 20f, q.target != null ? 0xFFff3b30 : 0xFF35e0ff, 0.12f * near);
+                if (q.type == Items.THRUSTER && q.thrust) streak(c, cx, fl, 40f, 140f * near, 0xFFffa040, 0.16f * near);
+            }
+        }
+        c.emissive(false);
+    }
+
+    /** A reflection on the floor: a column that fades and narrows as it goes down into the floor. */
+    private void streak(Draw2D c, float x, float fl, float half, float len, int col, float a) {
+        if (a <= 0.004f || len < 4f) return;
+        int n = 8;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) n, wd = half * (1f - t * 0.5f);
+            p.setColor(alpha(col, a * 0.7f * (1f - t)));
+            rf.set(x - wd, fl + 2f + len * t * 0.8f, x + wd, fl + 2f + len * (t + 2.5f / n));
+            c.drawOval(rf, p);
+        }
+    }
+
     private void prismUnder(Draw2D c, World w) {
         float fl = w.sim.floorY;
         p.setStyle(Paint.Style.FILL);

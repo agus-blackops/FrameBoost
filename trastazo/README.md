@@ -9,6 +9,25 @@ motores ni assets externos (el APK pesa ~200 KB).
 APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 5.0+, pantalla horizontal; se instala
 encima de las versiones anteriores).
 
+## Novedades de la 6.7: Prism 4 (luz volumétrica)
+
+Mejora gráfica en el motor **Prism 4**, en todos los motores (GPU OpenGL ES 3.0, Canvas y PC):
+
+* **Rayos de luz volumétricos:** la luz de la ventana entra en **dos haces** (el marco del medio deja una franja oscura), las
+  habitaciones con lámparas colgantes (laboratorio, sótano, sandbox) tienen **conos de luz**, y el desierto y la noche tienen
+  **rayos de sol / luna** que se mueven despacio. Los haces se desvanecen a lo largo y tienen los bordes suaves.
+* **Polvo flotante** dentro de los haces, que sube, se mece y parpadea (sin coste de memoria: cada mota es función del tiempo).
+* **Sombras direccionales:** las sombras en el suelo se alargan **en dirección contraria a la luz** (ventana, lámpara más cercana
+  o sol) y son más largas en cosas altas.
+* **Suelo con reflejos:** el fuego, las máquinas encendidas, los propulsores, las lámparas y el neón dejan un **reflejo** en el
+  suelo, y la luz forma **charcos de luz**.
+* Las **bombillas del sótano** zumban y parpadean de vez en cuando. En la GPU cada lámpara también ilumina de verdad la escena.
+* Con el detalle bajo se desactiva todo esto.
+
+![Prism 4: ventana](../archivo/trastazo-unity/docs/prism4-ventana.png)
+![Prism 4: sótano](../archivo/trastazo-unity/docs/prism4-sotano.png)
+![Prism 4 en la GPU](../archivo/trastazo-unity/docs/prism4-gpu.png)
+
 ## Novedades de la 6.6: sprites de fuego
 
 El fuego se redibuja con el estilo de una hoja de sprites de fuego (llama, hoguera, bola de fuego y explosión), en todos los motores:
