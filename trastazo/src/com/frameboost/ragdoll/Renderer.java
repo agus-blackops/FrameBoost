@@ -213,6 +213,19 @@ final class Renderer {
         p.setStyle(Paint.Style.FILL);
         for (World.Rocket r : w.rockets) {
             float sp = (float) Math.sqrt(r.vx * r.vx + r.vy * r.vy), dx = r.vx / sp, dy = r.vy / sp;
+            if (r.meteor) {                                         // a fireball: a round head with a long comet tail of flame tongues
+                p.setStyle(Paint.Style.FILL);
+                float hr = Math.max(14f, r.size * 0.07f);
+                for (int tl = 0; tl < 3; tl++) {
+                    float len = hr * (7f - tl * 1.6f), wd = hr * (1.5f - tl * 0.3f);
+                    int col = tl == 0 ? alpha(0xFFd8320a, 0.55f) : (tl == 1 ? alpha(0xFFff7a1a, 0.85f) : alpha(0xFFffe27a, 0.95f));
+                    w.fx.tongue(c, p, r.x, r.y, -dx, -dy, wd, len, col);
+                }
+                p.setColor(0xFFff9a22); c.drawCircle(r.x, r.y, hr, p);
+                p.setColor(0xFFfff0a0); c.drawCircle(r.x + dx * hr * 0.15f, r.y + dy * hr * 0.15f, hr * 0.6f, p);
+                c.light(r.x, r.y, hr * 14f, 0xFFff8a2a, 1.1f);
+                continue;
+            }
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(7f); p.setColor(0xFFd0d4da);
             c.drawLine(r.x - dx * 24f, r.y - dy * 24f, r.x - dx * 4f, r.y - dy * 4f, p);
             p.setStyle(Paint.Style.FILL); p.setColor(0xFFd33a2c);

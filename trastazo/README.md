@@ -1,4 +1,4 @@
-# Trastazo Playground 6.5 — Prism 3.5
+# Trastazo Playground 6.6 — Sprites de fuego
 
 **Trastazo Playground** (antes *Trastazo*): laboratorio de muñecos, trampas y caos para Android. La 3.3 es un juego nuevo: el motor de física, los personajes,
 la IA y el mundo se han escrito otra vez desde una hoja en blanco. Sigue siendo código propio en Java, sin
@@ -8,6 +8,18 @@ motores ni assets externos (el APK pesa ~200 KB).
 
 APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 5.0+, pantalla horizontal; se instala
 encima de las versiones anteriores).
+
+## Novedades de la 6.6: sprites de fuego
+
+El fuego se redibuja con el estilo de una hoja de sprites de fuego (llama, hoguera, bola de fuego y explosión), en todos los motores:
+
+* **Llama / hoguera:** las llamas grandes llevan además **dos lenguas pequeñas** inclinadas a los lados, como una hoguera.
+* **Bola de fuego:** los meteoritos y la bola de fuego van con una **cabeza redonda y una larga cola de cometa** hecha de lenguas de llama.
+* **Explosión de fuego en 3 fases:** primero una **estrella de picos**, luego una **nube de fuego** hinchada y por último una **nube
+  de humo** oscura que se desvanece. Va encima de las llamas, las ondas y los destellos de antes.
+
+![Explosión en tres fases](../archivo/trastazo-unity/docs/fuego-explosion.png)
+![Bola de fuego](../archivo/trastazo-unity/docs/fuego-bola.png)
 
 ## Novedades de la 6.5: Prism 3.5
 

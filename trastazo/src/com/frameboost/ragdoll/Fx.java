@@ -7,7 +7,7 @@ import java.util.Random;
 
 /** Particles, floor stains, shock rings, lightning and screen flash / shake. */
 final class Fx {
-    static final int BLOOD = 0, FLAME = 1, SMOKE = 2, SPARK = 3, DEBRIS = 4, GLOW = 5, WATER = 6;
+    static final int BLOOD = 0, FLAME = 1, SMOKE = 2, SPARK = 3, DEBRIS = 4, GLOW = 5, WATER = 6, BURST = 7;
     static final int MAXP = 1600, MAXS = 500, MAXR = 10;
 
     final Random rnd = new Random();
@@ -99,7 +99,7 @@ final class Fx {
     private final float[] tp = new float[20];
 
     /** A flame tongue: a round base and a pointed tip along (ux, uy). */
-    private void tongue(Draw2D c, Paint p, float x, float y, float ux, float uy, float r, float len, int col) {
+    void tongue(Draw2D c, Paint p, float x, float y, float ux, float uy, float r, float len, int col) {
         float bx = x - ux * r * 0.15f, by = y - uy * r * 0.15f;
         tp[0] = x + ux * len; tp[1] = y + uy * len;
         float base = (float) Math.atan2(uy, ux);
@@ -185,6 +185,7 @@ final class Fx {
         flash = Math.min(1f, flash + R / 520f);
         flashColor = 0xFFffc27a;
         shake = Math.min(1f, shake + R / 700f);
+        add(BURST, px, py, 0f, 0f, 0.9f + R / 900f, Math.max(24f, R * 0.55f), 0xFFff8a1f);       // the fire burst sprite: star, fire cloud, smoke cloud
         ring(px, py, R * 1.1f);
         add(GLOW, px, py, 0, 0, 0.5f, R * 0.9f, 0xFFffd07a);
         int n = (int) (R / 7f);
@@ -255,6 +256,7 @@ final class Fx {
                     x[i] += vx[i] * dt; y[i] += vy[i] * dt;
                     size[i] += dt * 14f;
                     break;
+                case BURST: break;
                 case GLOW:
                     break;
                 default: // SPARK, DEBRIS
@@ -393,6 +395,11 @@ final class Fx {
                     float r = size[i] * (0.35f + 0.5f * k);
                     float len = r * (1.7f + 1.3f * k) * flick;
                     c.emissive(true);
+                    if (size[i] > 9f && k > 0.3f) {                    // campfire look: two small tongues leaning out from the main one
+                        float lx = -uy, ly = ux;
+                        tongue(c, p, x[i] + lx * r * 0.7f, y[i] + ly * r * 0.7f, ux + lx * 0.45f, uy + ly * 0.45f, r * 0.55f, len * 0.6f, Renderer.alpha(0xFFd8320a, 0.7f));
+                        tongue(c, p, x[i] - lx * r * 0.7f, y[i] - ly * r * 0.7f, ux - lx * 0.45f, uy - ly * 0.45f, r * 0.55f, len * 0.55f, Renderer.alpha(0xFFd8320a, 0.7f));
+                    }
                     tongue(c, p, x[i], y[i], ux, uy, r * 1.2f, len * 1.2f, Renderer.alpha(Renderer.mix(0xFF7a1206, 0xFFff4a0e, k), 0.25f + 0.4f * k));
                     tongue(c, p, x[i], y[i], ux, uy, r * 0.85f, len * 0.9f, Renderer.alpha(Renderer.mix(0xFFd8320a, 0xFFff9a22, k), 0.85f));
                     if (k > 0.35f) tongue(c, p, x[i] + ux * r * 0.1f, y[i] + uy * r * 0.1f, ux, uy, r * 0.45f, len * 0.55f, Renderer.alpha(0xFFfff1bf, Math.min(1f, (k - 0.35f) * 2.4f)));
@@ -400,6 +407,7 @@ final class Fx {
                     break;
                 }
                 case SMOKE: p.setColor(Renderer.alpha(color[i], 0.4f * k)); c.drawCircle(x[i], y[i], size[i], p); break;
+                case BURST: burst(c, p, x[i], y[i], size[i], 1f - k, i); break;
                 case SPARK: c.emissive(true); p.setColor(color[i]); c.drawCircle(x[i], y[i], size[i] * (0.4f + k), p); c.emissive(false); break;
                 case DEBRIS: {
                     p.setColor(color[i]);
@@ -438,5 +446,50 @@ final class Fx {
             for (int i = 0; i < bn; i += 3) c.light(bx[i], by[i], 420f, 0xFF9cc8ff, k * 1.2f);
         }
         p.setStyle(Paint.Style.FILL);
+    }
+
+    private final float[] sp = new float[48];
+
+    /** Fire burst, in three stages as t goes 0 -> 1: a spiky star, a billowing fire cloud, a dark smoke cloud that fades. */
+    private void burst(Draw2D c, Paint p, float cx, float cy, float R, float t, int seed) {
+        p.setStyle(Paint.Style.FILL);
+        float rot = seed * 0.37f;
+        if (t < 0.34f) {
+            float u = t / 0.34f, ro = R * (0.5f + 0.9f * u), ri = ro * 0.5f;
+            c.emissive(true);
+            for (int pass = 0; pass < 2; pass++) {
+                float k = pass == 0 ? 1f : 0.55f;
+                int n = 10;
+                for (int j = 0; j < n * 2; j++) {
+                    float a = rot + j * 3.14159f / n, rr = (j % 2 == 0 ? ro * (0.85f + 0.3f * (((j * 7 + seed) % 5) / 4f)) : ri) * k;
+                    sp[j * 2] = cx + (float) Math.cos(a) * rr; sp[j * 2 + 1] = cy + (float) Math.sin(a) * rr;
+                }
+                p.setColor(pass == 0 ? Renderer.alpha(0xFFff8a1f, 1f - u * 0.3f) : Renderer.alpha(0xFFfff0a0, 1f));
+                c.drawPoly(sp, n * 2, p);
+            }
+            c.emissive(false);
+            return;
+        }
+        float u = (t - 0.34f) / 0.66f;
+        int lobes = 8;
+        float orbit = R * (0.55f + 0.5f * u), lobe = R * (0.42f - 0.1f * u);
+        boolean fire = u < 0.45f;
+        if (fire) c.emissive(true);
+        for (int j = 0; j < lobes; j++) {
+            float a = rot + j * 6.283f / lobes, wob = 1f + 0.12f * (float) Math.sin(seed + j * 2.1f);
+            float lx = cx + (float) Math.cos(a) * orbit * wob, ly = cy + (float) Math.sin(a) * orbit * wob - u * R * 0.3f;
+            int col = u < 0.45f ? Renderer.mix(0xFFffb02e, 0xFFd8501a, u / 0.45f) : Renderer.mix(0xFF5a4a42, 0xFF2a2522, (u - 0.45f) / 0.55f);
+            p.setColor(Renderer.alpha(col, u < 0.45f ? 0.95f : 0.8f * (1f - (u - 0.45f) / 0.55f)));
+            c.drawCircle(lx, ly, lobe, p);
+        }
+        // the middle: bright while it burns, a dark hole once it is smoke
+        if (fire) {
+            p.setColor(Renderer.alpha(0xFFfff0a0, 1f - u / 0.45f));
+            c.drawCircle(cx, cy - u * R * 0.3f, R * 0.4f * (1f - u / 0.45f) + 2f, p);
+            c.emissive(false);
+        } else {
+            p.setColor(Renderer.alpha(0xFF1d1917, 0.6f * (1f - (u - 0.45f) / 0.55f)));
+            c.drawCircle(cx, cy - u * R * 0.3f, orbit * 0.55f, p);
+        }
     }
 }

@@ -303,6 +303,7 @@ final class Screens {
 
     /** What is new, on the title screen's card. */
     static final String[] NEWS = {
+        "Sprites de fuego: llamas, bola de fuego, explosión en 3 fases",
         "Prism 3.5: aire que ondula sobre el fuego y destellos",
         "Mejora gráfica: Prism 3 (OpenGL ES 3.0)",
         "Fuera Unity y Godot: motor propio con OpenGL ES 3.0",
