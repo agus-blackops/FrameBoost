@@ -26,7 +26,7 @@ final class GLGameView extends GLSurfaceView implements GLSurfaceView.Renderer {
         super(ctx);
         this.game = game;
         this.listener = listener;
-        setEGLContextClientVersion(3);
+        setEGLContextClientVersion(3);              // an ES 3 context: drivers hand out their newest 3.x (3.2 on most phones); GLEngine adapts
         setPreserveEGLContextOnPause(true);
         setRenderer(this);
         setRenderMode(RENDERMODE_CONTINUOUSLY);

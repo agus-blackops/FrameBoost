@@ -9,7 +9,7 @@ public class Test28 {
 
     public static void main(String[] a) throws Exception {
         String out = a.length > 0 ? a[0] : "/tmp";
-        Game.edition = "Android 13+ · OpenGL ES 3.0";
+        Game.edition = "Android 13+ · OpenGL ES 3.2";
 
         // 1. the renewed title screen
         Game g = Harness.newGame();

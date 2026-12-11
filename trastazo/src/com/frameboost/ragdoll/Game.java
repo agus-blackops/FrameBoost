@@ -275,7 +275,7 @@ final class Game {
                 settings.gpu = !settings.gpu;
                 saveSettings();
                 if (host != null) host.switchEngine(settings.gpu);
-                ui.toast(settings.gpu ? "Motor gráfico: GPU (OpenGL ES 3.0)" : "Motor gráfico: Canvas");
+                ui.toast(settings.gpu ? "Motor gráfico: GPU (OpenGL ES " + GLEngine.activeVersion + ")" : "Motor gráfico: Canvas");
                 break;
             case Screens.A_TEXTURES: settings.textures = !settings.textures; saveSettings(); break;
             default:

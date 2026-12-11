@@ -75,7 +75,13 @@ public class GLTest {
         engine.targetFbo = screenFbo;
         engine.init();
         engine.resize(W, H);
-        System.out.println("engine ready");
+        System.out.println("engine ready: " + engine.glVersion + " -> ES 3." + engine.esMinor + (engine.compute ? " compute" : "") + (engine.hdr ? " hdr" : "") + (engine.debugOutput ? " debug" : ""));
+        check("OpenGL ES 3.2 context", engine.esMinor == 2);
+        check("compute-shader bloom", engine.compute);
+        check("HDR scene buffer", engine.hdr);
+        check("KHR_debug messages", engine.debugOutput);
+        check("version parsing", GLEngine.parseMinor("OpenGL ES 3.1 V@0502.0") == 1 && GLEngine.parseMinor("OpenGL ES 3.0 build 1.13") == 0
+                && GLEngine.parseMinor("OpenGL ES 3.2 Mesa") == 2 && GLEngine.parseMinor(null) == 0 && GLEngine.parseMinor("weird") == 0);
 
         Game g = Harness.newGame();
         g.settings = new Settings();
@@ -103,6 +109,34 @@ public class GLTest {
         g.world.lightning(1000, -30);
         Harness.run(g, 0.03f);
         shot(g, out + "/gl_neon.png", false);
+
+        // the same night scene on the OpenGL ES 3.0 path (phones without 3.1/3.2)
+        GLEngine e32 = engine;
+        GLEngine.forceES30 = true;
+        engine = new GLEngine();
+        engine.targetFbo = screenFbo;
+        engine.init();
+        engine.resize(W, H);
+        check("fallback runs as ES 3.0 without compute", engine.esMinor == 0 && !engine.compute && !engine.hdr);
+        g.userTheme = 2;
+        Harness.run(g, 2.5f);
+        g.renderer.time = 7f;
+        shot(g, out + "/gl_es30.png", false);
+        tot = 0; for (int i = 0; i < 10; i++) tot += frame(g);
+        System.out.printf("gl frame ES 3.0 path: %.1f ms%n", tot / 10 / 1e6);
+        engine = e32;
+        GLEngine.forceES30 = false;
+        engine.targetFbo = screenFbo;
+        g.renderer.time = 7f;
+        shot(g, out + "/gl_es32.png", false);
+        tot = 0; for (int i = 0; i < 10; i++) tot += frame(g);
+        System.out.printf("gl frame ES 3.2 path: %.1f ms%n", tot / 10 / 1e6);
+        check("no driver errors reported", engine.debugCount == 0 || engine.lastDebug == null);
+        if (engine.lastDebug != null) System.out.println("driver says: " + engine.lastDebug);
+        System.out.println(fails == 0 ? "GL ALL PASS" : "GL FAILURES " + fails);
         System.out.println("done");
     }
+
+    static int fails;
+    static void check(String n, boolean ok) { System.out.println((ok ? "PASS " : "FAIL ") + n); if (!ok) fails++; }
 }

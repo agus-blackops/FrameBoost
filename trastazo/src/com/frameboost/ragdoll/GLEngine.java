@@ -3,6 +3,8 @@ package com.frameboost.ragdoll;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.opengl.GLES30;
+import android.opengl.GLES31;
+import android.opengl.GLES31Ext;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -10,7 +12,8 @@ import java.nio.FloatBuffer;
 import java.nio.ShortBuffer;
 
 /**
- * GPU renderer (OpenGL ES 3.0: GLSL ES 3.00 shaders, vertex array objects and 16-bit float render targets when the device has them).
+ * GPU renderer, Prism 6: OpenGL ES 3.2 (GLSL ES 3.20 shaders, compute-shader bloom, HDR scene buffer, KHR_debug messages),
+ * with the OpenGL ES 3.0 path kept for devices that only have 3.0 or 3.1.
  *
  * Every primitive is a quad whose fragment shader evaluates a signed distance field (capsule, ring,
  * rounded box, ellipse, sector, arc), which gives exact anti-aliasing at any zoom. Shapes are batched
@@ -87,7 +90,7 @@ final class GLEngine implements Draw2D {
 
     private static final String COMPOSITE_FS =
             "#version 300 es\nprecision highp float;\n"
-            + "uniform sampler2D uScene; uniform sampler2D uGlow; uniform sampler2D uLight;\n"
+            + "uniform sampler2D uScene; uniform sampler2D uGlow; uniform sampler2D uLight; uniform sampler2D uGlowWide; uniform float uWide;\n"
             + "uniform vec4 uRip[4]; uniform vec4 uHeat[4]; uniform vec3 uAmbient; uniform float uAspect, uFlash, uBloom, uLightAmt, uVignette, uSat, uAber, uTime, uTone;\n"
             + "in vec2 vUv; out vec4 fragColor;\n"
             + "void main() {\n"
@@ -121,7 +124,7 @@ final class GLEngine implements Draw2D {
             + "  }\n"
             + "  vec3 L = uAmbient + texture(uLight, vUv).rgb * uLightAmt;\n"
             + "  c = c * min(L, vec3(1.6)) + texture(uLight, vUv).rgb * 0.035;\n"
-            + "  vec3 g = texture(uGlow, vUv).rgb;\n  c += g * uBloom * (1.0 - c * 0.5);\n"
+            + "  vec3 g = texture(uGlow, vUv).rgb + texture(uGlowWide, vUv).rgb * uWide;\n  c += g * uBloom * (1.0 - c * 0.5);\n"
             + "  if (uTone > 0.0) {\n"                                    // Prism 3.5: a horizontal anamorphic streak off very bright things
             + "    vec3 s = vec3(0.0);\n"
             + "    for (int k = 1; k <= 6; k++) { float o = float(k) * 0.022; s += (texture(uGlow, vUv + vec2(o, 0.0)).rgb + texture(uGlow, vUv - vec2(o, 0.0)).rgb) * (1.0 - float(k) / 7.0); }\n"
@@ -144,6 +147,27 @@ final class GLEngine implements Draw2D {
             + "    c += (n - 0.5) * 0.028 * uTone * (1.1 - l);\n"
             + "  }\n"
             + "  fragColor = vec4(c, 1.0);\n"
+            + "}\n";
+
+    /**
+     * Prism 6 (OpenGL ES 3.1+/3.2): one compute pass of a 13-texel Gaussian along uDir, read through the sampler (bilinear taps)
+     * and written with imageStore. With uDir = 0 it is a bilinear downsample into a smaller image (the wide bloom layer).
+     */
+    private static final String BLUR_CS =
+            "#version 310 es\nprecision highp float;\n"
+            + "layout(local_size_x = 8, local_size_y = 8) in;\n"
+            + "layout(binding = 0) uniform highp sampler2D uSrc;\n"
+            + "layout(rgba16f, binding = 0) writeonly uniform highp image2D uDst;\n"
+            + "uniform vec2 uDir;\n"
+            + "void main() {\n"
+            + "  ivec2 g = ivec2(gl_GlobalInvocationID.xy); ivec2 sz = imageSize(uDst);\n"
+            + "  if (g.x >= sz.x || g.y >= sz.y) return;\n"
+            + "  vec2 uv = (vec2(g) + 0.5) / vec2(sz);\n"
+            + "  vec4 c = textureLod(uSrc, uv, 0.0) * 0.1964825501511404;\n"
+            + "  c += (textureLod(uSrc, uv + uDir * 1.4117647, 0.0) + textureLod(uSrc, uv - uDir * 1.4117647, 0.0)) * 0.2969069646728344;\n"
+            + "  c += (textureLod(uSrc, uv + uDir * 3.2941176, 0.0) + textureLod(uSrc, uv - uDir * 3.2941176, 0.0)) * 0.0944703978504473;\n"
+            + "  c += (textureLod(uSrc, uv + uDir * 5.1764706, 0.0) + textureLod(uSrc, uv - uDir * 5.1764706, 0.0)) * 0.0103813624011481;\n"
+            + "  imageStore(uDst, g, c);\n"
             + "}\n";
 
     // ------------------------------------------------------------------------------ settings ----
@@ -173,17 +197,34 @@ final class GLEngine implements Draw2D {
 
     // programs
     private int pShape, pBlur, pComp, quadVbo;
+    private int pBlurCS, uCsDir, uCGlowWide, uCWide;
     private int uScreen, uBlurTex, uBlurDir, uCScene, uCGlow, uCLight, uCRip, uCAmb, uCAspect, uCFlash, uCBloom, uCLightAmt, uCVig, uCSat, uCAber, uCTime, uCTone, uCHeat;
     private final float[] heatArr = new float[16];
     private int heatN;
     // render targets
     private int sw, sh;
-    private final int[] fbo = new int[5], tex = new int[5];        // 0 scene, 1 glowA, 2 glowB, 3 light
-    private final int[] tw = new int[5], th = new int[5];
+    private final int[] fbo = new int[6], tex = new int[6];        // 0 scene, 1 glowA, 2 glowB, 3 light, 4 wide glowA, 5 wide glowB
+    private final int[] tw = new int[6], th = new int[6];
     boolean ready;
     String error;
     /** OpenGL ES 3.0: the glow and light buffers are 16-bit float when the device can render to them (brighter bloom without banding). */
     boolean halfFloat;
+    /** Prism 6: the OpenGL ES version the driver gave us (3.0, 3.1 or 3.2) and what it lets the engine do. */
+    int esMinor;
+    String glVersion = "";
+    /** Compute-shader bloom with a second, wide layer (needs OpenGL ES 3.1+). */
+    boolean compute;
+    /** 16-bit float scene buffer: emissive things can be brighter than white and the tone mapping rolls them off (ES 3.2). */
+    boolean hdr;
+    /** KHR_debug (core in ES 3.2): the driver's own error and warning messages, kept for the crash report. */
+    boolean debugOutput;
+    volatile String lastDebug;
+    volatile int debugCount;
+    /** Tests can force the old OpenGL ES 3.0 path. */
+    static boolean forceES30;
+    /** What the engine runs on, for the settings screen and the toast ("3.2", "3.0"...). */
+    static volatile String activeVersion = "3.2";
+    private GLES31Ext.DebugProcKHR debugProc;
 
     // ------------------------------------------------------------------------------ transform ----
     private final float[] stack = new float[6 * 32];
@@ -198,10 +239,45 @@ final class GLEngine implements Draw2D {
     /** Creates every GL object. Throws with a readable message if the device can't run the engine. */
     void init() {
         String ext = GLES30.glGetString(GLES30.GL_EXTENSIONS);
-        halfFloat = ext != null && (ext.contains("GL_EXT_color_buffer_float") || ext.contains("GL_EXT_color_buffer_half_float"));
-        pShape = program(SHAPE_VS, SHAPE_FS, new String[]{"aPos", "aLocal", "aA", "aB", "aCol"});
-        pBlur = program(QUAD_VS, BLUR_FS, new String[]{"aPos"});
-        pComp = program(QUAD_VS, COMPOSITE_FS, new String[]{"aPos"});
+        glVersion = GLES30.glGetString(GLES30.GL_VERSION);
+        esMinor = forceES30 ? 0 : parseMinor(glVersion);
+        halfFloat = (ext != null && (ext.contains("GL_EXT_color_buffer_float") || ext.contains("GL_EXT_color_buffer_half_float"))) || esMinor >= 2;
+        hdr = esMinor >= 2;                                   // float colour buffers are core in OpenGL ES 3.2
+        String v = esMinor >= 2 ? "#version 320 es" : "#version 300 es";
+        pShape = program(glsl(SHAPE_VS, v), glsl(SHAPE_FS, v), new String[]{"aPos", "aLocal", "aA", "aB", "aCol"});
+        pBlur = program(glsl(QUAD_VS, v), glsl(BLUR_FS, v), new String[]{"aPos"});
+        pComp = program(glsl(QUAD_VS, v), glsl(COMPOSITE_FS, v), new String[]{"aPos"});
+        compute = false;
+        if (esMinor >= 1) {
+            try {
+                pBlurCS = computeProgram(esMinor >= 2 ? BLUR_CS.replace("#version 310 es", "#version 320 es") : BLUR_CS);
+                uCsDir = GLES30.glGetUniformLocation(pBlurCS, "uDir");
+                compute = true;
+            } catch (RuntimeException e) {
+                lastDebug = "compute: " + e.getMessage();           // keep the fragment-shader bloom
+                while (GLES30.glGetError() != GLES30.GL_NO_ERROR) { }
+            }
+        }
+        if (esMinor >= 2 && ext != null && ext.contains("GL_KHR_debug")) {
+            try {
+                debugProc = new GLES31Ext.DebugProcKHR() {
+                    @Override public void onMessage(int source, int type, int id, int severity, String message) {
+                        if (severity == GLES31Ext.GL_DEBUG_SEVERITY_NOTIFICATION_KHR) return;
+                        debugCount++;
+                        lastDebug = message;
+                    }
+                };
+                GLES30.glEnable(GLES31Ext.GL_DEBUG_OUTPUT_KHR);
+                GLES31Ext.glDebugMessageCallbackKHR(debugProc);
+                debugOutput = true;
+            } catch (Throwable t) {
+                debugOutput = false;
+            }
+            while (GLES30.glGetError() != GLES30.GL_NO_ERROR) { }
+        }
+        activeVersion = "3." + esMinor;
+        uCGlowWide = GLES30.glGetUniformLocation(pComp, "uGlowWide");
+        uCWide = GLES30.glGetUniformLocation(pComp, "uWide");
         uScreen = GLES30.glGetUniformLocation(pShape, "uScreen");
         uBlurTex = GLES30.glGetUniformLocation(pBlur, "uTex");
         uBlurDir = GLES30.glGetUniformLocation(pBlur, "uDir");
@@ -240,8 +316,8 @@ final class GLEngine implements Draw2D {
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, quadVbo);
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, 8 * 4, q, GLES30.GL_STATIC_DRAW);
         vbuf = ByteBuffer.allocateDirect(4096 * 4 * FLOATS * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
-        GLES30.glGenFramebuffers(5, fbo, 0);
-        GLES30.glGenTextures(5, tex, 0);
+        GLES30.glGenFramebuffers(6, fbo, 0);
+        GLES30.glGenTextures(6, tex, 0);
         check("init");
         ready = true;
     }
@@ -253,28 +329,63 @@ final class GLEngine implements Draw2D {
         target(1, Math.max(1, w / 2), Math.max(1, h / 2));
         target(2, Math.max(1, w / 2), Math.max(1, h / 2));
         target(3, Math.max(1, w / 4), Math.max(1, h / 4));
+        if (compute) {
+            target(4, Math.max(1, w / 8), Math.max(1, h / 8));
+            target(5, Math.max(1, w / 8), Math.max(1, h / 8));
+        }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo);
         check("resize");
     }
 
     private void target(int i, int w, int h) {
         tw[i] = w; th[i] = h;
+        boolean image = compute && (i == 1 || i == 2 || i == 4 || i == 5);   // written by compute shaders: immutable RGBA16F
+        if (image) {                                       // immutable storage cannot be resized: a fresh texture each time
+            GLES30.glDeleteTextures(1, tex, i);
+            int[] t = new int[1];
+            GLES30.glGenTextures(1, t, 0);
+            tex[i] = t[0];
+        }
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex[i]);
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR);
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE);
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE);
-        boolean hf = halfFloat && i != 0;                     // buffer 0 is the scene itself: it stays 8-bit
-        if (hf) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA16F, w, h, 0, GLES30.GL_RGBA, GLES30.GL_HALF_FLOAT, null);
+        boolean hf = halfFloat && (i != 0 || hdr);            // the scene is 16-bit float only on OpenGL ES 3.2 (HDR)
+        if (image) GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, GLES30.GL_RGBA16F, w, h);
+        else if (hf) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA16F, w, h, 0, GLES30.GL_RGBA, GLES30.GL_HALF_FLOAT, null);
         else GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null);
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo[i]);
         GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, tex[i], 0);
         int st = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER);
-        if (st != GLES30.GL_FRAMEBUFFER_COMPLETE && hf) {         // that device cannot render to float: fall back to 8-bit for this one
+        if (st != GLES30.GL_FRAMEBUFFER_COMPLETE && hf && !image) {         // that device cannot render to float: fall back to 8-bit for this one
             GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null);
             st = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER);
         }
         if (st != GLES30.GL_FRAMEBUFFER_COMPLETE) throw new RuntimeException("Framebuffer " + i + " incompleto: 0x" + Integer.toHexString(st));
+    }
+
+    /** "OpenGL ES 3.2 Mesa..." / "OpenGL ES 3.1 V@..." -> 2 / 1; anything unexpected counts as 3.0. */
+    static int parseMinor(String version) {
+        if (version == null) return 0;
+        int k = version.indexOf("OpenGL ES ");
+        if (k < 0 || version.length() < k + 13) return 0;
+        char major = version.charAt(k + 10), minor = version.charAt(k + 12);
+        if (major > '3') return 2;
+        if (major != '3' || minor < '0' || minor > '9') return 0;
+        return Math.min(2, minor - '0');
+    }
+
+    private static String glsl(String src, String version) { return src.replace("#version 300 es", version); }
+
+    private static int computeProgram(String cs) {
+        int p = GLES30.glCreateProgram();
+        GLES30.glAttachShader(p, shader(GLES31.GL_COMPUTE_SHADER, cs));
+        GLES30.glLinkProgram(p);
+        int[] ok = new int[1];
+        GLES30.glGetProgramiv(p, GLES30.GL_LINK_STATUS, ok, 0);
+        if (ok[0] == 0) throw new RuntimeException("Programa de cómputo: " + GLES30.glGetProgramInfoLog(p));
+        return p;
     }
 
     private static int shader(int type, String src) {
@@ -302,6 +413,11 @@ final class GLEngine implements Draw2D {
     private static void check(String where) {
         int e = GLES30.glGetError();
         if (e != GLES30.GL_NO_ERROR) throw new RuntimeException("GL error 0x" + Integer.toHexString(e) + " en " + where);
+    }
+
+    private void checkFrame() {
+        int e = GLES30.glGetError();
+        if (e != GLES30.GL_NO_ERROR) throw new RuntimeException("GL error 0x" + Integer.toHexString(e) + " en frame" + (lastDebug != null ? " (" + lastDebug + ")" : ""));
     }
 
     // ================================================================================== frame ====
@@ -334,7 +450,8 @@ final class GLEngine implements Draw2D {
             GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE);
             drawBatch(glow, sw, sh);
             GLES30.glDisable(GLES30.GL_BLEND);
-            for (int it = 0; it < 3; it++) {                  // Prism 3: a third blur pass, a wider and softer bloom
+            if (compute) computeBloom();
+            else for (int it = 0; it < 3; it++) {             // Prism 3: a third blur pass, a wider and softer bloom
                 blur(1, 2, 1f / tw[1], 0);
                 blur(2, 1, 0, 1f / th[1]);
             }
@@ -356,6 +473,8 @@ final class GLEngine implements Draw2D {
         bindTex(0, tex[0], uCScene);
         bindTex(1, tex[1], uCGlow);
         bindTex(2, tex[3], uCLight);
+        bindTex(3, compute ? tex[4] : tex[1], uCGlowWide);
+        GLES30.glUniform1f(uCWide, compute && effects ? 0.7f : 0f);
         for (int i = ripN; i < 4; i++) rip[i * 4 + 3] = 0f;
         GLES30.glUniform4fv(uCRip, 4, rip, 0);
         for (int i = heatN; i < 4; i++) heatArr[i * 4 + 3] = 0f;
@@ -371,7 +490,33 @@ final class GLEngine implements Draw2D {
         GLES30.glUniform1f(uCTime, time % 100f);
         GLES30.glUniform1f(uCTone, effects ? tone : 0f);
         fullscreen();
-        check("frame");
+        checkFrame();
+    }
+
+    /** Prism 6: the bloom on compute shaders: two wide Gaussian passes at half size, then a wide halo at 1/8 size. */
+    private void computeBloom() {
+        GLES30.glUseProgram(pBlurCS);
+        csPass(1, 2, 1f / tw[1], 0f);
+        csPass(2, 1, 0f, 1f / th[1]);
+        csPass(1, 2, 1.6f / tw[1], 0f);
+        csPass(2, 1, 0f, 1.6f / th[1]);
+        csPass(1, 4, 0f, 0f);                              // downsample to the wide layer
+        for (int it = 0; it < 2; it++) {
+            csPass(4, 5, 1f / tw[4], 0f);
+            csPass(5, 4, 0f, 1f / th[4]);
+        }
+    }
+
+    /** GL_SHADER_IMAGE_ACCESS_BARRIER_BIT (missing from the android.jar the APK is built against). */
+    private static final int SHADER_IMAGE_ACCESS_BARRIER_BIT = 0x20;
+
+    private void csPass(int from, int to, float dx, float dy) {
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex[from]);
+        GLES31.glBindImageTexture(0, tex[to], 0, false, 0, GLES31.GL_WRITE_ONLY, GLES30.GL_RGBA16F);
+        GLES30.glUniform2f(uCsDir, dx, dy);
+        GLES31.glDispatchCompute((tw[to] + 7) / 8, (th[to] + 7) / 8, 1);
+        GLES31.glMemoryBarrier(GLES31.GL_TEXTURE_FETCH_BARRIER_BIT | SHADER_IMAGE_ACCESS_BARRIER_BIT);
     }
 
     private void bindTarget(int i) {
@@ -455,7 +600,12 @@ final class GLEngine implements Draw2D {
     private final float[] q = new float[16];
 
     private void emit(float type, float a0, float a1, float a2, float a3) {
-        quad(scene, q, type, a0, a1, a2, a3);
+        if (emissive && hdr && effects) {                  // Prism 6 HDR: glowing things are brighter than white in the scene buffer
+            float r = cr, g = cg, b = cb;
+            cr *= 1.45f; cg *= 1.45f; cb *= 1.45f;
+            quad(scene, q, type, a0, a1, a2, a3);
+            cr = r; cg = g; cb = b;
+        } else quad(scene, q, type, a0, a1, a2, a3);
         if (emissive && effects) quad(glow, q, type, a0, a1, a2, a3);
     }
 

@@ -1,12 +1,35 @@
-# Trastazo Playground 1.0 — El juego completo
+# Trastazo Playground 1.1 — OpenGL ES 3.2
 
 **Trastazo Playground**: laboratorio de muñecos, trampas y caos para Android y PC. Código propio en Java, con motor
-propio (OpenGL ES 3.0 en Android), sin motores ni assets externos.
+propio (OpenGL ES 3.2 en Android, con 3.0 de reserva), sin motores ni assets externos.
 
 **PC (Windows 10/11, Linux, macOS):** [`dist/trastazo-pc.zip`](dist/trastazo-pc.zip) — descomprimir y abrir `Trastazo.bat` (o `java -jar Trastazo.jar`). Necesita Java 8 o superior ([adoptium.net](https://adoptium.net)).
 
-APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 13 o superior, OpenGL ES 3.0, pantalla
+APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 13 o superior, OpenGL ES 3.2, pantalla
 horizontal; se instala encima de las versiones anteriores).
+
+## Novedades de la 1.1: Prism 6 en OpenGL ES 3.2
+
+El motor gráfico de la GPU sube de OpenGL ES 3.0 a **OpenGL ES 3.2** (Prism 6):
+
+* **Shaders GLSL ES 3.20** en todos los pasos cuando el móvil tiene ES 3.2.
+* **Bloom con compute shaders** (ES 3.1+): dos pasadas gaussianas de 13 texeles a media resolución en lugar de seis
+  pasadas de fragmentos, más una **segunda capa de halo amplio** a 1/8 de resolución: el brillo del fuego, los láseres y las
+  explosiones es más suave y llega más lejos.
+* **Escena HDR de 16 bits** (los búferes de color en coma flotante son obligatorios en ES 3.2): lo que brilla puede pasar
+  del blanco y el tone mapping lo suaviza en vez de quemarlo.
+* **Mensajes de depuración del driver** (KHR_debug, de serie en ES 3.2): si la GPU falla, el aviso del driver sale en el
+  mensaje de error.
+* **Reserva:** si el móvil solo tiene ES 3.0 o 3.1, el motor usa automáticamente la ruta de antes (en 3.1 ya usa el bloom por
+  cómputo). Ajustes muestra la versión real que está usando ("GPU ES 3.2").
+* El manifiesto declara OpenGL ES 3.2. Instalando el APK a mano, un móvil con 3.0 también lo instala y usa la reserva.
+
+Probado con el contexto OpenGL ES 3.2 de Mesa llvmpipe (GPU por software): las dos rutas, 3.2 y 3.0, dibujan sin errores
+del driver. No probado en un móvil real.
+
+![Arriba ES 3.0, abajo ES 3.2](../archivo/trastazo-unity/docs/es32-comparacion.png)
+![En la GPU con ES 3.2](../archivo/trastazo-unity/docs/es32-gpu.png)
+![Menú de la 1.1](../archivo/trastazo-unity/docs/es32-menu.png)
 
 ## Novedades de la 1.0: el juego completo
 

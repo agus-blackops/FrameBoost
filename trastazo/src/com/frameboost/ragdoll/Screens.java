@@ -303,12 +303,13 @@ final class Screens {
 
     /** What is new, on the title screen's card. */
     static final String[] NEWS = {
+        "1.1: motor gráfico en OpenGL ES 3.2 (Prism 6)",
         "Versión 1.0: el juego completo",
         "Prism 5: 7 mejoras gráficas nuevas",
         "Texturas nuevas: ropa, piel, robots, zombis y objetos",
         "Prism 4: rayos de luz con polvo, sombras y reflejos",
         "Sprites de fuego: llamas, bola de fuego, explosión en 3 fases",
-        "Motor propio con OpenGL ES 3.0",
+        "Motor propio con OpenGL ES 3.2 (y 3.0 de reserva)",
         "El Consciente, poderes, más armas e IA más lista",
         "Motores: TrastazoPhys 3, Shatter 2, VisceraBG 2, CortexIA 3.5, Sentience 2.5",
         "Destrucción: fuego, polvo, trozos rotos y bola de demolición",
@@ -323,13 +324,12 @@ final class Screens {
 
     /** The December update's news, on the title screen's card. */
     static final String[] DECEMBER = {
-        "Sombras suaves en la pared",
-        "Oclusión ambiental en las esquinas",
-        "Cielos vivos: nubes, estrellas fugaces",
-        "Niebla a ras de suelo",
-        "Destellos en el metal",
-        "Luz de borde en las personas",
-        "Gradación de color por escenario",
+        "Shaders GLSL ES 3.20",
+        "Bloom con compute shaders",
+        "Halo amplio de segunda capa",
+        "Escena HDR de 16 bits",
+        "Mensajes de depuración del driver",
+        "Si el móvil solo tiene 3.0, usa 3.0",
     };
 
     /** Title screen (December update): the live scene behind, a glass card with the logo and the menu, falling snow and a news card. */
@@ -369,7 +369,7 @@ final class Screens {
         float logoSize = Math.min(54 * d, colW / 7.4f), logoY = cardT + 40 * d + logoSize * 0.95f;
         logo(c, colX + colW / 2, logoY, logoSize);
         {   // the update ribbon over the card's corner, and the edition under it
-            String tag = "VERSIÓN 1.0";
+            String tag = "VERSIÓN 1.1";
             p.setTextSize(11 * d); p.setFakeBoldText(true);
             float bw = p.measureText(tag) + 20 * d, bh = 20 * d, bx = colX + colW / 2 - bw / 2, by = cardT + 12 * d;
             p.setFakeBoldText(false);
@@ -404,7 +404,7 @@ final class Screens {
             r.set(nx, ny, nx + nw, ny + nh);
             c.drawRoundRect(r, 16 * d, 16 * d, p);
             p.setColor(0xFFc0121b); c.drawRect(nx + 14 * d, ny + 30 * d, nx + 54 * d, ny + 32 * d, p);
-            text(c, "Prism 5: 7 mejoras gráficas", nx + 14 * d, ny + 22 * d, 13 * d, 0xFFffffff, Paint.Align.LEFT, true);
+            text(c, "Prism 6: OpenGL ES 3.2", nx + 14 * d, ny + 22 * d, 13 * d, 0xFFffffff, Paint.Align.LEFT, true);
             for (int i = 0; i < DECEMBER.length; i++) {
                 float ly = ny + 34 * d + (i + 0.8f) * lh;
                 p.setColor(i % 2 == 0 ? 0xFF2fd0b5 : 0xFFe0463c);
@@ -458,7 +458,7 @@ final class Screens {
         button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Texturas: " + (g.textures ? "Sí" : "No"), A_TEXTURES, false);
         ry += rowH;
         button(c, lx, ry, half, rowH * 0.86f, "Mostrar FPS: " + (s.showFps ? "Sí" : "No"), A_FPS, false);
-        button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Motor: " + (Game.desktop ? "PC (Java2D)" : (s.gpu ? "GPU ES 3.0" : "Canvas")), A_ENGINE, false);
+        button(c, lx + half + 12 * d, ry, half, rowH * 0.86f, "Motor: " + (Game.desktop ? "PC (Java2D)" : (s.gpu ? "GPU ES " + GLEngine.activeVersion : "Canvas")), A_ENGINE, false);
         ry += rowH;
         button(c, lx + cw / 4, ry, cw / 2, rowH * 0.86f, "Volver", A_BACK, true);
     }

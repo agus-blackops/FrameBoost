@@ -11,12 +11,13 @@ public class GLES20 {
         GL_TEXTURE_WRAP_T = 0x2803, GL_CLAMP_TO_EDGE = 0x812F, GL_RGBA = 0x1908, GL_FRAMEBUFFER = 0x8D40, GL_COLOR_ATTACHMENT0 = 0x8CE0,
         GL_FRAMEBUFFER_COMPLETE = 0x8CD5, GL_VERTEX_SHADER = 0x8B31, GL_FRAGMENT_SHADER = 0x8B30, GL_COMPILE_STATUS = 0x8B81,
         GL_LINK_STATUS = 0x8B82, GL_DEPTH_TEST = 0x0B71, GL_CULL_FACE = 0x0B44, GL_BLEND = 0x0BE2, GL_SRC_ALPHA = 0x0302,
-        GL_ONE_MINUS_SRC_ALPHA = 0x0303, GL_ONE = 1, GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE0 = 0x84C0;
+        GL_ONE_MINUS_SRC_ALPHA = 0x0303, GL_ONE = 1, GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE0 = 0x84C0, GL_VERSION = 0x1F02;
     public static int glGetUniformLocation(int p, String n) { return 0; }
     public static void glGenBuffers(int n, int[] ids, int off) {  }
     public static void glGenFramebuffers(int n, int[] ids, int off) {  }
     public static void glGenTextures(int n, int[] ids, int off) {  }
     public static void glBindBuffer(int t, int b) {  }
+    public static void glDeleteTextures(int n, int[] ids, int off) {  }
     public static void glBufferData(int t, int size, Buffer data, int usage) {  }
     public static void glBindTexture(int t, int tex) {  }
     public static void glTexParameteri(int t, int n, int v) {  }
