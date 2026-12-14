@@ -286,6 +286,8 @@ crates/
                      reconstruction pass.
   frameboost-gpu/    wgpu + seven WGSL compute shaders. What ships.
   frameboost-sim/    headless closed-loop harness and scenario catalogue.
+  frameboost-engine/ a small software 3-D engine with its own rasterizer,
+                     running the controller in a real frame loop.
 ```
 
 `core` keeps scalar versions of the same passes the shaders implement, and that
@@ -295,10 +297,41 @@ staring at a screenshot and arguing about whether the smear looks wrong —
 "the disocclusion mask is inverted along one edge" is not something anyone
 finds that way.
 
+## The engine
+
+`frameboost-engine` exists because a controller tested only against a
+synthetic parallax scene has never met real geometry. It is a small 3-D
+engine with no dependencies beyond `frameboost-core`; every stage is written
+here rather than borrowed from a graphics API:
+
+- **Near-plane clipping** in clip space (Sutherland–Hodgman), plus trivial
+  frustum rejection.
+- **24.8 fixed-point edge functions** with the **top-left fill rule**: two
+  triangles sharing an edge cover each pixel on it exactly once. Integer
+  arithmetic makes that exact; a test counts fragments to prove it.
+- **Perspective-correct interpolation** and a **linear view-depth buffer** —
+  the depth convention `frameboost-core` asks for, written directly from
+  clip `w`.
+- **Per-pixel motion vectors** for camera *and* object motion. Every vertex
+  is transformed twice, with this frame's and last frame's matrices; the
+  sky gets rotation-only vectors from transforming a direction.
+- Blinn–Phong shading, hemispheric ambient, fog, procedural materials, and
+  PPM output with sRGB encoding.
+
+Its demo world (spinning cubes, a bouncing sphere, a fence of thin posts, a
+whip pan, and a cut the renderer does not announce) runs through
+`Engine::frame`, which is the integration `frameboost-core` leaves out:
+plan, rasterize at the rung's resolution, measure, resolve, generate the
+in-between frame only when the controller accepts it, upscale with
+EASU + RCAS. Frame time is measured wall-clock by default, or modelled from
+the ladder's cost model with `--native-ms` for reproducible runs.
+
 ## Running it
 
 ```sh
-cargo test --workspace                       # 108 tests
+cargo test --workspace                       # 128 tests
+cargo run --release -p frameboost-engine     # render the demo world through the loop
+cargo run --release -p frameboost-engine -- --native-ms 90 --out frames/
 cargo run --release -p frameboost-sim        # all six scenarios
 cargo run --release -p frameboost-sim -- --scenario whip-turn --native-ms 90
 cargo run --release -p frameboost-sim -- --scenario fence --csv > fence.csv
@@ -313,9 +346,10 @@ suite runs green under Mesa's llvmpipe.
 The control loop, the signal measurement, the pacing model and all seven
 reconstruction passes are implemented and tested. What is not here:
 
-- **No engine integration.** There is no swapchain, no presentation thread, no
-  render graph. The passes take G-buffers and produce frames; wiring that into
-  a renderer's frame loop is the next piece of work.
+- **Only a reference engine integration.** `frameboost-engine` runs the whole
+  loop — rasterize at the planned resolution, measure, judge, generate,
+  upscale — but on the CPU, with no swapchain and no presentation thread.
+  Wiring the GPU passes into a production renderer is the next piece of work.
 - **The spatial passes are faithful in structure, not bit-exact ports.** EASU
   here does what EASU does — direction from the structure tensor, anisotropic
   kernel, deringing clamp — but AMD's implementation is packed, approximated

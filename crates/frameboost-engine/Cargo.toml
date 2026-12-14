@@ -1,0 +1,11 @@
+[package]
+name = "frameboost-engine"
+description = "A small software 3-D engine with its own rasterizer, wired into the FrameBoost controller"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+frameboost-core.workspace = true

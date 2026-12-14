@@ -197,6 +197,13 @@ name = "frameboost-core"
 version = "0.1.0"
 
 [[package]]
+name = "frameboost-engine"
+version = "0.1.0"
+dependencies = [
+ "frameboost-core",
+]
+
+[[package]]
 name = "frameboost-gpu"
 version = "0.1.0"
 dependencies = [
