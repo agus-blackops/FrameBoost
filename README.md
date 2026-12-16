@@ -288,6 +288,8 @@ crates/
   frameboost-sim/    headless closed-loop harness and scenario catalogue.
   frameboost-engine/ a small software 3-D engine with its own rasterizer,
                      running the controller in a real frame loop.
+  frameboost-viewer/ the engine in a window: fly, grab objects, watch the
+                     controller decide in real time (depends on minifb).
 ```
 
 `core` keeps scalar versions of the same passes the shaders implement, and that
@@ -347,9 +349,10 @@ the ladder's cost model with `--native-ms` for reproducible runs.
 ## Running it
 
 ```sh
-cargo test --workspace                       # 135 tests
+cargo test --workspace                       # 141 tests
 cargo run --release -p frameboost-engine     # render the demo world through the loop
 cargo run --release -p frameboost-engine -- --native-ms 90 --out frames/
+cargo run --release -p frameboost-viewer     # interactive window
 cargo run --release -p frameboost-sim        # all six scenarios
 cargo run --release -p frameboost-sim -- --scenario whip-turn --native-ms 90
 cargo run --release -p frameboost-sim -- --scenario fence --csv > fence.csv

@@ -160,6 +160,14 @@ impl Engine {
         &self.cfg
     }
 
+    /// Turn FTX ray tracing on or off from the next frame on.
+    ///
+    /// The controller is not reset. It does not need to be: a change in
+    /// frame cost is exactly what the perf governor exists to react to.
+    pub fn set_ftx(&mut self, ftx: Option<FtxConfig>) {
+        self.cfg.ftx = ftx;
+    }
+
     /// The controller, for telemetry.
     pub fn controller(&self) -> &BoostController {
         &self.ctl

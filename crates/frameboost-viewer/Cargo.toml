@@ -1,0 +1,12 @@
+[package]
+name = "frameboost-viewer"
+description = "Interactive window for frameboost-engine: fly the camera, move objects, watch FrameBoost decide"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+frameboost-engine = { path = "../frameboost-engine" }
+minifb = { version = "0.28", default-features = false, features = ["x11", "dlopen"] }

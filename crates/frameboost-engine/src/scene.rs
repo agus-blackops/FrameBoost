@@ -49,6 +49,17 @@ impl Camera {
         Mat4::perspective(self.fov_y, aspect, self.near, self.far)
     }
 
+    /// World-space ray from the eye through a point on screen, given in
+    /// normalized device coordinates (`-1..1`, `+y` up).
+    pub fn ray_through(&self, ndc_x: f32, ndc_y: f32, aspect: f32) -> crate::ftx::Ray {
+        let (r, u, f) = self.basis();
+        let t = (self.fov_y * 0.5).tan();
+        crate::ftx::Ray {
+            origin: self.eye,
+            dir: (f + r * (ndc_x * t * aspect) + u * (ndc_y * t)).normalize(),
+        }
+    }
+
     /// Orthonormal basis: (right, up, forward).
     pub fn basis(&self) -> (Vec3, Vec3, Vec3) {
         let f = (self.target - self.eye).normalize();

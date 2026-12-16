@@ -77,6 +77,44 @@ En cada cuadro, `Engine::frame`:
 5. genera el cuadro intermedio **solo si el controlador lo acepta**, y
    escala todo a la resolución de salida con EASU + RCAS.
 
+## Ventana interactiva (`frameboost-viewer`)
+
+Abre el motor en una ventana en tiempo real. Arriba se ve qué decide
+FrameBoost (peldaño, resolución real, cuadros descartados y por qué), abajo a
+la derecha la "escalera" de los últimos 120 cuadros (verde = aceptado,
+rojo = descartado), y la etiqueta **CUADRO GENERADO** aparece cuando lo que
+estás viendo no lo dibujó el motor sino FrameBoost.
+
+| Tecla | Acción |
+|---|---|
+| W A S D | moverse |
+| Q / E | bajar / subir |
+| Shift | moverse rápido |
+| Flechas o clic derecho + arrastrar | mirar |
+| Clic izquierdo | elegir un objeto (se ilumina) y arrastrarlo por el suelo |
+| R / F | girar el objeto elegido |
+| T / G | inclinarlo |
+| Z / X | bajarlo / subirlo |
+| + / − o rueda del ratón | cambiarle el tamaño |
+| Tab | elegir el siguiente objeto |
+| N | crear un cubo nuevo delante de la cámara |
+| Supr | borrar el objeto elegido |
+| 1 | FTX (trazado de rayos) sí / no |
+| 2 | animación sí / no |
+| 3 | objetivo de FPS: 30 / 60 / 120 |
+| H | mostrar / ocultar la ayuda |
+| Esc | salir |
+
+El clic para elegir objetos usa la misma BVH de FTX: se lanza un rayo desde
+la cámara por el píxel del ratón. Las teclas de un toque (1, 2, 3, N...) se
+leen de los eventos del teclado y no de un sondeo por cuadro, para que no se
+pierdan cuando el motor va lento.
+
+```sh
+cargo run --release -p frameboost-viewer
+cargo run --release -p frameboost-viewer -- --size 640x360 --scale 2 --fps 30 --no-ftx
+```
+
 ## Uso
 
 ```sh
@@ -97,5 +135,6 @@ sean reproducibles. `--out` guarda los cuadros presentados como imágenes BMP (o
   sin reflejos borrosos, refracción ni iluminación global.
 - Sin texturas de imagen y sin antialiasing: a lo lejos el tablero de
   ajedrez muestra aliasing.
-- Un solo hilo de CPU.
+- Todo en la CPU: la iluminación usa todos los núcleos, pero la
+  rasterización, la BVH y la reconstrucción de FrameBoost usan uno.
 - Las normales solo son correctas con rotación y escala uniforme.

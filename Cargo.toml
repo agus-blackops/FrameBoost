@@ -5,6 +5,7 @@ members = [
     "crates/frameboost-gpu",
     "crates/frameboost-sim",
     "crates/frameboost-engine",
+    "crates/frameboost-viewer",
 ]
 
 [workspace.package]
