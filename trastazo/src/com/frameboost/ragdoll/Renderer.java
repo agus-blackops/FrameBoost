@@ -179,6 +179,11 @@ final class Renderer {
         c.scale(zoom, zoom);
         c.translate(-camX, -camY);
         gore = w.fx.gore;
+        zoomNow = zoom;
+        culledLast = 0;
+        drawErrors = 0;
+        vx0 = x0; vx1 = x1; vy0 = y0; vy1 = y1;
+        w.fx.viewX0 = x0; w.fx.viewX1 = x1; w.fx.viewY0 = y0; w.fx.viewY1 = y1; w.fx.viewZoom = zoom;
         background(c, w, x0, x1, y0, y1);
         w.fx.drawStains(c, p);
         if (detail) wallShadows(c, w, x0, x1);
@@ -203,9 +208,9 @@ final class Renderer {
         }
         if (detail) { prismUnder(c, w); reflections(c, w, x0, x1); }
         // props, then people on top
-        for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Prop) { drawProp(c, (Prop) e, w); if (detail) { propTexture(c, (Prop) e); glint(c, (Prop) e, w); } } }
+        for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Prop && visible(e)) safeProp(c, (Prop) e, w); }
         drawLinks(c, w);
-        for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Person) drawPerson(c, (Person) e, w); }
+        for (int i = 0; i < w.ents.size(); i++) { Ent e = w.ents.get(i); if (e instanceof Person && visible(e)) safePerson(c, (Person) e, w); }
         drawPins(c, w);
         drawArcs(c, w);
         if (detail) { volumetric(c, w, x0, x1, y0, y1); groundMist(c, w, x0, x1); }
@@ -1626,6 +1631,8 @@ final class Renderer {
 
     static final int TOP_TEE = 0, TOP_STRIPES = 1, TOP_HOODIE = 2, TOP_SHIRT = 3, TOP_PLAID = 4, TOP_JACKET = 5, TOP_PRINT = 6;
     static final int BOT_JEANS = 0, BOT_CHINOS = 1, BOT_CARGO = 2, BOT_SHORTS = 3;
+    private static final int[] WIRES = {0xFFe0463c, 0xFFf2c200, 0xFF3aa0e0};
+    private static final int[] GRADE_TOP = {0xFFffd7a0, 0xFFa0c8ff, 0xFF2a4aa8, 0xFFff9a40, 0xFFff40c0, 0xFFffb060, 0xFF90a8d0};
     static final int[] SHOE = {0xFF2b2b30, 0xFFe9e9ec, 0xFF5a3a24, 0xFF2f4f7a};
 
     /** A stable hash of the person's colours: the outfit survives saving and loading. */
@@ -1650,7 +1657,7 @@ final class Renderer {
         boolean shaped = (idx == Person.CHEST || idx == Person.PELVIS) && humanoid(b) && detail;
         if (s.type == Shape.CAPSULE) { if (!shaped) limb(c, s, hurtColor(b, idx, col)); }
         else if (s.type == Shape.CIRCLE) circleShape(c, s, hurtColor(b, idx, col));
-        if (detail && s.type == Shape.CAPSULE && !shaped) fabric(c, b, idx, s, col);
+        if (detail && s.type == Shape.CAPSULE && !shaped && zoomNow >= 0.6f) fabric(c, b, idx, s, col);
         if (detail) { soaked(c, b, idx, s); torn(c, b, idx, s); rustPatches(c, b, idx, s); openFracture(c, b, idx, s); }
         wounds(c, b, idx);
     }
@@ -1706,15 +1713,18 @@ final class Renderer {
         p.setStyle(Paint.Style.STROKE);
         p.setColor(z ? 0xFF3f6420 : 0xFF6e0f18); p.setStrokeWidth(s.r * 1.55f); c.drawLine(x0, y0, x1, y1, p);
         p.setColor(z ? 0xFF5f8a32 : 0xFFa52531); p.setStrokeWidth(s.r * 1.15f); c.drawLine(x0, y0, x1, y1, p);
+        boolean ft = fine(s.r, 2.6f);                      // 1.2: fibres, sheen and fat only when they are bigger than a pixel or so
         // fibres of the muscle
         p.setStrokeWidth(Math.max(0.7f, s.r * 0.12f)); p.setColor(alpha(z ? 0xFF2a4210 : 0xFF3f050a, 0.7f));
-        for (int i = -1; i <= 1; i++) c.drawLine(x0 + nx * i * 0.35f, y0 + ny * i * 0.35f, x1 + nx * i * 0.35f, y1 + ny * i * 0.35f, p);
-        p.setColor(alpha(0xFFffffff, 0.22f)); p.setStrokeWidth(Math.max(0.8f, s.r * 0.18f));
-        c.drawLine(x0 - nx * 0.5f, y0 - ny * 0.5f, x1 - nx * 0.5f, y1 - ny * 0.5f, p);
-        // gore V7: a glint where the wet muscle catches the light, and yellow fat at the torn edges
-        p.setColor(alpha(0xFFffffff, 0.45f)); p.setStrokeWidth(Math.max(0.6f, s.r * 0.08f));
-        c.drawLine(x0 + (x1 - x0) * 0.2f - nx * 0.42f, y0 + (y1 - y0) * 0.2f - ny * 0.42f, x0 + (x1 - x0) * 0.55f - nx * 0.42f, y0 + (y1 - y0) * 0.55f - ny * 0.42f, p);
-        if (!z) {
+        if (ft) for (int i = -1; i <= 1; i++) c.drawLine(x0 + nx * i * 0.35f, y0 + ny * i * 0.35f, x1 + nx * i * 0.35f, y1 + ny * i * 0.35f, p);
+        if (ft) {
+            p.setColor(alpha(0xFFffffff, 0.22f)); p.setStrokeWidth(Math.max(0.8f, s.r * 0.18f));
+            c.drawLine(x0 - nx * 0.5f, y0 - ny * 0.5f, x1 - nx * 0.5f, y1 - ny * 0.5f, p);
+            // gore V7: a glint where the wet muscle catches the light, and yellow fat at the torn edges
+            p.setColor(alpha(0xFFffffff, 0.45f)); p.setStrokeWidth(Math.max(0.6f, s.r * 0.08f));
+            c.drawLine(x0 + (x1 - x0) * 0.2f - nx * 0.42f, y0 + (y1 - y0) * 0.2f - ny * 0.42f, x0 + (x1 - x0) * 0.55f - nx * 0.42f, y0 + (y1 - y0) * 0.55f - ny * 0.42f, p);
+        }
+        if (!z && ft) {
             p.setColor(alpha(0xFFe8c27a, 0.8f)); p.setStrokeWidth(Math.max(0.8f, s.r * 0.16f));
             c.drawLine(x0 + nx * 0.72f, y0 + ny * 0.72f, x1 + nx * 0.72f, y1 + ny * 0.72f, p);
             c.drawLine(x0 - nx * 0.72f, y0 - ny * 0.72f, x1 - nx * 0.72f, y1 - ny * 0.72f, p);
@@ -1774,6 +1784,7 @@ final class Renderer {
             if (b.wpart[i] != idx || b.ws[i] <= 0f) continue;
             if (!open) { local(c, s.cx, s.cy, (float) Math.atan2(s.ay, s.ax)); open = true; }
             float u = b.wu[i], v = b.wv[i], r = b.ws[i];
+            boolean fw = fine(r, 1.8f);
             float age = b.wt[i], clot = Math.min(1f, age / 45f), fresh = Math.max(0f, 1f - age / 4f);
             // gore V6: wounds clot and darken, and a fresh one is wet and glossy
             if (gore && flesh(b)) { red = mix(red0, z ? 0xFF2c4616 : 0xFF3a0a0c, clot * 0.8f); deep = mix(deep0, 0xFF1a0305, clot * 0.6f); }
@@ -1787,13 +1798,13 @@ final class Renderer {
                         c.drawLine(u, v, u + dropX * len, v + dropY * len, p);
                         p.setStyle(Paint.Style.FILL); c.drawCircle(u + dropX * len, v + dropY * len, Math.max(0.9f, r * 0.38f), p);
                     }
-                    if (gore && flesh(b)) {
+                    if (gore && flesh(b) && fw) {
                         if (age > 3f && age < 120f) { p.setColor(alpha(0xFFc0504a, 0.22f * Math.min(1f, (age - 3f) / 10f))); c.drawCircle(u, v, r * 2.3f, p); }   // the skin swells and reddens around it
                         p.setColor(alpha(0xFF3a1208, 0.45f)); c.drawCircle(u, v, r * 1.6f, p);
                     }
                     p.setColor(red); c.drawCircle(u, v, r * 1.25f, p);
                     p.setColor(deep); c.drawCircle(u, v, r * 0.75f, p);
-                    if (gore && flesh(b) && fresh > 0f) { p.setColor(alpha(0xFFffd0d0, 0.5f * fresh)); c.drawCircle(u - r * 0.3f, v - r * 0.3f, r * 0.25f, p); }
+                    if (gore && flesh(b) && fresh > 0f && fw) { p.setColor(alpha(0xFFffd0d0, 0.5f * fresh)); c.drawCircle(u - r * 0.3f, v - r * 0.3f, r * 0.25f, p); }
                     if (metal) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f); p.setColor(0xFFb5bcc6); c.drawCircle(u, v, r * 1.3f, p); }
                     break;
                 case Person.W_CUT: {
@@ -1803,7 +1814,7 @@ final class Renderer {
                     c.drawLine(u - dx, v - dy, u + dx, v + dy, p);
                     p.setStrokeWidth(Math.max(1f, r * 0.2f)); p.setColor(deep);
                     c.drawLine(u - dx * 0.8f, v - dy * 0.8f, u + dx * 0.8f, v + dy * 0.8f, p);
-                    if (gore && flesh(b) && detail) {
+                    if (gore && flesh(b) && detail && fw) {
                         // the skin curls back at the edges
                         p.setStrokeWidth(Math.max(0.8f, r * 0.12f)); p.setColor(alpha(0xFFf0c8b0, 0.55f));
                         c.drawLine(u - dx * 0.9f - dy * 0.3f, v - dy * 0.9f + dx * 0.3f, u + dx * 0.9f - dy * 0.3f, v + dy * 0.9f + dx * 0.3f, p);
@@ -2015,13 +2026,14 @@ final class Renderer {
             boolean z = b.kind == Person.ZOMBIE;
             int stump = flesh(b) ? (z ? 0xFF3b6e1a : 0xFF8e1111) : 0xFF6b6f78;
             float r = (j == Person.NECK ? 4.8f : 4.3f) * b.scale;
+            boolean fineSt = fine(r, 2.6f);
             for (int side = 0; side < 2; side++) {
                 RB body = side == 0 ? jn.a : jn.b;
                 if (body == null || gibbedBody(b, body)) continue;
                 float x = side == 0 ? jn.anchorAX() : jn.anchorBX(), y = side == 0 ? jn.anchorAY() : jn.anchorBY();
                 float ox = x - body.x, oy = y - body.y, ol = (float) Math.hypot(ox, oy) + 1e-3f;
                 ox /= ol; oy /= ol;
-                if (meat && detail) {
+                if (meat && detail && fineSt) {
                     // torn strands hanging down
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * b.scale); p.setColor(z ? 0xFF2f5a14 : 0xFF6e0a12);
                     for (int k = 0; k < 2; k++) {
@@ -2031,7 +2043,7 @@ final class Renderer {
                     }
                     p.setStyle(Paint.Style.FILL);
                 }
-                if (meat && detail) {
+                if (meat && detail && fineSt) {
                     // gore V7: a ragged rim of torn skin around the stump
                     p.setStyle(Paint.Style.FILL); p.setColor(z ? 0xFF6f8f4a : bodyColor(b, b.skin));
                     for (int k = 0; k < 9; k++) {
@@ -2047,8 +2059,10 @@ final class Renderer {
                 if (meat && detail) {
                     // muscle bundles seen end-on and a wet sheen
                     p.setColor(z ? 0xFF2f5a14 : 0xFF6e0a12);
-                    for (int k = 0; k < 5; k++) { float a0 = k * 1.256f + j; c.drawCircle(x + (float) Math.cos(a0) * r * 0.55f, y + (float) Math.sin(a0) * r * 0.55f, r * 0.2f, p); }
-                    p.setColor(alpha(0xFFffffff, 0.35f)); c.drawCircle(x - r * 0.35f, y - r * 0.4f, r * 0.18f, p);
+                    if (fineSt) {
+                        for (int k = 0; k < 5; k++) { float a0 = k * 1.256f + j; c.drawCircle(x + (float) Math.cos(a0) * r * 0.55f, y + (float) Math.sin(a0) * r * 0.55f, r * 0.2f, p); }
+                        p.setColor(alpha(0xFFffffff, 0.35f)); c.drawCircle(x - r * 0.35f, y - r * 0.4f, r * 0.18f, p);
+                    }
                     if (!z && b.blood > 10f && b.frozenT <= 0f) {
                         // a drop gathers at the lowest point of the stump and falls, again and again
                         float ph = (time * 1.4f + j * 0.37f) % 1f;
@@ -2073,7 +2087,7 @@ final class Renderer {
                 else if (b.kind == Person.ROBOT && detail) {
                     // torn wires
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f);
-                    int[] wc = {0xFFe0463c, 0xFFf2c200, 0xFF3aa0e0};
+                    int[] wc = WIRES;
                     for (int k = 0; k < 3; k++) {
                         float a2 = (k - 1) * 0.5f, cs = (float) Math.cos(a2), sn = (float) Math.sin(a2);
                         float wx = ox * cs - oy * sn, wy = ox * sn + oy * cs;
@@ -2288,6 +2302,58 @@ final class Renderer {
      * Prism 2, drawn under everything: contact shadows where things touch the floor, the warm light of anything on
      * fire, and motion smears behind whatever moves very fast.
      */
+    // ------------------------------------------------------------- 1.2: level of detail -----------
+
+    /** World-to-screen scale of the frame being drawn, and the visible part of the world. */
+    float zoomNow = 1f, vx0 = -1e9f, vx1 = 1e9f, vy0 = -1e9f, vy1 = 1e9f;
+    /** Things drawn and skipped in the last frame (for the tests). */
+    int culledLast;
+
+    /** Drawing errors caught in the last frame and in total (1.2 stability: one broken thing is skipped, the frame goes on). */
+    int drawErrors, drawErrorsTotal;
+
+    private void safeProp(Draw2D c, Prop q, World w) {
+        int depth = c.saveDepth();
+        try {
+            drawProp(c, q, w);
+            if (detail) { propTexture(c, q); glint(c, q, w); }
+        } catch (RuntimeException ex) { drawFailed(c, depth, ex); }
+    }
+
+    private void safePerson(Draw2D c, Person b, World w) {
+        int depth = c.saveDepth();
+        try { drawPerson(c, b, w); } catch (RuntimeException ex) { rimDir = 0f; drawFailed(c, depth, ex); }
+    }
+
+    private void drawFailed(Draw2D c, int depth, RuntimeException ex) {
+        if (depth >= 0) c.restoreDepth(depth);
+        p.setStyle(Paint.Style.FILL);
+        c.emissive(false);
+        drawErrors++;
+        if (drawErrorsTotal++ < 3) Report.recovered("dibujar un objeto", ex);
+    }
+
+    /** Is anything of this entity on screen? (bounding boxes of its shapes, with a margin for glows and blood) */
+    boolean visible(Ent e) {
+        float m = 160f;
+        for (int k = 0; k < e.bodies.size(); k++) {
+            RB b = e.bodies.get(k);
+            for (int j = 0; j < b.shapes.size(); j++) {
+                Shape s = b.shapes.get(j);
+                if (s.maxX + m >= vx0 && s.minX - m <= vx1 && s.maxY + m >= vy0 && s.minY - m <= vy1) return true;
+            }
+        }
+        if (e.bodies.isEmpty()) return true;
+        culledLast++;
+        return false;
+    }
+
+    /**
+     * Fine detail (fibres, rims, sheen, tiny drops) only when it is at least this many pixels on screen: zoomed in it
+     * all shows exactly as before; from far away the sub-pixel bits are not sent to the GPU.
+     */
+    boolean fine(float worldSize, float px) { return worldSize * zoomNow >= px; }
+
     // ------------------------------------------------------------- Prism 5 (version 1.0) ----------
 
     /** Which side the room's light comes from while a person is drawn (+1 right, -1 left, 0 none): rim light. */
@@ -2434,7 +2500,7 @@ final class Renderer {
 
     /** 6. Colour grading per room: a tint from the top of the view and a darker bottom, like a film look. */
     private void grade(Draw2D c, float x0, float x1, float y0, float y1) {
-        int[] top = {0xFFffd7a0, 0xFFa0c8ff, 0xFF2a4aa8, 0xFFff9a40, 0xFFff40c0, 0xFFffb060, 0xFF90a8d0};
+        int[] top = GRADE_TOP;
         int tc = top[Math.max(0, Math.min(top.length - 1, theme))];
         float hgt = y1 - y0;
         p.setStyle(Paint.Style.FILL);
@@ -2643,9 +2709,10 @@ final class Renderer {
         }
     }
     /** Where the sun or the moon sits in outdoor themes (null if none). */
-    private float[] skyLight(World w) {
-        if (theme == 2) return new float[]{2600f, w.sim.floorY - 780f};
-        if (theme == 5) return new float[]{2700f, w.sim.floorY - 700f};
+    private final float[] skyPos = new float[2];
+    private float[] skyLight(World w) {               // 1.2: one reused array, no garbage (it is asked for every shadow)
+        if (theme == 2) { skyPos[0] = 2600f; skyPos[1] = w.sim.floorY - 780f; return skyPos; }
+        if (theme == 5) { skyPos[0] = 2700f; skyPos[1] = w.sim.floorY - 700f; return skyPos; }
         return null;
     }
 

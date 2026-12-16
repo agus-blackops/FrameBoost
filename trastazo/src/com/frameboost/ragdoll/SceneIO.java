@@ -17,7 +17,7 @@ final class SceneIO {
     static void save(Game g, File f) throws Exception {
         World w = g.world;
         PrintWriter o = new PrintWriter(new OutputStreamWriter(new FileOutputStream(f), "UTF-8"));
-        o.println("TRASTAZO 2");
+        o.println("TRASTAZO 2 fin");                       // 1.2: "fin" = this save ends with an END line (a cut-off save is detected)
         o.println(String.format(Locale.US, "cam %.1f %.1f %.4f %d", g.camX, g.camY, g.zoom, g.userTheme));
         ArrayList<Ent> list = w.ents;
         for (Ent e : list) {
@@ -56,6 +56,7 @@ final class SceneIO {
             o.println(String.format(Locale.US, "J %d %d %d %d %d %.2f %.2f %.2f %.2f %.2f %d %.2f %.0f %.0f %d", j.kind, ea, ba, eb, bb, j.lax, j.lay, j.lbx, j.lby, j.ref,
                     j.motor ? 1 : 0, j.motorSpeed, j.motorMax, j.breakForce, j.tag));
         }
+        o.println("END");
         o.close();
     }
 
@@ -66,12 +67,14 @@ final class SceneIO {
             BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"));
             String line = in.readLine();
             if (line == null || !line.startsWith("TRASTAZO 2")) { in.close(); return false; }
+            boolean needEnd = line.contains("fin"), sawEnd = false;
             g.clearWorldForLoad();
             ArrayList<Ent> made = new ArrayList<>();
             Ent cur = null;
             int bi = 0;
             while ((line = in.readLine()) != null) {
                 String[] t = line.trim().split(" ");
+                if (t[0].equals("END")) { sawEnd = true; break; }
                 switch (t[0]) {
                     case "cam":
                         g.camX = Float.parseFloat(t[1]); g.camY = Float.parseFloat(t[2]); g.zoom = Float.parseFloat(t[3]);
@@ -164,6 +167,7 @@ final class SceneIO {
                 }
             }
             in.close();
+            if (needEnd && !sawEnd) { g.clearWorldForLoad(); return false; }     // cut off while it was being written
             w.linkStruct();
             // frozen people keep their joints locked; fridges get their inmate back
             for (Ent e : made) {

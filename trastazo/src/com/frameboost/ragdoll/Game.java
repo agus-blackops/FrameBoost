@@ -159,7 +159,18 @@ final class Game {
 
     // ------------------------------------------------------------------------- game flow ----
 
-    boolean hasSave() { return saveFile != null && saveFile.exists() && challenge < 0; }
+    boolean hasSave() { return saveFile != null && (saveFile.exists() || backupFile().exists()) && challenge < 0; }
+
+    File backupFile() { return new File(saveFile.getPath() + ".bak"); }
+
+    /** Loads the autosave; if it is damaged, the backup of the save before it (1.2 stability). */
+    boolean loadScene() {
+        if (saveFile == null) return false;
+        if (saveFile.exists() && SceneIO.load(this, saveFile)) return true;
+        File bak = backupFile();
+        if (bak.exists() && SceneIO.load(this, bak)) { ui.toast("Partida recuperada de la copia de seguridad"); return true; }
+        return false;
+    }
 
     void saveScene() {
         if (saveFile == null || challenge >= 0 || screens.screen == Screens.TITLE) return;
@@ -167,6 +178,10 @@ final class Game {
         try {
             File tmp = new File(saveFile.getPath() + ".tmp");
             SceneIO.save(this, tmp);
+            if (tmp.length() == 0) { tmp.delete(); return; }          // nothing was written: keep the old save
+            // 1.2 stability: the previous save stays as a backup, in case this one ever turns out unreadable
+            File bak = backupFile();
+            if (saveFile.exists()) { bak.delete(); saveFile.renameTo(bak); }
             if (!tmp.renameTo(saveFile)) { saveFile.delete(); tmp.renameTo(saveFile); }
         } catch (Throwable t) { Report.recovered("guardar la partida", t); }
     }
@@ -232,7 +247,7 @@ final class Game {
         switch (a) {
             case Screens.A_CONTINUE:
                 setPlayMode(-1);
-                if (!SceneIO.load(this, saveFile)) spawnDemo();
+                if (!loadScene()) spawnDemo();
                 ui.stripOpen = false;
                 clampCam();
                 break;
@@ -389,6 +404,11 @@ final class Game {
         for (Ptr pt : ptrs) {
             if (!pt.down || pt.role != R_UI || pt.dragged) continue;
             pt.holdT += dtReal;
+            if (pt.holdT > 0.45f && pt.uiAction >= Ui.ITEM && pt.uiAction < Ui.BTN && ui.cat != Items.CAT_MODS && !ui.dock) {
+                ui.detail = pt.uiAction - Ui.ITEM;            // 1.2: holding a card shows its sheet; letting go does not pick it
+                pt.uiAction = Ui.BLOCK;
+                haptic(12);
+            }
             if (pt.holdT > 0.6f && pt.uiAction >= Ui.ITEM && pt.uiAction < Ui.BTN && ui.cat == Items.CAT_MODS) {
                 int mi = pt.uiAction - Ui.ITEM - 1;
                 pt.uiAction = Ui.BLOCK;
@@ -544,6 +564,7 @@ final class Game {
         c.drawColor(0xFF0e1117);
         if (canvasDraw == null) canvasDraw = new CanvasDraw(c);
         canvasDraw.c = c;
+        canvasDraw.resetDepth();
         canvasDraw.lighting = lighting && settings.highQuality;
         drawWorld(canvasDraw);
         if (canvasDraw.lighting) drawAtmosphere(c);
@@ -774,6 +795,7 @@ final class Game {
         if (dx * dx + dy * dy > (10 * density) * (10 * density)) pt.dragged = true;
         switch (pt.role) {
             case R_UI:
+                if (pt.dragged) ui.detail = -1;
                 if (pt.uiAction >= Ui.ITEM && pt.uiAction < Ui.BTN || pt.uiAction == Ui.BLOCK) {
                     if (pt.dragged) ui.scrollY = Math.max(0, Math.min(ui.maxScrollY(), pt.scrollStart - (y - pt.sy)));
                 }
@@ -810,6 +832,7 @@ final class Game {
         int role = pt.role;
         pt.role = R_NONE;
         if (role == R_UI) {
+            ui.detail = -1;
             if (!cancelled && !pt.dragged) {
                 int a = ui.hit(x, y);
                 if (a == pt.uiAction) uiAction(a);
@@ -917,6 +940,21 @@ final class Game {
 
     private void uiAction(int a) {
         click();
+        if (a >= Ui.RECENT) {                          // 1.2: a recently used item, picked again from the "Recientes" row
+            int k = a - Ui.RECENT;
+            if (k >= 0 && k < ui.nRecent) {
+                Items.Item it = Items.find(ui.recent[k]);
+                if (it != Items.HAND_ITEM) {
+                    linkBody = null;
+                    if (it.id != Items.INSPECT && !Items.isSyringe(it.id)) inspected = null;
+                    tool = it.id;
+                    ui.pushRecent(it.id);
+                    ui.toast(it.name + " · " + it.hint);
+                    ui.stripOpen = false;
+                }
+            }
+            return;
+        }
         if (a >= Ui.TAB && a < Ui.ITEM) {
             int c = a - Ui.TAB;
             if (ui.cat == c && ui.stripOpen) ui.stripOpen = false;
@@ -939,6 +977,7 @@ final class Game {
                     ui.toast("Sin herramienta · la mano siempre está activa");
                 } else {
                     tool = id;
+                    if (challenge < 0) ui.pushRecent(id);
                     ui.toast(items[i].name + " · " + items[i].hint);
                     ui.stripOpen = false;          // the catalog gets out of the way once something is picked
                 }

@@ -4,8 +4,8 @@ package com.frameboost.ragdoll;
 final class Engines {
     private Engines() { }
 
-    static final String PHYSICS = "TrastazoPhys 3";
-    static final String GRAPHICS = "Prism 6";
+    static final String PHYSICS = "TrastazoPhys 3.1";
+    static final String GRAPHICS = "Prism 6.1";
     static final String DESTRUCTION = "Shatter 2";
     static final String GORE = "VisceraBG 2";
     static final String AI = "CortexIA 3.5";

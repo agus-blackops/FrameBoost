@@ -12,8 +12,13 @@ final class CanvasDraw implements Draw2D {
 
     CanvasDraw(Canvas c) { this.c = c; }
 
-    @Override public void save() { c.save(); }
-    @Override public void restore() { c.restore(); }
+    private int depth;
+    @Override public void save() { c.save(); depth++; }
+    @Override public void restore() { if (depth > 0) { c.restore(); depth--; } }
+    @Override public int saveDepth() { return depth; }
+    @Override public void restoreDepth(int d) { while (depth > d && depth > 0) restore(); }
+    /** A new frame on a fresh canvas: nothing is open. */
+    void resetDepth() { depth = 0; }
     @Override public void translate(float x, float y) { c.translate(x, y); }
     @Override public void scale(float sx, float sy) { c.scale(sx, sy); }
     @Override public void rotate(float d) { c.rotate(d); }

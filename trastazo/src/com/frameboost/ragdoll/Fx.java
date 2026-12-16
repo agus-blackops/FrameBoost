@@ -280,16 +280,21 @@ final class Fx {
 
     private final RectF sr = new RectF();
 
+    /** 1.2 optimisation: the visible part of the world (set by the renderer each frame); stains outside it are not drawn. */
+    float viewX0 = -1e9f, viewX1 = 1e9f, viewY0 = -1e9f, viewY1 = 1e9f, viewZoom = 1f;
+
     void drawStains(Draw2D c, Paint p) {
         p.setStyle(Paint.Style.FILL);
         // splats on the wall: a blot, satellite drops, and drips that run down for a few seconds
         for (int i = 0; i < dn; i++) {
             int col = aged(dc[i], dage[i]);
             float r = dr[i], cx = dx[i], cy = dy[i];
+            if (cx + r * 3f < viewX0 || cx - r * 3f > viewX1 || cy + r * 6f < viewY0 || cy - r * 3f > viewY1) continue;
             int seed = dseed[i];
             p.setColor(Renderer.alpha(col, 0.8f));
             c.drawCircle(cx, cy, r * 0.55f, p);
-            for (int k = 0; k < 7; k++) {
+            boolean fs = r * viewZoom >= 3f;                       // the satellite drops and streaks are sub-pixel from far away
+            for (int k = 0; fs && k < 7; k++) {
                 int h = seed * (k + 3) * 2654435 + k * 40503;
                 float an = ((h >>> 3) & 1023) / 1023f * 6.283f, dd = r * (0.35f + ((h >>> 13) & 255) / 255f * 0.9f);
                 float rr = r * (0.12f + ((h >>> 21) & 63) / 63f * 0.22f);
@@ -298,7 +303,7 @@ final class Fx {
             // blood V6: a splat is not round - thin streaks fly out of it, with tiny droplets at their tips
             p.setStyle(Paint.Style.STROKE);
             p.setColor(Renderer.alpha(col, 0.7f));
-            for (int k = 0; k < 6; k++) {
+            for (int k = 0; fs && k < 6; k++) {
                 int h = seed * (k + 21) * 40503 + k * 977;
                 float an = ((h >>> 5) & 1023) / 1023f * 6.283f, l0 = r * 0.5f, l1 = r * (1.0f + ((h >>> 15) & 255) / 255f * 1.3f);
                 p.setStrokeWidth(Math.max(0.8f, r * 0.07f));

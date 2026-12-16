@@ -1,4 +1,4 @@
-# Trastazo Playground 1.1 — OpenGL ES 3.2
+# Trastazo Playground 1.2 — Estabilidad, nuevo menú y optimización
 
 **Trastazo Playground**: laboratorio de muñecos, trampas y caos para Android y PC. Código propio en Java, con motor
 propio (OpenGL ES 3.2 en Android, con 3.0 de reserva), sin motores ni assets externos.
@@ -7,6 +7,43 @@ propio (OpenGL ES 3.2 en Android, con 3.0 de reserva), sin motores ni assets ext
 
 APK listo para instalar: [`dist/trastazo.apk`](dist/trastazo.apk) (Android 13 o superior, OpenGL ES 3.2, pantalla
 horizontal; se instala encima de las versiones anteriores).
+
+## Novedades de la 1.2: estabilidad, nuevo menú de objetos y NPCs, optimización
+
+### Nuevo menú de objetos y NPCs
+* **Panel más ancho:** tres columnas en pantallas de móvil en horizontal (dos en pantallas pequeñas).
+* **Secciones:** *Gente* se divide en Civiles, Con IA, Criaturas y Escenas. *Objetos* en Cajas y madera, Ruedas y motores,
+  Pelotas y Pesados y frágiles. *Armas* en Disparos, Cuerpo a cuerpo y Armas como objeto.
+* **Recientes:** una fila con lo último que elegiste (de cualquier categoría) para volver a cogerlo de un toque.
+* **Tarjetas nuevas:** cada categoría tiene su color, y cada tarjeta tiene una línea con lo que hace ese objeto o NPC
+  ("caza y contagia", "IA: cura heridos…").
+* **Ficha:** mantén pulsada una tarjeta para ver su ficha con la descripción completa; al soltar no se elige nada.
+
+### Estabilidad
+* **La física se repara sola:** si un cálculo da un número inválido (NaN o infinito), ese cuerpo se para en su último sitio
+  bueno en vez de contagiar a toda la escena. Si no se puede reparar, se quita solo ese objeto.
+* **Dibujado protegido:** si un objeto o NPC falla al dibujarse, se salta solo ese en ese fotograma y el fallo queda en el
+  informe; el juego sigue.
+* **Partida guardada más segura:** se guarda una copia de seguridad de la partida anterior y cada guardado lleva una marca de
+  final. Una partida cortada a medias (por ejemplo, si el móvil se apaga mientras guarda) o dañada se recupera de la copia.
+  Las partidas de la 1.1 se siguen cargando.
+
+### Optimización (sin quitar nada)
+* **Física (TrastazoPhys 3.1):** el orden de los cuerpos se conserva de un paso al siguiente (antes se reordenaba todo en
+  cada paso) y el solver ya no repite contactos entre cosas que no se pueden mover (dormidas, clavadas o fijas). Con 200 objetos:
+  de 5,8 a 3,3 ms por fotograma cuando todo se mueve, y unos 2,05 → 1,6 ms con la escena quieta.
+* **Dibujado (Prism 6.1):** lo que está fuera de la pantalla no se dibuja, y los detalles más pequeños que un píxel (fibras,
+  bordes de las heridas, gotitas…) no se mandan a la GPU cuando la cámara está lejos; al acercarla se ve todo igual que antes.
+  Con 200 objetos y la cámara alejada: de 59.000 a 38.000 piezas por fotograma, y la mitad de tiempo de CPU.
+* **Motor GPU:** ya no crea memoria temporal por cada forma (menos tirones del recolector de basura en Android) y no sube a la
+  GPU lo que queda fuera de la pantalla.
+
+Medido en este ordenador (no en un móvil): los tiempos reales en el móvil serán otros, pero la proporción del ahorro es la
+misma idea.
+
+![Nuevo menú: Gente](../archivo/trastazo-unity/docs/v12-menu-gente.png)
+![Ficha al mantener pulsado](../archivo/trastazo-unity/docs/v12-ficha.png)
+![Nuevo menú: Armas](../archivo/trastazo-unity/docs/v12-menu-armas.png)
 
 ## Novedades de la 1.1: Prism 6 en OpenGL ES 3.2
 

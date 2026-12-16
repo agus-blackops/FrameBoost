@@ -164,6 +164,39 @@ final class Items {
         },
     };
 
+    // ------------------------------------------------------------------ 1.2: catalog sections ----
+
+    /** Accent colour of each category in the catalog. */
+    static final int[] CAT_COLOR = {0xFF9aa6b8, 0xFF2fd0b5, 0xFFe0a24a, 0xFFe0463c, 0xFF8a9bb0, 0xFFb36bff, 0xFF4ac0e0, 0xFF9b7bff, 0xFF6fd06f, 0xFFf2b134,
+            0xFFd9a05a, 0xFFc98a5a, 0xFF7f8fa6, 0xFFd0473c, 0xFFe07a3c};
+
+    /** The groups the catalog shows inside a category (null = one plain grid). Anything not listed goes in a last "Más". */
+    static String[] sectionNames(int cat) {
+        switch (cat) {
+            case CAT_PEOPLE: return new String[]{"Civiles", "Con IA", "Criaturas", "Escenas"};
+            case CAT_OBJECTS: return new String[]{"Cajas y madera", "Ruedas y motores", "Pelotas", "Pesados y frágiles"};
+            case CAT_WEAPONS: return new String[]{"Disparos", "Cuerpo a cuerpo", "Armas como objeto"};
+            default: return null;
+        }
+    }
+
+    static int[][] sectionIds(int cat) {
+        switch (cat) {
+            case CAT_PEOPLE: return new int[][]{{HUMAN, GIANT, KID, CROWD}, {SOLDIER, MEDIC, FIREFIGHTER, THUG}, {ROBOT, ZOMBIE, SKELETON, RUSTMAN, CONSCIOUS}, {BATTLE}};
+            case CAT_OBJECTS: return new int[][]{{CRATE, BIGCRATE, PLANK}, {WHEEL, MOTOR, THRUSTER}, {BALL, BALLOON, BOWLING, MELON}, {BARREL, FRIDGE, STEEL, GLASS, PLATFORM}};
+            case CAT_WEAPONS: return new int[][]{{PISTOL, RIFLE, SHOTGUN, ROCKET, SNIPER, RAILGUN, FLAMER, GLAUNCHER}, {KNIFE, SWORD, BAT, HAMMER}, {GUN_PISTOL, GUN_RIFLE, GUN_MG, TURRET, DRONE}};
+            default: return null;
+        }
+    }
+
+    /** The short line under an item's name in the catalog (what makes it special), or "". */
+    static String tag(Item it) {
+        if (it.hint == null) return "";
+        int k = it.hint.indexOf(" · ");
+        if (k >= 0) return it.hint.substring(k + 3);
+        return it.hint.equals(PLACE) ? "" : it.hint;
+    }
+
     static final String[] THEMES = {"Habitación", "Laboratorio", "Noche", "Ladrillos", "Neón", "Desierto", "Sandbox"};
 
     static void rebuild(java.util.List<String[]> mods) {

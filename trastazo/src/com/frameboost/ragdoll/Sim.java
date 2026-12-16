@@ -86,6 +86,8 @@ final class Sim {
         joints.clear();
         nc = 0;
         ns = 0;
+        java.util.Arrays.fill(sorted, null);
+        nSorted = 0; sortedSig = -1;
         warmPrev.clear();
         warmCur.clear();
         acc = 0f;
@@ -165,6 +167,11 @@ final class Sim {
         stepsLast = n;
     }
 
+    /** 1.2 stability: bodies repaired after a bad number, and bodies that could not be repaired (the world removes their owner). */
+    int repaired;
+    final java.util.ArrayList<RB> broken = new java.util.ArrayList<>();
+    static boolean bad(float v) { return v != v || v > 1e7f || v < -1e7f; }
+
     void step(float dt) {
         time += dt;
         stepNo++;
@@ -194,13 +201,22 @@ final class Sim {
         }
         // prepare
         for (int i = 0; i < joints.size(); i++) joints.get(i).prestep(dt);
-        for (int i = 0; i < nc; i++) preContact(cs[i], dt);
+        // 1.2 optimisation: contacts between two things that cannot move (asleep, frozen, static) change nothing in the
+        // solver, so only the others are iterated
+        if (act.length < nc) act = new Contact[Math.max(nc, act.length * 2)];
+        int na = 0;
+        for (int i = 0; i < nc; i++) {
+            Contact c = cs[i];
+            preContact(c, dt);
+            if (c.kN > 0f || c.tMass > 0f) act[na++] = c;
+        }
         // adaptive solver: crowded scenes (many joints and contacts) get a few more passes
         int passes = iters + (joints.size() > 260 ? 2 : 0) + (nc > 420 ? 2 : 0);
         for (int it = 0; it < passes; it++) {
             for (int i = 0; i < joints.size(); i++) joints.get(i).solve(dt);
-            for (int i = 0; i < nc; i++) solveContact(cs[i]);
+            for (int i = 0; i < na; i++) solveContact(act[i]);
         }
+        inertLast = nc - na;
         // store impulses for the next step, report impacts
         warmCur.clear();
         for (int i = 0; i < nc; i++) {
@@ -213,8 +229,17 @@ final class Sim {
         for (int i = 0; i < bodies.size(); i++) {
             RB b = bodies.get(i);
             if (b.invM == 0f) continue;
-            b.x += b.vx * dt; b.y += b.vy * dt;
-            b.setAngle(b.a + b.w * dt);
+            // 1.2 stability: a bad number (NaN / infinity from a degenerate contact or joint) must not spread through
+            // the whole scene: the body keeps its last good place and stops instead
+            float nx = b.x + b.vx * dt, ny = b.y + b.vy * dt, nang = b.a + b.w * dt;
+            if (bad(nx) || bad(ny) || bad(nang)) {
+                b.vx = 0f; b.vy = 0f; b.w = 0f;
+                repaired++;
+                if (bad(b.x) || bad(b.y) || bad(b.a)) { b.x = bad(b.x) ? 0f : b.x; b.y = bad(b.y) ? floorY - 50f : b.y; b.setAngle(bad(b.a) ? 0f : b.a); broken.add(b); }
+                continue;
+            }
+            b.x = nx; b.y = ny;
+            b.setAngle(nang);
         }
         if (sleeping) settle(dt);
         for (int i = joints.size() - 1; i >= 0; i--) {
@@ -250,8 +275,20 @@ final class Sim {
 
     // ----------------------------------------------------------------------------- broadphase ---
 
+    /** 1.2 optimisation: the order sorted by minX is kept from one step to the next (it barely changes), so the sort is almost free. */
+    private Shape[] sorted = new Shape[256];
+    private Contact[] act = new Contact[256];
+    /** Contacts skipped by the solver in the last step (both sides unable to move). */
+    int inertLast;
+    private int nSorted;
+    private long sortedSig = -1;
+    private static final java.util.Comparator<Shape> BY_MINX = new java.util.Comparator<Shape>() {
+        @Override public int compare(Shape a, Shape b) { return Float.compare(a.minX, b.minX); }
+    };
+
     private void broadphase() {
         ns = 0;
+        long sig = 0;
         for (int i = 0; i < bodies.size(); i++) {
             RB b = bodies.get(i);
             for (int k = 0; k < b.shapes.size(); k++) {
@@ -259,7 +296,15 @@ final class Sim {
                 if (s.sensor) continue;
                 if (ns == sh.length) { Shape[] n = new Shape[ns * 2]; System.arraycopy(sh, 0, n, 0, ns); sh = n; }
                 sh[ns++] = s;
+                sig += (s.id + 1L) * 0x9E3779B97F4A7C15L ^ (s.id * 31L);
             }
+        }
+        sig = sig * 31L + ns;
+        if (sig == sortedSig && nSorted == ns) {
+            // same shapes as last step: start from last step's order
+            System.arraycopy(sorted, 0, sh, 0, ns);
+        } else {
+            java.util.Arrays.sort(sh, 0, ns, BY_MINX);    // the set changed (added, removed, sensor): a full sort, once
         }
         // insertion sort by minX (nearly sorted frame to frame)
         for (int i = 1; i < ns; i++) {
@@ -268,6 +313,9 @@ final class Sim {
             while (j >= 0 && sh[j].minX > k.minX) { sh[j + 1] = sh[j]; j--; }
             sh[j + 1] = k;
         }
+        if (sorted.length < ns) sorted = new Shape[Math.max(ns, sorted.length * 2)];
+        System.arraycopy(sh, 0, sorted, 0, ns);
+        nSorted = ns; sortedSig = sig;
         nc = 0;
         for (int i = 0; i < ns; i++) {
             Shape a = sh[i];

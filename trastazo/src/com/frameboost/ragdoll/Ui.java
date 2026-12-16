@@ -9,7 +9,7 @@ import android.graphics.RectF;
  * items next to it, and the top buttons. In challenges a bottom dock holds the allowed tools. Hit testing + drawing.
  */
 final class Ui {
-    static final int NONE = 0, BLOCK = 1, TAB = 100, ITEM = 200, BTN = 300;
+    static final int NONE = 0, BLOCK = 1, TAB = 100, ITEM = 200, BTN = 300, RECENT = 500;
     static final int BTN_PAUSE = 0, BTN_SLOW = 1, BTN_GRAV = 2, BTN_UNDO = 3, BTN_CLEAR = 4, BTN_SOUND = 5, BTN_MENU = 6, BTN_COUNT = 7;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -41,8 +41,12 @@ final class Ui {
     void layout(int w, int h, float density) {
         sw = w; sh = h; d = density;
         tabH = 50 * d; stripH = 88 * d; topH = 40 * d;
-        cardW = 84 * d; cardH = 74 * d; gap = 7 * d;
-        railW = 70 * d; panelW = 2 * cardW + 3 * gap; headH = 34 * d;
+        cardW = 84 * d; cardH = 86 * d; gap = 7 * d;
+        // 1.2: the new catalog has three columns when the screen is wide enough, two on small ones
+        cols = w / d >= 700f ? 3 : 2;
+        railW = 70 * d; panelW = cols * cardW + (cols + 1) * gap; headH = 46 * d;
+        chip = 38 * d; recentH = chip + 22 * d;
+        layoutKey = -1;
         p.setTextSize(12 * d);
         placeButtons();
     }
@@ -79,12 +83,77 @@ final class Ui {
     /** Rail row of a category, or -1. */
     int railIndex(int cat) { for (int i = 0; i < cats.length; i++) if (cats[i] == cat) return i; return -1; }
 
-    float cardX(int i) { return railW + gap + (i % 2) * (cardW + gap); }
-    float cardY(int i) { return headH + (i / 2) * (cardH + gap) - scrollY; }
+    // ---------------------------------------------------------- 1.2: the new object / NPC catalog ----
+
+    int cols = 2;
+    float chip, recentH;
+    /** Last items picked from the catalog (any category), newest first. */
+    final int[] recent = new int[6];
+    int nRecent;
+    /** Item whose card is being held: its sheet is shown next to the catalog (-1 = none). */
+    int detail = -1;
+    private float[] posX = new float[0], posY = new float[0];
+    private String[] secName = new String[0];
+    private float[] secY = new float[0];
+    private int nSec, layoutKey = -1;
+    private float contentH;
+
+    void pushRecent(int id) {
+        int k = 0;
+        while (k < nRecent && recent[k] != id) k++;
+        if (k == nRecent) { if (nRecent < recent.length) nRecent++; k = nRecent - 1; }
+        for (int i = k; i > 0; i--) recent[i] = recent[i - 1];
+        recent[0] = id;
+    }
+
+    /** The "Recientes" row is shown in the object, NPC and weapon catalogs (not in mods, styles or challenges). */
+    boolean recentShown() { return nRecent > 0 && cat != Items.CAT_MODS && cat != Items.CAT_STYLE && cat != Items.CAT_CHAL; }
+    float listTop() { return headH + (recentShown() ? recentH : 0f); }
+
+    /** Places the cards of the open category in sections (computed once per category and screen). */
+    private void relayout() {
+        Items.Item[] items = Items.CATS[cat];
+        int key = cat * 100000 + items.length * 10 + cols;
+        if (key == layoutKey) return;
+        layoutKey = key;
+        if (posX.length < items.length) { posX = new float[items.length]; posY = new float[items.length]; }
+        String[] names = Items.sectionNames(cat);
+        int[][] ids = Items.sectionIds(cat);
+        boolean[] placed = new boolean[items.length];
+        int ns = names == null ? 0 : names.length;
+        secName = new String[ns + 1]; secY = new float[ns + 1]; nSec = 0;
+        float y = gap * 0.6f;
+        for (int sec = 0; sec <= ns; sec++) {
+            // the items of this section, in the section's order; the last pass takes whatever is left
+            int col = 0;
+            boolean header = false;
+            for (int pass = 0; pass < (sec < ns ? ids[sec].length : items.length); pass++) {
+                int i = -1;
+                if (sec < ns) { for (int j = 0; j < items.length; j++) if (!placed[j] && items[j].id == ids[sec][pass]) { i = j; break; } }
+                else if (!placed[pass]) i = pass;
+                if (i < 0) continue;
+                if (!header && ns > 0) {
+                    secName[nSec] = sec < ns ? names[sec] : "Más"; secY[nSec] = y; nSec++;
+                    y += 22 * d;
+                    header = true;
+                }
+                placed[i] = true;
+                posX[i] = railW + gap + col * (cardW + gap);
+                posY[i] = y;
+                if (++col == cols) { col = 0; y += cardH + gap; }
+            }
+            if (col > 0) y += cardH + gap;
+            if (header) y += 4 * d;
+        }
+        contentH = y;
+    }
+
+    float cardX(int i) { relayout(); return posX[i]; }
+    float cardY(int i) { relayout(); return listTop() + posY[i] - scrollY; }
 
     float maxScrollY() {
-        int rows = (Items.CATS[cat].length + 1) / 2;
-        return Math.max(0, headH + rows * (cardH + gap) + gap - sh);
+        relayout();
+        return Math.max(0, listTop() + contentH + gap - sh);
     }
 
     void toast(String s) { toast = s; toastT = 2.2f; }
@@ -120,12 +189,18 @@ final class Ui {
             return BLOCK;
         }
         if (!dock && stripOpen && x < railW + panelW) {
-            if (y > headH) {
-                int col = x < railW + gap + cardW + gap / 2 ? 0 : 1;
-                int row = (int) Math.floor((y + scrollY - headH) / (cardH + gap));
-                float inRow = (y + scrollY - headH) - row * (cardH + gap);
-                int i = row * 2 + col;
-                if (row >= 0 && i < Items.CATS[cat].length && inRow <= cardH) return ITEM + i;
+            float lt = listTop();
+            if (recentShown() && y >= headH && y < lt) {
+                int k = (int) ((x - railW - gap) / (chip + gap * 0.6f));
+                if (k >= 0 && k < nRecent && x - railW - gap - k * (chip + gap * 0.6f) <= chip) return RECENT + k;
+                return BLOCK;
+            }
+            if (y > lt) {
+                Items.Item[] items = Items.CATS[cat];
+                for (int i = 0; i < items.length; i++) {
+                    float cx = cardX(i), cy = cardY(i);
+                    if (x >= cx && x <= cx + cardW && y >= cy && y <= cy + cardH) return ITEM + i;
+                }
             }
             return BLOCK;
         }
@@ -181,60 +256,8 @@ final class Ui {
 
         if (dock) { drawDock(c, selectedTool); drawToast(c); return; }
 
-        // catalog panel: a two-column grid of the open category
-        if (stripOpen) {
-            float px0 = railW, px1 = railW + panelW;
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0xEE1a1d23);
-            c.drawRect(px0, 0, px1, sh, p);
-            p.setColor(0x22ffffff);
-            c.drawRect(px1 - 1.5f * d, 0, px1, sh, p);
-            c.save();
-            c.clipRect(px0, headH - 2 * d, px1, sh);
-            Items.Item[] items = Items.CATS[cat];
-            for (int i = 0; i < items.length; i++) {
-                float x0 = cardX(i), cy0 = cardY(i);
-                if (cy0 + cardH < headH || cy0 > sh) continue;
-                boolean sel = items[i].id == selectedTool || active.contains(items[i].id);
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(sel ? 0xFF3a4252 : 0xFF2a2e36);
-                r.set(x0, cy0, x0 + cardW, cy0 + cardH);
-                c.drawRoundRect(r, 6 * d, 6 * d, p);
-                p.setColor(0x14ffffff);
-                r2.set(x0, cy0, x0 + cardW, cy0 + cardH * 0.62f);
-                c.drawRoundRect(r2, 6 * d, 6 * d, p);
-                if (sel) {
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(2.5f * d);
-                    p.setColor(0xFF2fd0b5);
-                    c.drawRoundRect(r, 6 * d, 6 * d, p);
-                    p.setStyle(Paint.Style.FILL);
-                }
-                if (items[i].id >= Items.MOD_CREATE) letterIcon(c, items[i], x0 + cardW / 2, cy0 + cardH * 0.4f, cardH * 0.34f);
-                else drawIcon(c, items[i].id, x0 + cardW / 2, cy0 + cardH * 0.4f, cardH * 0.34f);
-                p.setColor(0xFFe9edf4);
-                p.setTextSize(11 * d);
-                p.setTextAlign(Paint.Align.CENTER);
-                drawFittedCentered(c, items[i].name, x0 + cardW / 2, cy0 + cardH - 8 * d, cardW - 8 * d);
-            }
-            c.restore();
-            // header with the category name and a scroll hint
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF2fd0b5);
-            p.setTextSize(14 * d);
-            p.setTextAlign(Paint.Align.LEFT);
-            p.setFakeBoldText(true);
-            drawFitted(c, Items.CAT_NAMES[cat], px0 + gap + 2 * d, headH - 11 * d, panelW - 2 * gap);
-            p.setFakeBoldText(false);
-            float ms = maxScrollY();
-            if (ms > 0) {
-                float trackH = sh - headH - 8 * d, barH = Math.max(24 * d, trackH * sh / (sh + ms));
-                float by = headH + (trackH - barH) * (scrollY / ms);
-                p.setColor(0x55ffffff);
-                r.set(px1 - 5 * d, by, px1 - 2.5f * d, by + barH);
-                c.drawRoundRect(r, 2 * d, 2 * d, p);
-            }
-        }
+        // catalog panel (1.2): header, recently used items, and the cards of the open category in sections
+        if (stripOpen) drawCatalog(c, selectedTool);
 
         // category rail
         p.setStyle(Paint.Style.FILL);
@@ -267,6 +290,170 @@ final class Ui {
             p.setFakeBoldText(false);
         }
         drawToast(c);
+    }
+
+    private void drawCatalog(Canvas c, int selectedTool) {
+        relayout();
+        int accent = Items.CAT_COLOR[Math.max(0, Math.min(Items.CAT_COLOR.length - 1, cat))];
+        float px0 = railW, px1 = railW + panelW, lt = listTop();
+        Items.Item[] items = Items.CATS[cat];
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xF0171a20);
+        c.drawRect(px0, 0, px1, sh, p);
+        p.setColor(0x22ffffff);
+        c.drawRect(px1 - 1.5f * d, 0, px1, sh, p);
+        // cards
+        c.save();
+        c.clipRect(px0, lt - 2 * d, px1, sh);
+        for (int sct = 0; sct < nSec; sct++) {
+            float hy = lt + secY[sct] - scrollY;
+            if (hy + 22 * d < lt || hy > sh) continue;
+            p.setColor(accent);
+            c.drawRect(px0 + gap, hy + 7 * d, px0 + gap + 3 * d, hy + 17 * d, p);
+            p.setColor(0xFFb9c2d0);
+            p.setTextSize(11 * d);
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setFakeBoldText(true);
+            drawFitted(c, secName[sct].toUpperCase(), px0 + gap + 8 * d, hy + 16 * d, panelW - 3 * gap);
+            p.setFakeBoldText(false);
+            p.setColor(0x1effffff);
+            float tw = p.measureText(secName[sct].toUpperCase());
+            c.drawRect(px0 + gap + 14 * d + tw, hy + 12 * d, px1 - gap, hy + 12 * d + 1.2f * d, p);
+        }
+        for (int i = 0; i < items.length; i++) {
+            float x0 = cardX(i), cy0 = cardY(i);
+            if (cy0 + cardH < lt || cy0 > sh) continue;
+            boolean sel = items[i].id == selectedTool || active.contains(items[i].id);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(sel ? 0xFF343b49 : 0xFF252a32);
+            r.set(x0, cy0, x0 + cardW, cy0 + cardH);
+            c.drawRoundRect(r, 8 * d, 8 * d, p);
+            // a tinted tile behind the icon, in the colour of the category
+            p.setColor(Renderer.alpha(accent, sel ? 0.26f : 0.13f));
+            r2.set(x0 + 3 * d, cy0 + 3 * d, x0 + cardW - 3 * d, cy0 + cardH * 0.56f);
+            c.drawRoundRect(r2, 6 * d, 6 * d, p);
+            p.setColor(0x10ffffff);
+            r2.set(x0 + 3 * d, cy0 + 3 * d, x0 + cardW - 3 * d, cy0 + cardH * 0.22f);
+            c.drawRoundRect(r2, 6 * d, 6 * d, p);
+            if (sel) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.5f * d);
+                p.setColor(accent);
+                c.drawRoundRect(r, 8 * d, 8 * d, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+            float iconY = cy0 + cardH * 0.31f, iconS = cardH * 0.26f;
+            if (items[i].id >= Items.MOD_CREATE) letterIcon(c, items[i], x0 + cardW / 2, iconY, iconS);
+            else drawIcon(c, items[i].id, x0 + cardW / 2, iconY, iconS);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFeef1f6);
+            p.setTextSize(11.5f * d);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setFakeBoldText(true);
+            drawFittedCentered(c, items[i].name, x0 + cardW / 2, cy0 + cardH * 0.72f, cardW - 8 * d);
+            p.setFakeBoldText(false);
+            String tag = Items.tag(items[i]);
+            if (tag.length() > 0) {
+                p.setColor(0xFF8f9aab);
+                p.setTextSize(8.5f * d);
+                c.drawText(ellipsize(tag, cardW - 10 * d), x0 + cardW / 2, cy0 + cardH * 0.89f, p);
+            }
+        }
+        c.restore();
+        // header: the category name, how many things it holds, and its colour
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xF0171a20);
+        c.drawRect(px0, 0, px1 - 1.5f * d, lt - 2 * d, p);
+        p.setColor(accent);
+        c.drawRect(px0, headH - 3 * d, px0 + panelW * 0.35f, headH - 1.5f * d, p);
+        p.setColor(0xFFffffff);
+        p.setTextSize(15 * d);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setFakeBoldText(true);
+        drawFitted(c, Items.CAT_NAMES[cat], px0 + gap + 2 * d, 22 * d, panelW * 0.62f);
+        p.setFakeBoldText(false);
+        p.setColor(0xFF8f9aab);
+        p.setTextSize(10 * d);
+        drawFitted(c, items.length + (items.length == 1 ? " elemento" : " elementos") + " · mantén pulsado para ver la ficha", px0 + gap + 2 * d, 37 * d, panelW - 2 * gap);
+        // recently used, from any category
+        if (recentShown()) {
+            p.setColor(0xFF8f9aab);
+            p.setTextSize(9.5f * d);
+            p.setFakeBoldText(true);
+            c.drawText("RECIENTES", px0 + gap, headH + 12 * d, p);
+            p.setFakeBoldText(false);
+            for (int k = 0; k < nRecent; k++) {
+                float x = railW + gap + k * (chip + gap * 0.6f), y = headH + 16 * d;
+                if (x + chip > px1 - gap) break;
+                boolean sel = recent[k] == selectedTool;
+                p.setColor(sel ? 0xFF343b49 : 0xFF252a32);
+                r.set(x, y, x + chip, y + chip);
+                c.drawRoundRect(r, 7 * d, 7 * d, p);
+                if (sel) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f * d); p.setColor(accent); c.drawRoundRect(r, 7 * d, 7 * d, p); p.setStyle(Paint.Style.FILL); }
+                drawIcon(c, recent[k], x + chip / 2, y + chip / 2, chip * 0.3f);
+                p.setStyle(Paint.Style.FILL);
+            }
+        }
+        // scroll bar
+        float ms = maxScrollY();
+        if (ms > 0) {
+            float trackH = sh - lt - 8 * d, barH = Math.max(24 * d, trackH * sh / (sh + ms));
+            float by = lt + (trackH - barH) * (scrollY / ms);
+            p.setColor(0x55ffffff);
+            r.set(px1 - 5 * d, by, px1 - 2.5f * d, by + barH);
+            c.drawRoundRect(r, 2 * d, 2 * d, p);
+        }
+        if (detail >= 0 && detail < items.length) drawSheet(c, items[detail], accent, cardY(detail));
+    }
+
+    /** The sheet of the held card: a big icon, the name, the category and the full description. */
+    private void drawSheet(Canvas c, Items.Item it, int accent, float nearY) {
+        float w = Math.min(300 * d, sw - railW - panelW - 24 * d);
+        if (w < 160 * d) return;
+        float x = railW + panelW + 12 * d, h = 150 * d;
+        float y = Math.max(8 * d, Math.min(sh - h - 8 * d, nearY - 20 * d));
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xF2121418);
+        r.set(x, y, x + w, y + h);
+        c.drawRoundRect(r, 12 * d, 12 * d, p);
+        p.setColor(accent);
+        r.set(x, y, x + 5 * d, y + h);
+        c.drawRect(x, y + 12 * d, x + 3.5f * d, y + h - 12 * d, p);
+        p.setColor(Renderer.alpha(accent, 0.16f));
+        r.set(x + 14 * d, y + 14 * d, x + 74 * d, y + 74 * d);
+        c.drawRoundRect(r, 10 * d, 10 * d, p);
+        if (it.id >= Items.MOD_CREATE) letterIcon(c, it, x + 44 * d, y + 44 * d, 20 * d);
+        else drawIcon(c, it.id, x + 44 * d, y + 44 * d, 20 * d);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFFffffff);
+        p.setTextSize(15 * d);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setFakeBoldText(true);
+        drawFitted(c, it.name, x + 86 * d, y + 36 * d, w - 98 * d);
+        p.setFakeBoldText(false);
+        p.setColor(accent);
+        p.setTextSize(10 * d);
+        drawFitted(c, Items.CAT_NAMES[cat].toUpperCase(), x + 86 * d, y + 54 * d, w - 98 * d);
+        // the description, wrapped to the sheet
+        p.setColor(0xFFd5dbe6);
+        p.setTextSize(11 * d);
+        StringBuilder tb = new StringBuilder(it.hint == null ? "" : it.hint.replace(" · ", ". "));
+        for (int i = 2; i < tb.length(); i++) if (tb.charAt(i - 2) == '.' && tb.charAt(i - 1) == ' ') tb.setCharAt(i, Character.toUpperCase(tb.charAt(i)));
+        if (tb.length() > 0 && !(tb.charAt(tb.length() - 1) == '.')) tb.append('.');
+        String text = tb.toString();
+        float ty = y + 98 * d, maxW = w - 28 * d;
+        String[] words = text.split(" ");
+        StringBuilder line = new StringBuilder();
+        int lines = 0;
+        for (int i = 0; i < words.length && lines < 4; i++) {
+            String tryL = line.length() == 0 ? words[i] : line + " " + words[i];
+            if (p.measureText(tryL) > maxW && line.length() > 0) {
+                c.drawText(line.toString(), x + 14 * d, ty, p);
+                ty += 15 * d; lines++;
+                line.setLength(0); line.append(words[i]);
+            } else { line.setLength(0); line.append(tryL); }
+        }
+        if (lines < 4 && line.length() > 0) c.drawText(line.toString(), x + 14 * d, ty, p);
     }
 
     private void drawDock(Canvas c, int selectedTool) {
@@ -469,6 +656,14 @@ final class Ui {
         float size = p.getTextSize();
         while (p.measureText(s) > maxW && size > 6 * d) { size -= 0.5f * d; p.setTextSize(size); }
         c.drawText(s, x, y, p);
+    }
+
+    /** Cuts a text with "…" so that it fits in maxW at the current text size. */
+    private String ellipsize(String s, float maxW) {
+        if (p.measureText(s) <= maxW) return s;
+        int n = s.length();
+        while (n > 1 && p.measureText(s.substring(0, n).trim() + "…") > maxW) n--;
+        return s.substring(0, n).trim() + "…";
     }
 
     private void drawFittedCentered(Canvas c, String s, float x, float y, float maxW) {

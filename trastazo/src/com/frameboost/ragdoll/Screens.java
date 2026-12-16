@@ -303,6 +303,7 @@ final class Screens {
 
     /** What is new, on the title screen's card. */
     static final String[] NEWS = {
+        "1.2: estabilidad, nuevo menú de objetos y NPCs, optimización",
         "1.1: motor gráfico en OpenGL ES 3.2 (Prism 6)",
         "Versión 1.0: el juego completo",
         "Prism 5: 7 mejoras gráficas nuevas",
@@ -324,12 +325,12 @@ final class Screens {
 
     /** The December update's news, on the title screen's card. */
     static final String[] DECEMBER = {
-        "Shaders GLSL ES 3.20",
-        "Bloom con compute shaders",
-        "Halo amplio de segunda capa",
-        "Escena HDR de 16 bits",
-        "Mensajes de depuración del driver",
-        "Si el móvil solo tiene 3.0, usa 3.0",
+        "Nuevo menú: secciones, recientes y fichas",
+        "Física hasta un 40 % más rápida",
+        "Menos trabajo para la GPU sin quitar nada",
+        "La física se repara sola si algo falla",
+        "Un objeto que falla al dibujarse no rompe nada",
+        "Copia de seguridad de la partida",
     };
 
     /** Title screen (December update): the live scene behind, a glass card with the logo and the menu, falling snow and a news card. */
@@ -369,7 +370,7 @@ final class Screens {
         float logoSize = Math.min(54 * d, colW / 7.4f), logoY = cardT + 40 * d + logoSize * 0.95f;
         logo(c, colX + colW / 2, logoY, logoSize);
         {   // the update ribbon over the card's corner, and the edition under it
-            String tag = "VERSIÓN 1.1";
+            String tag = "VERSIÓN 1.2";
             p.setTextSize(11 * d); p.setFakeBoldText(true);
             float bw = p.measureText(tag) + 20 * d, bh = 20 * d, bx = colX + colW / 2 - bw / 2, by = cardT + 12 * d;
             p.setFakeBoldText(false);
@@ -404,7 +405,7 @@ final class Screens {
             r.set(nx, ny, nx + nw, ny + nh);
             c.drawRoundRect(r, 16 * d, 16 * d, p);
             p.setColor(0xFFc0121b); c.drawRect(nx + 14 * d, ny + 30 * d, nx + 54 * d, ny + 32 * d, p);
-            text(c, "Prism 6: OpenGL ES 3.2", nx + 14 * d, ny + 22 * d, 13 * d, 0xFFffffff, Paint.Align.LEFT, true);
+            text(c, "Novedades de la 1.2", nx + 14 * d, ny + 22 * d, 13 * d, 0xFFffffff, Paint.Align.LEFT, true);
             for (int i = 0; i < DECEMBER.length; i++) {
                 float ly = ny + 34 * d + (i + 0.8f) * lh;
                 p.setColor(i % 2 == 0 ? 0xFF2fd0b5 : 0xFFe0463c);

@@ -312,6 +312,11 @@ final class World implements Sim.Listener, Sim.Hook {
     }
 
     private void post(float dt) {
+        // 1.2 stability: whatever owns a body the solver could not repair goes away (better than a frozen or exploding scene)
+        if (!sim.broken.isEmpty()) {
+            for (int i = 0; i < sim.broken.size(); i++) { RB b = sim.broken.get(i); if (b.user instanceof Ent && !((Ent) b.user).removed) remove((Ent) b.user); }
+            sim.broken.clear();
+        }
         Ent[] list = snapshot();
         int n = ents.size();
         for (int i = n - 1; i >= 0; i--) {
@@ -320,7 +325,7 @@ final class World implements Sim.Listener, Sim.Hook {
             if (e == null || e.removed) continue;
             // out of the room for good
             RB m = e.bodies.isEmpty() ? null : e.bodies.get(0);
-            if (m != null && (m.y > sim.floorY + 600f || Math.abs(m.x) > 9000f)) { remove(e); continue; }
+            if (m != null && (m.y > sim.floorY + 600f || Math.abs(m.x) > 9000f || Sim.bad(m.x) || Sim.bad(m.y))) { remove(e); continue; }
             if (e instanceof Person) updatePerson((Person) e, dt);
             else updateProp((Prop) e, dt);
             if (e.burning && !e.removed) updateBurning(e, dt);

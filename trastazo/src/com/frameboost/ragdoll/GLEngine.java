@@ -424,6 +424,7 @@ final class GLEngine implements Draw2D {
 
     void begin() {
         scene.quads = glow.quads = lights.quads = 0;
+        offscreenLast = offscreenCount; offscreenCount = 0;
         ripN = 0;
         heatN = 0;
         sp = 0;
@@ -478,7 +479,7 @@ final class GLEngine implements Draw2D {
         for (int i = ripN; i < 4; i++) rip[i * 4 + 3] = 0f;
         GLES30.glUniform4fv(uCRip, 4, rip, 0);
         for (int i = heatN; i < 4; i++) heatArr[i * 4 + 3] = 0f;
-        GLES30.glUniform4fv(uCHeat, 4, effects ? heatArr : new float[16], 0);
+        GLES30.glUniform4fv(uCHeat, 4, effects ? heatArr : NO_HEAT, 0);
         GLES30.glUniform3f(uCAmb, ambR, ambG, ambB);
         GLES30.glUniform1f(uCAspect, sw / (float) sh);
         GLES30.glUniform1f(uCFlash, flash);
@@ -598,8 +599,16 @@ final class GLEngine implements Draw2D {
     }
 
     private final float[] q = new float[16];
+    private static final float[] SX = {-1f, 1f, 1f, -1f}, SY = {-1f, -1f, 1f, 1f};
+    private static final float[] NO_HEAT = new float[16];
+    /** Quads thrown away before upload because they were entirely off screen (1.2 optimisation; for the tests). */
+    int offscreenLast, offscreenCount;
 
     private void emit(float type, float a0, float a1, float a2, float a3) {
+        // 1.2: a quad entirely outside the screen is never uploaded or rasterised
+        float mnx = Math.min(Math.min(q[0], q[4]), Math.min(q[8], q[12])), mxx = Math.max(Math.max(q[0], q[4]), Math.max(q[8], q[12]));
+        float mny = Math.min(Math.min(q[1], q[5]), Math.min(q[9], q[13])), mxy = Math.max(Math.max(q[1], q[5]), Math.max(q[9], q[13]));
+        if (sw > 0 && (mxx < -8f || mxy < -8f || mnx > sw + 8f || mny > sh + 8f)) { offscreenCount++; return; }
         if (emissive && hdr && effects) {                  // Prism 6 HDR: glowing things are brighter than white in the scene buffer
             float r = cr, g = cg, b = cb;
             cr *= 1.45f; cg *= 1.45f; cb *= 1.45f;
@@ -617,12 +626,12 @@ final class GLEngine implements Draw2D {
     private void box(float x, float y, float hx, float hy) {
         float s = scaleOf(), pad = 1.5f / s;
         float ex = hx + pad, ey = hy + pad;
-        float[] cx = {-ex, ex, ex, -ex}, cy = {-ey, -ey, ey, ey};
-        for (int k = 0; k < 4; k++) {
-            q[k * 4] = tx(x + cx[k], y + cy[k]);
-            q[k * 4 + 1] = ty(x + cx[k], y + cy[k]);
-            q[k * 4 + 2] = cx[k] * s;
-            q[k * 4 + 3] = cy[k] * s;
+        for (int k = 0; k < 4; k++) {                    // 1.2: no temporary arrays per shape (no garbage for the collector)
+            float cx = SX[k] * ex, cy = SY[k] * ey;
+            q[k * 4] = tx(x + cx, y + cy);
+            q[k * 4 + 1] = ty(x + cx, y + cy);
+            q[k * 4 + 2] = cx * s;
+            q[k * 4 + 3] = cy * s;
         }
     }
 
@@ -634,12 +643,12 @@ final class GLEngine implements Draw2D {
         if (L > 1e-4f) { ux = dx / L; uy = dy / L; }
         float nx = -uy, ny = ux, e = R + 1.5f;
         // corners in (u, v) along the segment
-        float[] us = {-e, L + e, L + e, -e}, vs = {-e, -e, e, e};
         for (int k = 0; k < 4; k++) {
-            q[k * 4] = X0 + ux * us[k] + nx * vs[k];
-            q[k * 4 + 1] = Y0 + uy * us[k] + ny * vs[k];
-            q[k * 4 + 2] = us[k];
-            q[k * 4 + 3] = vs[k];
+            float us = SX[k] < 0f ? -e : L + e, vs = SY[k] * e;
+            q[k * 4] = X0 + ux * us + nx * vs;
+            q[k * 4 + 1] = Y0 + uy * us + ny * vs;
+            q[k * 4 + 2] = us;
+            q[k * 4 + 3] = vs;
         }
         emit(0, L, R, 0, 0);
     }
@@ -651,6 +660,9 @@ final class GLEngine implements Draw2D {
         stack[sp] = ma; stack[sp + 1] = mb; stack[sp + 2] = mc; stack[sp + 3] = md; stack[sp + 4] = me; stack[sp + 5] = mf;
         sp += 6;
     }
+
+    @Override public int saveDepth() { return sp / 6; }
+    @Override public void restoreDepth(int d) { while (sp / 6 > d && sp >= 6) restore(); }
 
     @Override public void restore() {
         if (sp < 6) return;
@@ -732,9 +744,9 @@ final class GLEngine implements Draw2D {
     @Override public void drawPoly(float[] xy, int n, Paint p) {
         color(p.getColor());
         for (int i = 1; i + 1 < n; i++) {               // fan -> degenerate quads (triangle + repeated vertex)
-            int[] idx = {0, i, i + 1, i + 1};
             for (int k = 0; k < 4; k++) {
-                float x = xy[idx[k] * 2], y = xy[idx[k] * 2 + 1];
+                int v = k == 0 ? 0 : (k == 1 ? i : i + 1);
+                float x = xy[v * 2], y = xy[v * 2 + 1];
                 q[k * 4] = tx(x, y); q[k * 4 + 1] = ty(x, y); q[k * 4 + 2] = 0; q[k * 4 + 3] = 0;
             }
             emit(6, 0, 0, 0, 0);
@@ -749,9 +761,8 @@ final class GLEngine implements Draw2D {
         float X = tx(x, y), Y = ty(x, y), R = radius * scaleOf();
         if (X + R < 0 || Y + R < 0 || X - R > sw || Y - R > sh) return;
         cr = ((c >> 16) & 255) / 255f; cg = ((c >> 8) & 255) / 255f; cb = (c & 255) / 255f; ca = Math.min(2f, intensity);
-        float[] lx = {-1, 1, 1, -1}, ly = {-1, -1, 1, 1};
         for (int k = 0; k < 4; k++) {
-            q[k * 4] = X + lx[k] * R; q[k * 4 + 1] = Y + ly[k] * R; q[k * 4 + 2] = lx[k]; q[k * 4 + 3] = ly[k];
+            q[k * 4] = X + SX[k] * R; q[k * 4 + 1] = Y + SY[k] * R; q[k * 4 + 2] = SX[k]; q[k * 4 + 3] = SY[k];
         }
         quad(lights, q, 7, 0, 0, 0, 0);
     }

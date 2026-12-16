@@ -35,4 +35,7 @@ interface Draw2D {
     void ripple(float x, float y, float radius, float strength);
     /** Prism 3.5: heat haze over something hot (fire, a blast): the image wobbles above it. No-op without post-processing. */
     default void heat(float x, float y, float radius, float strength) { }
+    /** 1.2 stability: how many save() calls are open, so a drawing that fails half way can be unwound with restoreDepth(). */
+    default int saveDepth() { return -1; }
+    default void restoreDepth(int depth) { }
 }
