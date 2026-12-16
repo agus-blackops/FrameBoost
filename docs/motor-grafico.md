@@ -89,7 +89,7 @@ cargo test -p frameboost-engine
 ```
 
 `--native-ms` usa el modelo de coste en vez del reloj, para que las corridas
-sean reproducibles. `--out` guarda los cuadros presentados como imágenes PPM.
+sean reproducibles. `--out` guarda los cuadros presentados como imágenes BMP (o PPM con `--ppm`).
 
 ## Límites (a propósito, es básico)
 

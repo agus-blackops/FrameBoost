@@ -8,7 +8,8 @@
 //!   --fps F           target refresh rate                  (default 60)
 //!   --native-ms MS    model frame time instead of measuring it; MS is the
 //!                     cost of one native frame             (default: measure)
-//!   --out DIR         write presented frames as PPM into DIR
+//!   --out DIR         write presented frames as BMP images into DIR
+//!   --ppm             with --out, write PPM instead of BMP
 //!   --every K         with --out, keep every Kth presented frame (default 10)
 //!   --no-ftx          rasterize only, no FTX ray tracing
 //!   --bounces N       FTX reflection depth                 (default 2)
@@ -18,7 +19,7 @@ use std::process::ExitCode;
 
 use frameboost_engine::demo::DemoWorld;
 use frameboost_engine::ftx::FtxConfig;
-use frameboost_engine::image::save_ppm;
+use frameboost_engine::image::save_image;
 use frameboost_engine::pipeline::{Engine, EngineConfig, FrameClock, Judgement};
 
 const USAGE: &str = "usage: frameboost-engine [options]
@@ -28,7 +29,8 @@ const USAGE: &str = "usage: frameboost-engine [options]
   --fps F           target refresh rate                  (default 60)
   --native-ms MS    model frame time instead of measuring it; MS is the
                     cost of one native frame             (default: measure)
-  --out DIR         write presented frames as PPM into DIR
+  --out DIR         write presented frames as BMP images into DIR
+  --ppm             with --out, write PPM instead of BMP
   --every K         with --out, keep every Kth presented frame (default 10)
   --no-ftx          rasterize only, no FTX ray tracing
   --bounces N       FTX reflection depth                 (default 2)";
@@ -41,6 +43,7 @@ struct Args {
     native_ms: Option<f64>,
     out: Option<String>,
     every: u32,
+    format: String,
     ftx: bool,
     bounces: u32,
 }
@@ -54,6 +57,7 @@ fn parse() -> Result<Args, String> {
         native_ms: None,
         out: None,
         every: 10,
+        format: "bmp".into(),
         ftx: true,
         bounces: 2,
     };
@@ -67,6 +71,7 @@ fn parse() -> Result<Args, String> {
             "--native-ms" => a.native_ms = Some(val()?.parse().map_err(|e| bad(&e))?),
             "--out" => a.out = Some(val()?),
             "--no-ftx" => a.ftx = false,
+            "--ppm" => a.format = "ppm".into(),
             "--bounces" => a.bounces = val()?.parse().map_err(|e| bad(&e))?,
             "--every" => a.every = val()?.parse::<u32>().map_err(|e| bad(&e))?.max(1),
             "--size" => {
@@ -156,8 +161,11 @@ fn main() -> ExitCode {
             if let Some(dir) = &args.out {
                 if presented_total % args.every == 0 {
                     let tag = if f.generated { "gen" } else { "ren" };
-                    let path = format!("{dir}/frame_{presented_total:05}_{tag}_{}.ppm", r.rung);
-                    if let Err(e) = save_ppm(&path, &f.image) {
+                    let path = format!(
+                        "{dir}/frame_{presented_total:05}_{tag}_{}.{}",
+                        r.rung, args.format
+                    );
+                    if let Err(e) = save_image(&path, &f.image) {
                         eprintln!("error: writing {path}: {e}");
                         return ExitCode::FAILURE;
                     }
@@ -232,7 +240,7 @@ fn main() -> ExitCode {
     );
     println!("{}", engine.controller().telemetry().summary());
     if let Some(dir) = &args.out {
-        println!("wrote {saved} PPM files to {dir}");
+        println!("wrote {saved} images to {dir}");
     }
     ExitCode::SUCCESS
 }

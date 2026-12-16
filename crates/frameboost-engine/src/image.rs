@@ -1,7 +1,8 @@
-//! Getting pixels out: tone mapping, sRGB encoding, PPM files.
+//! Getting pixels out: tone mapping, sRGB encoding, BMP and PPM files.
 //!
-//! PPM because it is the simplest image format that every viewer opens, and
-//! writing it needs nothing beyond `std`.
+//! Both formats are simple enough to write with nothing beyond `std`. BMP is
+//! the default because every operating system opens it out of the box; PPM
+//! is kept because image tools on Linux read it natively.
 
 use std::io::{self, Write};
 use std::path::Path;
@@ -54,6 +55,58 @@ pub fn save_ppm(path: impl AsRef<Path>, img: &ImageBuffer) -> io::Result<()> {
     write_ppm(io::BufWriter::new(f), img)
 }
 
+/// Write a 24-bit uncompressed BMP.
+///
+/// Rows are stored bottom-up, as BGR, each padded to a multiple of 4 bytes.
+pub fn write_bmp<W: Write>(mut w: W, img: &ImageBuffer) -> io::Result<()> {
+    let (width, height) = (img.width(), img.height());
+    let row = (width * 3 + 3) & !3;
+    let data_size = row * height;
+    let file_size = 54 + data_size;
+
+    let mut h = Vec::with_capacity(54);
+    h.extend_from_slice(b"BM");
+    h.extend_from_slice(&file_size.to_le_bytes());
+    h.extend_from_slice(&0u32.to_le_bytes()); // reserved
+    h.extend_from_slice(&54u32.to_le_bytes()); // pixel data offset
+    h.extend_from_slice(&40u32.to_le_bytes()); // BITMAPINFOHEADER size
+    h.extend_from_slice(&(width as i32).to_le_bytes());
+    h.extend_from_slice(&(height as i32).to_le_bytes());
+    h.extend_from_slice(&1u16.to_le_bytes()); // planes
+    h.extend_from_slice(&24u16.to_le_bytes()); // bits per pixel
+    h.extend_from_slice(&0u32.to_le_bytes()); // no compression
+    h.extend_from_slice(&data_size.to_le_bytes());
+    h.extend_from_slice(&2835i32.to_le_bytes()); // 72 dpi
+    h.extend_from_slice(&2835i32.to_le_bytes());
+    h.extend_from_slice(&0u32.to_le_bytes()); // palette size
+    h.extend_from_slice(&0u32.to_le_bytes()); // important colors
+    w.write_all(&h)?;
+
+    let pad = (row - width * 3) as usize;
+    let mut line = Vec::with_capacity(row as usize);
+    for y in (0..height).rev() {
+        line.clear();
+        for x in 0..width {
+            let c = img.at(x, y);
+            line.extend_from_slice(&[encode(c[2]), encode(c[1]), encode(c[0])]);
+        }
+        line.extend(std::iter::repeat(0u8).take(pad));
+        w.write_all(&line)?;
+    }
+    Ok(())
+}
+
+/// Save to a file, choosing the format from the extension: `.ppm` writes
+/// PPM, anything else BMP.
+pub fn save_image(path: impl AsRef<Path>, img: &ImageBuffer) -> io::Result<()> {
+    let path = path.as_ref();
+    let f = io::BufWriter::new(std::fs::File::create(path)?);
+    match path.extension().and_then(|e| e.to_str()) {
+        Some(e) if e.eq_ignore_ascii_case("ppm") => write_ppm(f, img),
+        _ => write_bmp(f, img),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,5 +134,22 @@ mod tests {
         }
         assert_eq!(encode(f32::NAN), 0);
         assert_eq!(encode(-3.0), 0);
+    }
+
+    #[test]
+    fn bmp_layout() {
+        // 3x2 forces row padding: 9 bytes of pixels, padded to 12.
+        let mut img = ImageBuffer::zeroed(3, 2);
+        img.set(0, 1, [0.0, 0.0, 1.0, 1.0]); // bottom-left pixel, pure blue
+        let mut out = Vec::new();
+        write_bmp(&mut out, &img).unwrap();
+        assert_eq!(&out[..2], b"BM");
+        assert_eq!(out.len(), 54 + 12 * 2);
+        assert_eq!(
+            u32::from_le_bytes(out[2..6].try_into().unwrap()) as usize,
+            out.len()
+        );
+        // First stored row is the bottom one; BGR order puts blue first.
+        assert!(out[54] > 230 && out[55] == 0 && out[56] == 0);
     }
 }

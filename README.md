@@ -316,7 +316,7 @@ here rather than borrowed from a graphics API:
   is transformed twice, with this frame's and last frame's matrices; the
   sky gets rotation-only vectors from transforming a direction.
 - Blinn–Phong shading, hemispheric ambient, fog, procedural materials, and
-  PPM output with sRGB encoding.
+  BMP and PPM output with sRGB encoding.
 
 - A **deferred** lighting pass: the rasterizer records which surface each
   pixel sees, and lighting runs once per pixel after every triangle is in.
@@ -347,7 +347,7 @@ the ladder's cost model with `--native-ms` for reproducible runs.
 ## Running it
 
 ```sh
-cargo test --workspace                       # 134 tests
+cargo test --workspace                       # 135 tests
 cargo run --release -p frameboost-engine     # render the demo world through the loop
 cargo run --release -p frameboost-engine -- --native-ms 90 --out frames/
 cargo run --release -p frameboost-sim        # all six scenarios
