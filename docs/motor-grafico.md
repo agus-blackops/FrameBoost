@@ -12,6 +12,7 @@ vértices hasta el píxel final, está escrita en este crate en Rust.
 | `mesh` | Mallas de triángulos indexadas y primitivas: cubo, plano y esfera. |
 | `scene` | Cámara, materiales (difuso, brillante, tablero de ajedrez), luz solar, cielo y niebla. Cada objeto guarda su posición del cuadro anterior. |
 | `raster` | **El rasterizador propio**, descrito abajo. |
+| `ftx` | **FTX**: trazado de rayos básico (sombras y reflejos). |
 | `pipeline` | El bucle de cuadros conectado al controlador de FrameBoost. |
 | `image` | Mapeo de tonos, codificación sRGB y salida en PPM. |
 | `demo` | Un mundo animado de prueba. |
@@ -34,6 +35,36 @@ vértices hasta el píxel final, está escrita en este crate en Rust.
    cuadro y las del anterior. Sin esto no se puede generar cuadros.
 8. **Sombreado Blinn–Phong**, luz ambiental hemisférica, sol en el cielo y
    niebla exponencial.
+9. **Iluminación diferida**: primero se decide qué superficie ve cada píxel y
+   después se ilumina una sola vez por píxel. Así no se gastan rayos en
+   píxeles que luego quedan tapados.
+
+## FTX: trazado de rayos básico
+
+FTX es **híbrido**, igual que el trazado de rayos en los juegos: el
+rasterizador sigue decidiendo qué ve la cámara (es mucho más barato para eso)
+y los rayos se usan solo para lo que el rasterizador no puede responder.
+
+- **BVH propia** (jerarquía de volúmenes envolventes): se reconstruye en cada
+  cuadro porque los objetos se mueven. Divide por la mediana en el eje más
+  largo. Un test la compara con fuerza bruta en 2000 rayos aleatorios.
+- **Intersección**: prueba de "slabs" para las cajas y Möller–Trumbore para
+  los triángulos.
+- **Sombras duras**: un rayo de sombra hacia el sol por cada píxel iluminado.
+- **Reflejos de espejo**: recursivos, con límite de rebotes (`--bounces`,
+  por defecto 2) y Fresnel de Schlick (más reflejo en ángulos rasantes).
+- FTX cambia el **color**, nunca la **profundidad** ni los **vectores de
+  movimiento** (un test lo garantiza), porque FrameBoost reconstruye con ellos.
+
+En el demo, la esfera es un espejo (reflectividad 0.75), el suelo refleja un
+poco (0.15) y los cubos casi nada (0.1).
+
+**Lo interesante con FrameBoost:** con tiempo real medido a 480x270, sin FTX
+el motor se queda en nativo a ~16 ms por cuadro; con FTX un cuadro nativo
+cuesta varias veces más y el controlador sube por la escalera para
+recuperarlo, como DLSS con RTX. Además, los reflejos se mueven sobre
+superficies quietas: los vectores de movimiento no los describen, y la señal
+de "motion residual" existe justamente para detectar eso.
 
 ## Cómo encaja con FrameBoost
 
@@ -52,6 +83,8 @@ En cada cuadro, `Engine::frame`:
 cargo run --release -p frameboost-engine                    # mide el tiempo real
 cargo run --release -p frameboost-engine -- --fps 240       # objetivo exigente
 cargo run --release -p frameboost-engine -- --native-ms 90 --size 480x270 --out cuadros/
+cargo run --release -p frameboost-engine -- --no-ftx        # sin trazado de rayos
+cargo run --release -p frameboost-engine -- --bounces 4     # más rebotes de reflejo
 cargo test -p frameboost-engine
 ```
 
@@ -60,7 +93,9 @@ sean reproducibles. `--out` guarda los cuadros presentados como imágenes PPM.
 
 ## Límites (a propósito, es básico)
 
-- Sin sombras, sin texturas de imagen y sin antialiasing: a lo lejos el
-  tablero de ajedrez muestra aliasing.
+- Sombras duras (un solo rayo, sin penumbra) y reflejos de espejo perfectos:
+  sin reflejos borrosos, refracción ni iluminación global.
+- Sin texturas de imagen y sin antialiasing: a lo lejos el tablero de
+  ajedrez muestra aliasing.
 - Un solo hilo de CPU.
 - Las normales solo son correctas con rotación y escala uniforme.

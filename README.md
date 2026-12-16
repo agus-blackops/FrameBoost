@@ -318,6 +318,24 @@ here rather than borrowed from a graphics API:
 - Blinn–Phong shading, hemispheric ambient, fog, procedural materials, and
   PPM output with sRGB encoding.
 
+- A **deferred** lighting pass: the rasterizer records which surface each
+  pixel sees, and lighting runs once per pixel after every triangle is in.
+
+**FTX** is the engine's basic ray tracing, layered on top the way real-time
+ray tracing is done in games: rasterization still answers "what does the
+camera see", and rays answer only what it cannot. A BVH over every world
+triangle is rebuilt each frame (median split, verified against brute force);
+each lit pixel traces a **shadow ray** toward the sun, and reflective
+materials trace **mirror reflections** with Schlick Fresnel, up to a bounce
+limit. FTX changes color and never depth or motion — a test holds it to that.
+
+It is also the honest stress test for the controller. With real measured
+frame time at 480x270, rasterization alone holds native at ~16 ms; with FTX
+on, a native frame costs several times that, and the controller climbs the
+ladder to buy it back. And reflections are the textbook content motion
+vectors do not describe — a reflection slides across a floor that is not
+moving — which is exactly what the motion-residual signal is there to catch.
+
 Its demo world (spinning cubes, a bouncing sphere, a fence of thin posts, a
 whip pan, and a cut the renderer does not announce) runs through
 `Engine::frame`, which is the integration `frameboost-core` leaves out:
@@ -329,7 +347,7 @@ the ladder's cost model with `--native-ms` for reproducible runs.
 ## Running it
 
 ```sh
-cargo test --workspace                       # 128 tests
+cargo test --workspace                       # 134 tests
 cargo run --release -p frameboost-engine     # render the demo world through the loop
 cargo run --release -p frameboost-engine -- --native-ms 90 --out frames/
 cargo run --release -p frameboost-sim        # all six scenarios

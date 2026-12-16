@@ -39,7 +39,8 @@ impl DemoWorld {
         let mut objects = vec![Object::new(
             floor,
             Mat4::IDENTITY,
-            Material::checker(vec3(0.75, 0.75, 0.72), vec3(0.18, 0.20, 0.24), 30.0),
+            Material::checker(vec3(0.75, 0.75, 0.72), vec3(0.18, 0.20, 0.24), 30.0)
+                .with_reflectivity(0.15),
         )];
         let colors = [
             vec3(0.85, 0.20, 0.15),
@@ -50,13 +51,14 @@ impl DemoWorld {
             objects.push(Object::new(
                 cube.clone(),
                 Mat4::IDENTITY,
-                Material::glossy(c, 0.4, 32.0),
+                Material::glossy(c, 0.4, 32.0).with_reflectivity(0.1),
             ));
         }
         objects.push(Object::new(
             sphere,
             Mat4::IDENTITY,
-            Material::glossy(vec3(0.9, 0.9, 0.95), 0.8, 64.0),
+            // Under FTX this is a mirror ball.
+            Material::glossy(vec3(0.9, 0.9, 0.95), 0.8, 64.0).with_reflectivity(0.75),
         ));
         // A fence of thin posts: hard for any upscaler.
         for i in 0..14 {

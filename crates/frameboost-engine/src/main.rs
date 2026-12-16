@@ -10,11 +10,14 @@
 //!                     cost of one native frame             (default: measure)
 //!   --out DIR         write presented frames as PPM into DIR
 //!   --every K         with --out, keep every Kth presented frame (default 10)
+//!   --no-ftx          rasterize only, no FTX ray tracing
+//!   --bounces N       FTX reflection depth                 (default 2)
 //! ```
 
 use std::process::ExitCode;
 
 use frameboost_engine::demo::DemoWorld;
+use frameboost_engine::ftx::FtxConfig;
 use frameboost_engine::image::save_ppm;
 use frameboost_engine::pipeline::{Engine, EngineConfig, FrameClock, Judgement};
 
@@ -26,7 +29,9 @@ const USAGE: &str = "usage: frameboost-engine [options]
   --native-ms MS    model frame time instead of measuring it; MS is the
                     cost of one native frame             (default: measure)
   --out DIR         write presented frames as PPM into DIR
-  --every K         with --out, keep every Kth presented frame (default 10)";
+  --every K         with --out, keep every Kth presented frame (default 10)
+  --no-ftx          rasterize only, no FTX ray tracing
+  --bounces N       FTX reflection depth                 (default 2)";
 
 struct Args {
     frames: u32,
@@ -36,6 +41,8 @@ struct Args {
     native_ms: Option<f64>,
     out: Option<String>,
     every: u32,
+    ftx: bool,
+    bounces: u32,
 }
 
 fn parse() -> Result<Args, String> {
@@ -47,6 +54,8 @@ fn parse() -> Result<Args, String> {
         native_ms: None,
         out: None,
         every: 10,
+        ftx: true,
+        bounces: 2,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -57,6 +66,8 @@ fn parse() -> Result<Args, String> {
             "--fps" => a.fps = val()?.parse().map_err(|e| bad(&e))?,
             "--native-ms" => a.native_ms = Some(val()?.parse().map_err(|e| bad(&e))?),
             "--out" => a.out = Some(val()?),
+            "--no-ftx" => a.ftx = false,
+            "--bounces" => a.bounces = val()?.parse().map_err(|e| bad(&e))?,
             "--every" => a.every = val()?.parse::<u32>().map_err(|e| bad(&e))?.max(1),
             "--size" => {
                 let v = val()?;
@@ -105,6 +116,10 @@ fn main() -> ExitCode {
         output_height: args.height,
         target_fps: args.fps,
         clock,
+        ftx: args.ftx.then_some(FtxConfig {
+            max_bounces: args.bounces,
+            ..FtxConfig::default()
+        }),
         ..EngineConfig::default()
     });
     let mut world = DemoWorld::new();
@@ -117,12 +132,14 @@ fn main() -> ExitCode {
     let mut elapsed_ns = 0u128;
     let mut triangles = 0u64;
     let mut fragments = 0u64;
+    let mut rays = 0u64;
 
     for _ in 0..args.frames {
         let r = engine.frame(&world.scene);
         elapsed_ns += r.frame_ns as u128;
         triangles += r.stats.triangles_rasterized as u64;
         fragments += r.stats.fragments_shaded;
+        rays += r.stats.rays;
 
         if r.index % 6 == 0 {
             ladder.push(char::from(b'0' + r.level));
@@ -192,6 +209,14 @@ fn main() -> ExitCode {
     println!("presented frames    {presented_total} ({generated_total} generated)");
     println!("triangles drawn     {triangles}");
     println!("fragments shaded    {fragments}");
+    if args.ftx {
+        println!(
+            "FTX rays traced     {rays} ({:.1} per rendered frame, k)",
+            rays as f64 / args.frames as f64 / 1e3
+        );
+    } else {
+        println!("FTX                 off");
+    }
     println!(
         "frame time ({})  {:.2} ms mean",
         if args.native_ms.is_some() {

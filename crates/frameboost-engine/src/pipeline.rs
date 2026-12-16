@@ -26,7 +26,8 @@ use frameboost_core::{
     Signals, Verdict,
 };
 
-use crate::raster::{render, RenderStats};
+use crate::ftx::FtxConfig;
+use crate::raster::{render_with, RenderStats};
 use crate::scene::Scene;
 
 /// Where frame time comes from.
@@ -54,6 +55,8 @@ pub struct EngineConfig {
     pub clock: FrameClock,
     /// RCAS sharpening after upscaling, `0..=1`.
     pub sharpness: f32,
+    /// FTX ray tracing; `None` renders with rasterization only.
+    pub ftx: Option<FtxConfig>,
 }
 
 impl Default for EngineConfig {
@@ -64,6 +67,7 @@ impl Default for EngineConfig {
             target_fps: 60.0,
             clock: FrameClock::Measured,
             sharpness: 0.5,
+            ftx: Some(FtxConfig::default()),
         }
     }
 }
@@ -174,7 +178,7 @@ impl Engine {
             self.last_level = Some(plan.level);
         }
 
-        let (cur, stats) = render(scene, plan.render_width, plan.render_height);
+        let (cur, stats) = render_with(scene, plan.render_width, plan.render_height, self.cfg.ftx);
 
         let prev = self
             .prev

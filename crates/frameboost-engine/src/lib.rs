@@ -16,6 +16,8 @@
 //!   the top-left fill rule, back-face culling, perspective-correct
 //!   interpolation, a linear depth buffer, Blinn–Phong shading, fog, and
 //!   **per-pixel motion vectors** for camera and object motion.
+//! - [`ftx`] — **FTX**, basic ray tracing: a per-frame BVH, hard shadows
+//!   and mirror reflections, layered on the rasterizer (hybrid rendering).
 //! - [`pipeline`] — the frame loop: the FrameBoost controller picks a rung,
 //!   the rasterizer draws at that rung's resolution, the signals are
 //!   measured, and the frame is upscaled and, when trusted, frame-generated.
@@ -46,6 +48,7 @@
 #![warn(missing_docs)]
 
 pub mod demo;
+pub mod ftx;
 pub mod image;
 pub mod math;
 pub mod mesh;
@@ -53,8 +56,9 @@ pub mod pipeline;
 pub mod raster;
 pub mod scene;
 
+pub use ftx::{Bvh, FtxConfig, Ray};
 pub use math::{vec3, Mat4, Vec3, Vec4};
 pub use mesh::{Mesh, Vertex};
 pub use pipeline::{Engine, EngineConfig, FrameClock, FrameReport, Judgement, PresentedFrame};
-pub use raster::{render, RenderStats};
+pub use raster::{render, render_with, RenderStats};
 pub use scene::{Camera, Lighting, Material, Object, Scene};

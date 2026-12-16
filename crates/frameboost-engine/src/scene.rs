@@ -71,6 +71,9 @@ pub struct Material {
     pub shininess: f32,
     /// Light emitted regardless of lighting.
     pub emissive: Vec3,
+    /// Mirror reflectance at normal incidence, `0..=1`. Only used by FTX
+    /// ray tracing ([`crate::ftx`]); without it the surface is not reflective.
+    pub reflectivity: f32,
 }
 
 impl Material {
@@ -82,7 +85,14 @@ impl Material {
             specular: 0.0,
             shininess: 16.0,
             emissive: Vec3::ZERO,
+            reflectivity: 0.0,
         }
+    }
+
+    /// The same material, reflective under FTX.
+    pub fn with_reflectivity(mut self, r: f32) -> Self {
+        self.reflectivity = r.clamp(0.0, 1.0);
+        self
     }
 
     /// A glossy surface.

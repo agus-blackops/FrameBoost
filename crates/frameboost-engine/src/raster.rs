@@ -17,13 +17,18 @@
 //! 5. **Perspective-correct interpolation** of every attribute (`attr / w`,
 //!    then divide by interpolated `1 / w`). Affine interpolation is what made
 //!    early-console textures swim.
-//! 6. **Depth test** on linear view depth, then **shade** and write color,
-//!    depth and motion.
+//! 6. **Depth test** on linear view depth, then write depth, motion and the
+//!    *surface* (position, normal, UV, object) — not a color.
+//! 7. **Shade**, once per pixel, after every triangle is in. This is a
+//!    deferred renderer: a fragment that a nearer one later covers is never
+//!    lit. That matters little for plain lighting and a great deal for FTX,
+//!    where shading a pixel means tracing rays ([`crate::ftx`]).
 
 use frameboost_core::{DepthBuffer, GBuffer, ImageBuffer, MotionBuffer};
 
+use crate::ftx::{FtxConfig, Surface, Tracer};
 use crate::math::{vec3, Mat4, Vec3, Vec4};
-use crate::scene::{Lighting, Material, Scene};
+use crate::scene::Scene;
 
 /// Sub-pixel precision: 8 bits, so positions snap to 1/256 pixel.
 const SUBPIXEL_BITS: u32 = 8;
@@ -37,8 +42,12 @@ pub struct RenderStats {
     pub triangles_submitted: u32,
     /// Triangles that reached the scan stage after clipping and culling.
     pub triangles_rasterized: u32,
-    /// Fragments that passed the depth test and were shaded.
+    /// Fragments that passed the depth test when they were drawn.
     pub fragments_shaded: u64,
+    /// Pixels lit in the deferred pass (sky excluded).
+    pub pixels_lit: u64,
+    /// Rays traced by FTX; zero with FTX off.
+    pub rays: u64,
 }
 
 /// A vertex after the vertex stage, in clip space.
@@ -76,19 +85,15 @@ struct ScreenVertex {
     v: ClipVertex,
 }
 
-/// Per-frame constants every fragment needs.
-struct FrameConsts<'a> {
-    width: u32,
-    height: u32,
-    eye: Vec3,
-    lighting: &'a Lighting,
-}
-
 /// Render-target planes.
 struct Targets {
+    width: u32,
+    height: u32,
     color: ImageBuffer,
     depth: DepthBuffer,
     motion: MotionBuffer,
+    /// What each pixel sees; `None` is sky.
+    surface: Vec<Option<Surface>>,
 }
 
 /// Render `scene` into a fresh G-buffer of `width` x `height`.
@@ -100,6 +105,22 @@ struct Targets {
 /// # Panics
 /// If either dimension is zero.
 pub fn render(scene: &Scene, width: u32, height: u32) -> (GBuffer, RenderStats) {
+    render_with(scene, width, height, None)
+}
+
+/// [`render`], with FTX ray tracing when `ftx` is given.
+///
+/// Motion vectors and depth are identical either way: rays change what a
+/// pixel looks like, never which surface it shows.
+///
+/// # Panics
+/// If either dimension is zero.
+pub fn render_with(
+    scene: &Scene,
+    width: u32,
+    height: u32,
+    ftx: Option<FtxConfig>,
+) -> (GBuffer, RenderStats) {
     assert!(width > 0 && height > 0, "render target must be non-empty");
     let aspect = width as f32 / height as f32;
     let cam = &scene.camera;
@@ -108,21 +129,18 @@ pub fn render(scene: &Scene, width: u32, height: u32) -> (GBuffer, RenderStats) 
     let prev_view_proj = prev.projection(aspect) * prev.view();
 
     let mut t = Targets {
+        width,
+        height,
+        surface: vec![None; (width as usize) * (height as usize)],
         color: ImageBuffer::zeroed(width, height),
         depth: DepthBuffer::new(width, height, cam.far),
         motion: MotionBuffer::zeroed(width, height),
     };
     draw_sky(scene, &prev_view_proj, &mut t);
 
-    let k = FrameConsts {
-        width,
-        height,
-        eye: cam.eye,
-        lighting: &scene.lighting,
-    };
     let mut stats = RenderStats::default();
 
-    for obj in &scene.objects {
+    for (oi, obj) in scene.objects.iter().enumerate() {
         let model = obj.transform;
         let prev_mvp = prev_view_proj * obj.prev_transform;
         let verts: Vec<ClipVertex> = obj
@@ -149,12 +167,7 @@ pub fn render(scene: &Scene, width: u32, height: u32) -> (GBuffer, RenderStats) 
             }
             let poly = clip_near(&tri);
             for i in 1..poly.len().saturating_sub(1) {
-                let drawn = raster_triangle(
-                    [&poly[0], &poly[i], &poly[i + 1]],
-                    &obj.material,
-                    &k,
-                    &mut t,
-                );
+                let drawn = raster_triangle([&poly[0], &poly[i], &poly[i + 1]], oi as u32, &mut t);
                 if let Some(n) = drawn {
                     stats.triangles_rasterized += 1;
                     stats.fragments_shaded += n;
@@ -162,6 +175,19 @@ pub fn render(scene: &Scene, width: u32, height: u32) -> (GBuffer, RenderStats) 
             }
         }
     }
+
+    // Deferred lighting: one shade per visible pixel.
+    let mut tracer = Tracer::new(scene, ftx);
+    for y in 0..height {
+        for x in 0..width {
+            if let Some(s) = &t.surface[(y * width + x) as usize] {
+                let c = tracer.shade(s, cam.eye, t.depth.at(x, y), 0);
+                t.color.set(x, y, [c.x, c.y, c.z, 1.0]);
+                stats.pixels_lit += 1;
+            }
+        }
+    }
+    stats.rays = tracer.rays();
 
     (GBuffer::new(t.color, t.depth, t.motion), stats)
 }
@@ -274,13 +300,9 @@ fn to_screen(v: &ClipVertex, w: u32, h: u32) -> ScreenVertex {
 
 /// Scan-convert one clipped triangle. Returns the number of fragments shaded,
 /// or `None` if it was culled.
-fn raster_triangle(
-    tri: [&ClipVertex; 3],
-    material: &Material,
-    k: &FrameConsts,
-    t: &mut Targets,
-) -> Option<u64> {
-    let mut s = tri.map(|v| to_screen(v, k.width, k.height));
+fn raster_triangle(tri: [&ClipVertex; 3], object: u32, t: &mut Targets) -> Option<u64> {
+    let (width, height) = (t.width, t.height);
+    let mut s = tri.map(|v| to_screen(v, width, height));
 
     // Counter-clockwise in NDC (y up) is clockwise on screen (y down), which
     // makes the edge-function area *negative*. Positive area is a back face.
@@ -297,9 +319,9 @@ fn raster_triangle(
     let miny = s.iter().map(|v| v.y).min()?;
     let maxy = s.iter().map(|v| v.y).max()?;
     let x0 = first_pixel(minx).max(0);
-    let x1 = last_pixel(maxx).min(k.width as i64 - 1);
+    let x1 = last_pixel(maxx).min(width as i64 - 1);
     let y0 = first_pixel(miny).max(0);
-    let y1 = last_pixel(maxy).min(k.height as i64 - 1);
+    let y1 = last_pixel(maxy).min(height as i64 - 1);
     if x0 > x1 || y0 > y1 {
         return Some(0);
     }
@@ -343,7 +365,6 @@ fn raster_triangle(
                 a.v.uv[0] * b0 + b.v.uv[0] * b1 + c.v.uv[0] * b2,
                 a.v.uv[1] * b0 + b.v.uv[1] * b1 + c.v.uv[1] * b2,
             ];
-            let col = shade(material, k.lighting, k.eye, world, normal, uv, depth);
 
             let pc = Vec4::new(
                 a.v.prev_clip.x * b0 + b.v.prev_clip.x * b1 + c.v.prev_clip.x * b2,
@@ -352,52 +373,27 @@ fn raster_triangle(
                 a.v.prev_clip.w * b0 + b.v.prev_clip.w * b1 + c.v.prev_clip.w * b2,
             );
             let mv = if pc.w > 1e-6 {
-                let (qx, qy) = ndc_to_screen(pc.x / pc.w, pc.y / pc.w, k.width, k.height);
+                let (qx, qy) = ndc_to_screen(pc.x / pc.w, pc.y / pc.w, width, height);
                 [qx - (px as f32 + 0.5), qy - (py as f32 + 0.5)]
             } else {
                 // Behind last frame's camera: no meaningful history. A large
                 // vector sends reprojection off-screen, which is the honest
                 // answer — this pixel is a disocclusion.
-                [k.width as f32 * 4.0, 0.0]
+                [width as f32 * 4.0, 0.0]
             };
 
-            t.color.set(ux, uy, [col.x, col.y, col.z, 1.0]);
+            t.surface[(uy * width + ux) as usize] = Some(Surface {
+                world,
+                normal,
+                uv,
+                object,
+            });
             t.depth.set(ux, uy, depth);
             t.motion.set(ux, uy, mv);
             shaded += 1;
         }
     }
     Some(shaded)
-}
-
-/// Blinn–Phong with hemispheric ambient and exponential fog.
-fn shade(
-    m: &Material,
-    l: &Lighting,
-    eye: Vec3,
-    world: Vec3,
-    normal: Vec3,
-    uv: [f32; 2],
-    depth: f32,
-) -> Vec3 {
-    let base = m.base_color(uv);
-    let view = (eye - world).normalize();
-    let ndl = normal.dot(l.sun_dir).max(0.0);
-    let ambient = l.ground.lerp(l.sky_top, normal.y * 0.5 + 0.5) * 0.45;
-    let diffuse = l.sun_color * ndl;
-    let spec = if ndl > 0.0 && m.specular > 0.0 {
-        let h = (l.sun_dir + view).normalize();
-        normal.dot(h).max(0.0).powf(m.shininess) * m.specular
-    } else {
-        0.0
-    };
-    let lit = base.mul_elem(ambient + diffuse) + l.sun_color * spec + m.emissive;
-    if l.fog_density > 0.0 {
-        let f = (-l.fog_density * depth).exp();
-        l.sky_horizon.lerp(lit, f)
-    } else {
-        lit
-    }
 }
 
 /// Mean color of a buffer; handy for tests and for spotting a black frame.
@@ -416,7 +412,7 @@ mod tests {
 
     use super::*;
     use crate::mesh::Mesh;
-    use crate::scene::{Camera, Object};
+    use crate::scene::{Camera, Material, Object};
 
     fn flat_scene() -> Scene {
         let mut s = Scene::default();
@@ -565,5 +561,21 @@ mod tests {
         assert!(g.depth.at(32, 47) < s.camera.far);
         assert_eq!(g.depth.at(32, 0), s.camera.far);
         assert!(g.depth.as_slice().iter().all(|d| d.is_finite() && *d > 0.0));
+    }
+
+    #[test]
+    fn ftx_changes_color_but_never_depth_or_motion() {
+        // FrameBoost reconstructs from depth and motion. If ray tracing moved
+        // either, every temporal pass would be working from the wrong
+        // geometry.
+        let mut world = crate::demo::DemoWorld::new();
+        world.step();
+        let (plain, a) = render(&world.scene, 64, 36);
+        let (traced, b) = render_with(&world.scene, 64, 36, Some(FtxConfig::default()));
+        assert_eq!(plain.depth, traced.depth);
+        assert_eq!(plain.motion, traced.motion);
+        assert_ne!(plain.color, traced.color);
+        assert_eq!(a.rays, 0);
+        assert!(b.rays >= b.pixels_lit, "fewer rays than lit pixels");
     }
 }
