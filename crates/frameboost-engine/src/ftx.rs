@@ -25,6 +25,8 @@
 //! photo-consistency signal (motion residual), not through geometry — which is
 //! the reason that signal exists.
 
+use std::borrow::Cow;
+
 use crate::math::{vec3, Vec3};
 use crate::scene::Scene;
 
@@ -409,18 +411,35 @@ impl Bvh {
 /// Shades surfaces, tracing rays when FTX is on.
 pub struct Tracer<'a> {
     scene: &'a Scene,
-    bvh: Option<Bvh>,
+    bvh: Option<Cow<'a, Bvh>>,
     cfg: FtxConfig,
     rays: u64,
 }
 
 impl<'a> Tracer<'a> {
-    /// A tracer for `scene`. With `cfg` of `None`, nothing is traced and
-    /// shading is plain rasterizer lighting.
+    /// Whether `cfg` traces any rays at all, and so needs a [`Bvh`].
+    pub fn needs_bvh(cfg: Option<FtxConfig>) -> bool {
+        cfg.is_some_and(|c| c.shadows || (c.reflections && c.max_bounces > 0))
+    }
+
+    /// A tracer for `scene` that builds its own BVH. With `cfg` of `None`,
+    /// nothing is traced and shading is plain rasterizer lighting.
     pub fn new(scene: &'a Scene, cfg: Option<FtxConfig>) -> Self {
-        let bvh = cfg
-            .filter(|c| c.shadows || (c.reflections && c.max_bounces > 0))
-            .map(|_| Bvh::build(scene));
+        let bvh = Self::needs_bvh(cfg).then(|| Cow::Owned(Bvh::build(scene)));
+        Self::from_parts(scene, bvh, cfg)
+    }
+
+    /// A tracer sharing an already-built BVH. This is how several threads
+    /// shade one frame: one tree, one tracer each.
+    pub fn with_bvh(scene: &'a Scene, bvh: Option<&'a Bvh>, cfg: Option<FtxConfig>) -> Self {
+        let bvh = Self::needs_bvh(cfg)
+            .then_some(bvh)
+            .flatten()
+            .map(Cow::Borrowed);
+        Self::from_parts(scene, bvh, cfg)
+    }
+
+    fn from_parts(scene: &'a Scene, bvh: Option<Cow<'a, Bvh>>, cfg: Option<FtxConfig>) -> Self {
         Tracer {
             scene,
             bvh,

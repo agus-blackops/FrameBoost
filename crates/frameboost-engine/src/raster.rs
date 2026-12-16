@@ -26,7 +26,7 @@
 
 use frameboost_core::{DepthBuffer, GBuffer, ImageBuffer, MotionBuffer};
 
-use crate::ftx::{FtxConfig, Surface, Tracer};
+use crate::ftx::{Bvh, FtxConfig, Surface, Tracer};
 use crate::math::{vec3, Mat4, Vec3, Vec4};
 use crate::scene::Scene;
 
@@ -176,18 +176,51 @@ pub fn render_with(
         }
     }
 
-    // Deferred lighting: one shade per visible pixel.
-    let mut tracer = Tracer::new(scene, ftx);
-    for y in 0..height {
-        for x in 0..width {
-            if let Some(s) = &t.surface[(y * width + x) as usize] {
-                let c = tracer.shade(s, cam.eye, t.depth.at(x, y), 0);
-                t.color.set(x, y, [c.x, c.y, c.z, 1.0]);
-                stats.pixels_lit += 1;
-            }
-        }
+    // Deferred lighting: one shade per visible pixel, split into bands of
+    // rows across every core. Pixels are independent, so the only shared
+    // state is read-only: the surface buffer, depth, and one BVH.
+    let bvh = Tracer::needs_bvh(ftx).then(|| Bvh::build(scene));
+    let threads = std::thread::available_parallelism()
+        .map_or(1, |n| n.get())
+        .min(height as usize)
+        .max(1);
+    let rows_per = (height as usize).div_ceil(threads);
+    let (surface, depth) = (&t.surface, &t.depth);
+    let w = width as usize;
+    let eye = cam.eye;
+    let totals: Vec<(u64, u64)> = std::thread::scope(|sc| {
+        let handles: Vec<_> = t
+            .color
+            .as_mut_slice()
+            .chunks_mut(rows_per * w)
+            .enumerate()
+            .map(|(band, color)| {
+                let bvh = bvh.as_ref();
+                sc.spawn(move || {
+                    let mut tracer = Tracer::with_bvh(scene, bvh, ftx);
+                    let mut lit = 0u64;
+                    for (i, px) in color.iter_mut().enumerate() {
+                        let idx = band * rows_per * w + i;
+                        if let Some(s) = &surface[idx] {
+                            let (x, y) = ((idx % w) as u32, (idx / w) as u32);
+                            let c = tracer.shade(s, eye, depth.at(x, y), 0);
+                            *px = [c.x, c.y, c.z, 1.0];
+                            lit += 1;
+                        }
+                    }
+                    (lit, tracer.rays())
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().expect("shading thread panicked"))
+            .collect()
+    });
+    for (lit, rays) in totals {
+        stats.pixels_lit += lit;
+        stats.rays += rays;
     }
-    stats.rays = tracer.rays();
 
     (GBuffer::new(t.color, t.depth, t.motion), stats)
 }
