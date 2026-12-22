@@ -1,0 +1,330 @@
+package wallop.gfx;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import wallop.Plataforma;
+import wallop.math.M4;
+import wallop.math.V;
+
+/**
+ * Wallop graphics. A frame: shadow maps, the scene in HDR, ambient occlusion, bloom, sun rays, the final grade,
+ * edge smoothing, and the interface on top.
+ */
+public final class Renderer {
+    /** 0 low, 1 medium, 2 high. */
+    public int quality = 2;
+    /** Size of the 3D image against the screen; the game lowers it when frames take too long. */
+    public float scale = 1f;
+    public final Camara cam = new Camara();
+    public Ambiente env = new Ambiente();
+    public Lote statics = new Lote();
+    public final Lote dyn = new Lote(), glass = new Lote();
+    public final ArrayList<Piel.Dibujo> chars = new ArrayList<>();
+    public float time;
+    /** Lens: focus distance and strength of the blur (0 = everything sharp); colour fade over the picture; aberration. */
+    public float focus = 6f, blur = 0f, aberration = 0f; public final float[] fade = {0, 0, 0, 0};
+    public int w, h, target;                      // screen size and the framebuffer that shows it
+    public boolean hdr, ready;
+    public String info = "";
+    public int drawn, calls;
+
+    private final HashMap<String, Piel> pieles = new HashMap<>();
+    private int pObj, pObjSh, pChar, pCharSh, pSky, pMark, pPart, pWater, pAo, pAoB, pDown, pUp, pRays, pFinal, pFxaa;
+    private final HashMap<Long, Integer> locs = new HashMap<>();
+    private int inst, empty, quadInst, vMark, vPart, bMark, bPart, vWater, nWater, bWater;
+    private int texA, texN, texChispas, texMarcas;
+    private FloatBuffer buf = floats(20 * 4096);
+    // targets
+    private int sw, sh, shSize, fShadow, tShadow, fScene, tScene, tDepth, fAo, tAo, fAo2, tAo2, fLdr, tLdr, fRays, tRays;
+    private final int[] fBl = new int[6], tBl = new int[6], bw = new int[6], bh = new int[6];
+    private final float[][] shVp = {new float[16], new float[16]};
+    private final float[] shBoth = new float[32], planes = new float[24], lp = new float[32], lc = new float[32], zero = new float[32];
+    private final ArrayList<float[]> lights = new ArrayList<>();
+    private int nLights;
+    private final V sun = new V();
+    private int frame;
+
+    static FloatBuffer floats(int n) { return ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder()).asFloatBuffer(); }
+
+    public Piel piel(String name) {
+        Piel p = pieles.get(name);
+        if (p == null) { p = new Piel(name); if (ready) p.upload(); else p.load(); pieles.put(name, p); }
+        return p;
+    }
+    public void light(float x, float y, float z, float radius, float r, float g, float b) {
+        if (nLights == lights.size()) lights.add(new float[8]);
+        float[] l = lights.get(nLights++); l[0] = x; l[1] = y; l[2] = z; l[3] = radius; l[4] = r; l[5] = g; l[6] = b;
+        float dx = x - cam.pos.x, dy = y - cam.pos.y, dz = z - cam.pos.z; l[7] = (r + g + b) * radius * radius / (4f + dx * dx + dy * dy + dz * dz);
+    }
+
+    // ------------------------------------------------------------------------------------- setup ----
+
+    private static int prog(String vs, String fs) { String h = GL.gl.header(); return GL.gl.program(h + vs, h + fs); }
+    private int u(int p, String n) {
+        long k = ((long) p << 32) ^ n.hashCode(); Integer v = locs.get(k);
+        if (v == null) { v = GL.gl.uniform(p, n); locs.put(k, v); }
+        return v;
+    }
+
+    /** Creates everything on the GPU; called again if the phone throws the context away. */
+    public void init() {
+        GL g = GL.gl; locs.clear(); fShadow = fScene = 0; shSize = 0; sw = 0;
+        String ver = g.string(GL.VERSION), ext = g.string(GL.EXTENSIONS);
+        hdr = !ver.contains("ES") || ver.contains("ES 3.2") || ext.contains("EXT_color_buffer_float") || ext.contains("EXT_color_buffer_half_float");
+        info = ver + " · " + g.string(GL.RENDERER);
+        pObj = prog(Glsl.OBJ_VS, Glsl.OBJ_FS); pObjSh = prog(Glsl.OBJ_SH_VS, Glsl.NULL_FS); pChar = prog(Glsl.CHAR_VS, Glsl.CHAR_FS); pCharSh = prog(Glsl.CHAR_SH_VS, Glsl.NULL_FS);
+        pSky = prog(Glsl.SKY_VS, Glsl.SKY_FS); pMark = prog(Glsl.MARK_VS, Glsl.MARK_FS); pPart = prog(Glsl.PART_VS, Glsl.PART_FS); pWater = prog(Glsl.WATER_VS, Glsl.WATER_FS);
+        pAo = prog(Glsl.FULL_VS, Glsl.AO_FS); pAoB = prog(Glsl.FULL_VS, Glsl.AOBLUR_FS); pDown = prog(Glsl.FULL_VS, Glsl.DOWN_FS); pUp = prog(Glsl.FULL_VS, Glsl.UP_FS); pRays = prog(Glsl.FULL_VS, Glsl.RAYS_FS); pFinal = prog(Glsl.FULL_VS, Glsl.FINAL_FS); pFxaa = prog(Glsl.FULL_VS, Glsl.FXAA_FS);
+        Mallas.make();
+        inst = g.buffer(); empty = g.vao();
+        for (Mesh m : Mesh.all) m.upload(inst);
+        for (Piel p : pieles.values()) p.upload();
+        bMark = g.buffer(); vMark = quads(bMark); bPart = g.buffer(); vPart = quads(bPart);
+        water();
+        textures();
+        texChispas = picture("ui/chispas.png", true); texMarcas = picture("ui/marcas.png", true);
+        ready = true;
+        check("init");
+    }
+    private int quads(int b) {
+        GL g = GL.gl; int v = g.vao(); g.bindVao(v); g.bindBuffer(GL.ARRAY, b);
+        for (int i = 0; i < 4; i++) { g.attrib(i, 4, GL.FLOAT, false, 64, i * 16); g.enableAttrib(i); g.divisor(i, 1); }
+        g.bindVao(0); return v;
+    }
+    private void water() {
+        // rings of a grid that get coarser with the distance
+        GL g = GL.gl; int n = 64; float[] c = new float[n + 1];
+        for (int i = 0; i <= n; i++) { float t = i / (float) n * 2 - 1; c[i] = Math.signum(t) * (float) Math.pow(Math.abs(t), 2.4) * 640f; }
+        FloatBuffer f = floats(n * n * 12); for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) { f.put(c[i]).put(c[j]).put(c[i]).put(c[j + 1]).put(c[i + 1]).put(c[j + 1]).put(c[i]).put(c[j]).put(c[i + 1]).put(c[j + 1]).put(c[i + 1]).put(c[j]); }
+        f.flip(); nWater = n * n * 6; vWater = g.vao(); g.bindVao(vWater); bWater = g.buffer(); g.bindBuffer(GL.ARRAY, bWater); g.data(GL.ARRAY, f, GL.STATIC_DRAW); g.attrib(0, 2, GL.FLOAT, false, 8, 0); g.enableAttrib(0); g.bindVao(0);
+    }
+    private void textures() {
+        GL g = GL.gl; int n = Mat.FILE.length, S = quality == 0 ? 256 : 512;
+        texA = array(S, n); texN = array(S, n);
+        ByteBuffer a = ByteBuffer.allocateDirect(S * S * 4), b = ByteBuffer.allocateDirect(S * S * 4);
+        for (int i = 0; i < n; i++) {
+            Plataforma.Imagen A = Plataforma.p.image("tex/" + Mat.FILE[i] + "_a.jpg"), N = Plataforma.p.image("tex/" + Mat.FILE[i] + "_n.jpg"), M = Plataforma.p.image("tex/" + Mat.FILE[i] + "_m.jpg");
+            int k = A.w / S; a.clear(); b.clear();
+            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) {
+                int r = 0, gg = 0, bb = 0, nx = 0, ny = 0, ro = 0, ma = 0, ao = 0;
+                for (int j = 0; j < k; j++) for (int q = 0; q < k; q++) { int o = (y * k + j) * A.w + x * k + q, c = A.argb[o], e = N.argb[o], m = M.argb[o]; r += c >> 16 & 255; gg += c >> 8 & 255; bb += c & 255; nx += e >> 16 & 255; ny += e >> 8 & 255; ro += e & 255; ma += m >> 16 & 255; ao += m >> 8 & 255; }
+                int z = k * k; a.put((byte) (r / z)).put((byte) (gg / z)).put((byte) (bb / z)).put((byte) (ma / z)); b.put((byte) (nx / z)).put((byte) (ny / z)).put((byte) (ro / z)).put((byte) (ao / z));
+            }
+            a.flip(); b.flip();
+            g.bindTexture(GL.TEX2DA, texA); g.sub3D(GL.TEX2DA, 0, 0, 0, i, S, S, 1, GL.RGBA, GL.UBYTE, a);
+            g.bindTexture(GL.TEX2DA, texN); g.sub3D(GL.TEX2DA, 0, 0, 0, i, S, S, 1, GL.RGBA, GL.UBYTE, b);
+        }
+        g.bindTexture(GL.TEX2DA, texA); g.mipmap(GL.TEX2DA); g.bindTexture(GL.TEX2DA, texN); g.mipmap(GL.TEX2DA);
+    }
+    private int array(int S, int n) {
+        GL g = GL.gl; int t = g.texture(); g.bindTexture(GL.TEX2DA, t); g.image3D(GL.TEX2DA, 0, GL.RGBA8, S, S, n, GL.RGBA, GL.UBYTE, null);
+        g.param(GL.TEX2DA, GL.MIN, GL.LINEAR_MIP); g.param(GL.TEX2DA, GL.MAG, GL.LINEAR); g.param(GL.TEX2DA, GL.WRAP_S, GL.REPEAT); g.param(GL.TEX2DA, GL.WRAP_T, GL.REPEAT);
+        if (g.string(GL.EXTENSIONS).contains("texture_filter_anisotropic") || !g.string(GL.VERSION).contains("ES")) g.param(GL.TEX2DA, GL.ANISO, quality == 0 ? 2 : (quality == 1 ? 4 : 8));
+        g.error(); return t;
+    }
+    /** Loads an image as a texture. */
+    public int picture(String asset, boolean mip) {
+        GL g = GL.gl; Plataforma.Imagen m = Plataforma.p.image(asset); ByteBuffer b = ByteBuffer.allocateDirect(m.w * m.h * 4);
+        for (int c : m.argb) b.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) (c >>> 24));
+        b.flip(); int t = g.texture(); g.bindTexture(GL.TEX2D, t); g.image2D(GL.TEX2D, 0, GL.RGBA8, m.w, m.h, GL.RGBA, GL.UBYTE, b);
+        if (mip) g.mipmap(GL.TEX2D);
+        g.param(GL.TEX2D, GL.MIN, mip ? GL.LINEAR_MIP : GL.LINEAR); g.param(GL.TEX2D, GL.MAG, GL.LINEAR); g.param(GL.TEX2D, GL.WRAP_S, GL.CLAMP); g.param(GL.TEX2D, GL.WRAP_T, GL.CLAMP);
+        return t;
+    }
+    static void check(String where) { int e = GL.gl.error(); if (e != 0) throw new RuntimeException("GL 0x" + Integer.toHexString(e) + " en " + where); }
+
+    private int tex(int fmt, int w, int h, int f, int t, int filter) {
+        GL g = GL.gl; int x = g.texture(); g.bindTexture(GL.TEX2D, x); g.image2D(GL.TEX2D, 0, fmt, w, h, f, t, null);
+        g.param(GL.TEX2D, GL.MIN, filter); g.param(GL.TEX2D, GL.MAG, filter); g.param(GL.TEX2D, GL.WRAP_S, GL.CLAMP); g.param(GL.TEX2D, GL.WRAP_T, GL.CLAMP); return x;
+    }
+    private int fboOf(int color, int depth) {
+        GL g = GL.gl; int f = g.fbo(); g.bindFbo(GL.FBO, f);
+        if (color != 0) g.attach(GL.FBO, GL.COLOR0, color); else g.noColor();
+        if (depth != 0) g.attach(GL.FBO, GL.DEPTH_ATT, depth);
+        int s = g.status(); if (s != GL.COMPLETE) throw new RuntimeException("framebuffer 0x" + Integer.toHexString(s)); return f;
+    }
+    private void targets() {
+        GL g = GL.gl;
+        int S = quality == 0 ? 1024 : (quality == 1 ? 1536 : 2048);
+        if (shSize != S) {
+            if (fShadow != 0) { g.deleteFbo(fShadow); g.deleteTexture(tShadow); }
+            shSize = S; tShadow = tex(GL.DEPTH24, S * 2, S, GL.DEPTH, GL.UINT, GL.LINEAR); g.param(GL.TEX2D, GL.COMPARE_MODE, GL.COMPARE_REF); g.param(GL.TEX2D, GL.COMPARE_FUNC, GL.LEQUAL); fShadow = fboOf(0, tShadow);
+        }
+        int nw = Math.max(160, Math.round(w * scale)), nh = Math.max(90, Math.round(h * scale));
+        if (nw == sw && nh == sh) return;
+        if (fScene != 0) { for (int f : new int[]{fScene, fAo, fAo2, fLdr, fRays}) g.deleteFbo(f); for (int t : new int[]{tScene, tDepth, tAo, tAo2, tLdr, tRays}) g.deleteTexture(t); for (int i = 0; i < 6; i++) { g.deleteFbo(fBl[i]); g.deleteTexture(tBl[i]); } }
+        sw = nw; sh = nh; int fc = hdr ? GL.R11F : GL.RGBA8, ff = hdr ? GL.RGB : GL.RGBA, ft = hdr ? GL.HALF : GL.UBYTE;
+        tScene = tex(fc, sw, sh, ff, ft, GL.LINEAR); tDepth = tex(GL.DEPTH24, sw, sh, GL.DEPTH, GL.UINT, GL.NEAREST);
+        try { fScene = fboOf(tScene, tDepth); } catch (RuntimeException e) { hdr = false; g.deleteTexture(tScene); fc = GL.RGBA8; ff = GL.RGBA; ft = GL.UBYTE; tScene = tex(fc, sw, sh, ff, ft, GL.LINEAR); fScene = fboOf(tScene, tDepth); }
+        int aw = Math.max(1, sw / 2), ah = Math.max(1, sh / 2);
+        tAo = tex(GL.RGBA8, aw, ah, GL.RGBA, GL.UBYTE, GL.LINEAR); fAo = fboOf(tAo, 0); tAo2 = tex(GL.RGBA8, aw, ah, GL.RGBA, GL.UBYTE, GL.LINEAR); fAo2 = fboOf(tAo2, 0);
+        tRays = tex(GL.RGBA8, Math.max(1, sw / 4), Math.max(1, sh / 4), GL.RGBA, GL.UBYTE, GL.LINEAR); fRays = fboOf(tRays, 0);
+        tLdr = tex(GL.RGBA8, sw, sh, GL.RGBA, GL.UBYTE, GL.LINEAR); fLdr = fboOf(tLdr, 0);
+        int x = sw, y = sh; for (int i = 0; i < 6; i++) { x = Math.max(1, x / 2); y = Math.max(1, y / 2); bw[i] = x; bh[i] = y; tBl[i] = tex(fc, x, y, ff, ft, GL.LINEAR); fBl[i] = fboOf(tBl[i], 0); }
+        check("targets");
+    }
+
+    // ------------------------------------------------------------------------------------- frame ----
+
+    public void begin() { dyn.clear(); glass.clear(); chars.clear(); nLights = 0; }
+
+    public void render(Chispas fx) {
+        GL g = GL.gl; frame++; drawn = calls = 0;
+        targets();
+        cam.update(w / (float) h);
+        float cp = (float) Math.cos(env.sunPitch); sun.set((float) Math.sin(env.sunYaw) * cp, (float) Math.sin(env.sunPitch), (float) Math.cos(env.sunYaw) * cp).norm();
+        shadows();
+        // scene
+        g.bindFbo(GL.FBO, fScene); g.viewport(0, 0, sw, sh);
+        g.enable(GL.DEPTH_TEST); g.depthFunc(GL.LEQUAL); g.depthMask(true); g.enable(GL.CULL_FACE); g.cull(GL.BACK); g.disable(GL.BLEND);
+        g.clearColor(0, 0, 0, 1); g.clear(GL.COLOR_BIT | GL.DEPTH_BIT);
+        pickLights(); frustum(cam.vp);
+        g.active(0); g.bindTexture(GL.TEX2DA, texA); g.active(1); g.bindTexture(GL.TEX2DA, texN); g.active(2); g.bindTexture(GL.TEX2D, tShadow);
+        g.use(pObj); common(pObj); g.u1i(u(pObj, "uTA"), 0); g.u1i(u(pObj, "uTN"), 1); g.u4fv(u(pObj, "uMat[0]"), Mat.PAR.length / 4, Mat.PAR); g.u1f(u(pObj, "uGlass"), 0f);
+        objects(pObj, statics, dyn, 0f);
+        g.use(pChar); common(pChar); g.u1i(u(pChar, "uTA"), 0); g.u1i(u(pChar, "uTN"), 1); g.u1f(u(pChar, "uGlass"), 0f);
+        for (Piel.Dibujo d : chars) if (inside(d.x, d.y, d.z, d.r)) character(d, false);
+        // sky where nothing was drawn
+        g.depthFunc(GL.LEQUAL); g.depthMask(false); g.disable(GL.CULL_FACE); g.use(pSky); common(pSky); g.uM4(u(pSky, "uInv"), 1, cam.inv);
+        g.u4f(u(pSky, "uSkyP"), env.clouds, env.stars, env.disc, env.halo); g.u4f(u(pSky, "uSkyC"), env.planetColor[0], env.planetColor[1], env.planetColor[2], env.cloudLight); g.u4f(u(pSky, "uPlanet"), env.planet[0], env.planet[1], env.planet[2], env.planet[3]);
+        g.bindVao(empty); g.drawArrays(GL.TRIANGLES, 0, 3);
+        g.enable(GL.BLEND); g.blend(GL.ONE, GL.ONE_MINUS_SRC_ALPHA);
+        // marks on the floor and walls
+        int n = fx == null ? 0 : fx.fillMarks(this);
+        if (n > 0) { g.use(pMark); common(pMark); g.active(3); g.bindTexture(GL.TEX2D, texMarcas); g.u1i(u(pMark, "uTex"), 3); g.enable(GL.POLYGON_OFFSET); g.offset(-2f, -4f); stream(bMark); g.bindVao(vMark); g.drawArraysInst(GL.TRIANGLE_STRIP, 0, 4, n); g.disable(GL.POLYGON_OFFSET); }
+        if (env.water > -1e8f) {
+            g.use(pWater); common(pWater); g.u1i(u(pWater, "uTN"), 1); g.u4f(u(pWater, "uW"), env.water, 0, 0, 0); g.u4f(u(pWater, "uWC"), env.waterColor[0], env.waterColor[1], env.waterColor[2], env.waterColor[3]); g.depthMask(true); g.bindVao(vWater); g.drawArrays(GL.TRIANGLES, 0, nWater); g.depthMask(false);
+        }
+        // glass
+        g.enable(GL.CULL_FACE); g.use(pObj); g.u1f(u(pObj, "uGlass"), 1f); objects(pObj, null, glass, 0f);
+        g.use(pChar); g.u1f(u(pChar, "uGlass"), 1f); for (Piel.Dibujo d : chars) if (d.piel.count > d.piel.solid && inside(d.x, d.y, d.z, d.r)) character(d, true);
+        g.disable(GL.CULL_FACE);
+        n = fx == null ? 0 : fx.fill(this);
+        if (n > 0) { g.use(pPart); common(pPart); g.active(3); g.bindTexture(GL.TEX2D, texChispas); g.u1i(u(pPart, "uTex"), 3); g.u3f(u(pPart, "uR"), cam.right.x, cam.right.y, cam.right.z); g.u3f(u(pPart, "uU"), cam.up.x, cam.up.y, cam.up.z); stream(bPart); g.bindVao(vPart); g.drawArraysInst(GL.TRIANGLE_STRIP, 0, 4, n); }
+        g.disable(GL.BLEND); g.disable(GL.DEPTH_TEST);
+        post();
+        g.bindVao(0); g.depthMask(true);
+    }
+
+    private void common(int p) {
+        GL g = GL.gl; Ambiente e = env;
+        g.uM4(u(p, "uVP"), 1, cam.vp); g.u3f(u(p, "uCam"), cam.pos.x, cam.pos.y, cam.pos.z); g.u1f(u(p, "uTime"), time % 3600f);
+        g.u3f(u(p, "uSun"), sun.x, sun.y, sun.z); g.u3f(u(p, "uSunCol"), e.sun[0], e.sun[1], e.sun[2]); g.u3f(u(p, "uZen"), e.zenith[0], e.zenith[1], e.zenith[2]); g.u3f(u(p, "uHor"), e.horizon[0], e.horizon[1], e.horizon[2]); g.u3f(u(p, "uGnd"), e.ground[0], e.ground[1], e.ground[2]);
+        g.u4f(u(p, "uFog"), e.fog[0], e.fog[1], e.fog[2], e.fogDensity); g.u4f(u(p, "uFog2"), e.fogBase, e.fogFall, e.fogStart, e.fogSun);
+        g.u1i(u(p, "uSh"), 2); g.uM4(u(p, "uShM[0]"), 2, shBoth); g.u4f(u(p, "uShP"), 0.7f / shSize, 1.4f / shSize, env.shadowNear, env.shadowFar);
+        g.u4fv(u(p, "uLP[0]"), 8, lp); g.u4fv(u(p, "uLC[0]"), 8, lc); g.u1i(u(p, "uLN"), Math.min(nLights, quality == 0 ? 4 : 8));
+    }
+
+    private void pickLights() {
+        int n = Math.min(nLights, 8);
+        for (int i = 0; i < n; i++) {
+            int b = i; for (int j = i + 1; j < nLights; j++) if (lights.get(j)[7] > lights.get(b)[7]) b = j;
+            float[] l = lights.get(b); lights.set(b, lights.get(i)); lights.set(i, l);
+            lp[i * 4] = l[0]; lp[i * 4 + 1] = l[1]; lp[i * 4 + 2] = l[2]; lp[i * 4 + 3] = l[3]; lc[i * 4] = l[4]; lc[i * 4 + 1] = l[5]; lc[i * 4 + 2] = l[6]; lc[i * 4 + 3] = 1f;
+        }
+        nLights = n;
+    }
+
+    private void frustum(float[] m) {
+        for (int i = 0; i < 6; i++) {
+            int r = i / 2; float s = (i & 1) == 0 ? 1f : -1f;
+            float a = m[3] + s * m[r], b = m[7] + s * m[4 + r], c = m[11] + s * m[8 + r], d = m[15] + s * m[12 + r], l = 1f / (float) Math.sqrt(a * a + b * b + c * c);
+            planes[i * 4] = a * l; planes[i * 4 + 1] = b * l; planes[i * 4 + 2] = c * l; planes[i * 4 + 3] = d * l;
+        }
+    }
+    private boolean inside(float x, float y, float z, float r) {
+        for (int i = 0; i < 24; i += 4) if (planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + planes[i + 3] < -r) return false;
+        return true;
+    }
+
+    private void objects(int p, Lote a, Lote b, float minSize) {
+        GL g = GL.gl;
+        for (int k = 0; k < Mesh.all.size(); k++) {
+            Mesh m = Mesh.all.get(k); int n = 0; buf.clear();
+            if (a != null) n = gather(a, k, n, minSize);
+            if (b != null) n = gather(b, k, n, minSize);
+            if (n == 0) continue;
+            buf.flip(); stream(inst); g.bindVao(m.vao); g.u1f(u(p, "uBox"), m.box ? 1f : 0f); g.u1f(u(p, "uWrap"), m.wrap ? 1f : 0f);
+            g.drawElementsInst(GL.TRIANGLES, m.count, GL.USHORT, 0, n); drawn += n; calls++;
+        }
+    }
+    private int gather(Lote l, int k, int n, float minSize) {
+        if (k >= l.d.length || l.n[k] == 0) return n;
+        float[] d = l.d[k]; int e = l.n[k] * Lote.F;
+        for (int o = 0; o < e; o += Lote.F) {
+            float r = (float) Math.sqrt(d[o + 8] * d[o + 8] + d[o + 9] * d[o + 9] + d[o + 10] * d[o + 10]);
+            if (r < minSize || !inside(d[o], d[o + 1], d[o + 2], r)) continue;
+            if (minSize == 0f) { float x = d[o] - cam.pos.x, y = d[o + 1] - cam.pos.y, z = d[o + 2] - cam.pos.z; if (r * r * 90000f < x * x + y * y + z * z) continue; }     // smaller than a pixel or two
+            if (buf.remaining() < Lote.F) { FloatBuffer f = floats(buf.capacity() * 2); buf.flip(); f.put(buf); buf = f; }
+            buf.put(d, o, Lote.F); n++;
+        }
+        return n;
+    }
+    private void stream(int b) { GL.gl.bindBuffer(GL.ARRAY, b); GL.gl.data(GL.ARRAY, buf, GL.STREAM_DRAW); }
+    /** Scratch buffer for marks and particles: 16 floats each. */
+    FloatBuffer scratch(int n) { if (buf.capacity() < n * 16) buf = floats(n * 16); buf.clear(); return buf; }
+
+    private void character(Piel.Dibujo d, boolean glassPart) {
+        GL g = GL.gl; int p = pChar;
+        g.u4fv(u(p, "uB[0]"), 45, d.bones); g.u4fv(u(p, "uPal[0]"), 8, d.pal); g.u4f(u(p, "uFace"), d.face[0], d.face[1], d.face[2], d.face[3]); g.u4f(u(p, "uFace2"), d.face[4], d.face[5], d.face[6], d.face[7]);
+        g.u4fv(u(p, "uDmg[0]"), 4, d.dmg); g.u4f(u(p, "uTint"), d.tint[0], d.tint[1], d.tint[2], d.tint[3]); g.u1i(u(p, "uPat"), d.pattern);
+        g.bindVao(d.piel.vao); int o = glassPart ? d.piel.solid : 0, n = glassPart ? d.piel.count - d.piel.solid : d.piel.solid; g.drawElements(GL.TRIANGLES, n, GL.USHORT, o * 2); calls++;
+    }
+
+    // ------------------------------------------------------------------------------------ shadows ----
+
+    private void shadows() {
+        GL g = GL.gl; g.bindFbo(GL.FBO, fShadow); g.enable(GL.DEPTH_TEST); g.depthFunc(GL.LESS); g.depthMask(true); g.disable(GL.BLEND); g.enable(GL.CULL_FACE); g.cull(GL.BACK);
+        g.viewport(0, 0, shSize * 2, shSize); g.clear(GL.DEPTH_BIT); g.enable(GL.POLYGON_OFFSET); g.offset(1.6f, 3f);
+        V f = cam.fwd, c = new V(); V r = new V(), up = new V();
+        r.cross(Math.abs(sun.y) > 0.98f ? new V(1, 0, 0) : new V(0, 1, 0), sun).norm(); up.cross(sun, r).norm();
+        for (int i = 0; i < 2; i++) {
+            float R = i == 0 ? env.shadowNear : env.shadowFar; c.set(cam.pos).mad(f, R * (i == 0 ? 0.55f : 0.45f)); float size = R * (i == 0 ? 0.95f : 0.98f);
+            // moves in whole texels so that the edges do not crawl
+            float t = size * 2f / shSize, a = (float) Math.floor(c.dot(r) / t) * t, b = (float) Math.floor(c.dot(up) / t) * t, d = c.dot(sun), D = 130f;
+            float[] m = shVp[i]; float k = 1f / size, z = -1f / D;
+            m[0] = r.x * k; m[4] = r.y * k; m[8] = r.z * k; m[12] = -a * k; m[1] = up.x * k; m[5] = up.y * k; m[9] = up.z * k; m[13] = -b * k; m[2] = sun.x * z; m[6] = sun.y * z; m[10] = sun.z * z; m[14] = -d * z; m[3] = m[7] = m[11] = 0f; m[15] = 1f;
+            System.arraycopy(m, 0, shBoth, i * 16, 16);
+            g.viewport(i * shSize, 0, shSize, shSize); g.enable(GL.SCISSOR); g.scissor(i * shSize, 0, shSize, shSize);
+            frustum(m); planes[4 * 4 + 3] = planes[5 * 4 + 3] = 1e6f;
+            g.use(pObjSh); g.uM4(u(pObjSh, "uVP"), 1, m); objects(pObjSh, statics, dyn, i == 0 ? 0.02f : 0.16f);
+            g.use(pCharSh); g.uM4(u(pCharSh, "uVP"), 1, m);
+            for (Piel.Dibujo q : chars) if (inside(q.x, q.y, q.z, q.r)) { g.u4fv(u(pCharSh, "uB[0]"), 45, q.bones); g.bindVao(q.piel.vao); g.drawElements(GL.TRIANGLES, q.piel.solid, GL.USHORT, 0); }
+        }
+        g.disable(GL.SCISSOR); g.disable(GL.POLYGON_OFFSET);
+    }
+
+    // --------------------------------------------------------------------------------------- post ----
+
+    private void pass(int fbo, int w, int h, int p) { GL g = GL.gl; g.bindFbo(GL.FBO, fbo); g.viewport(0, 0, w, h); g.use(p); g.bindVao(empty); }
+    private void in(int p, String n, int unit, int tex) { GL g = GL.gl; g.active(unit); g.bindTexture(GL.TEX2D, tex); g.u1i(u(p, n), unit); }
+
+    private void post() {
+        GL g = GL.gl; int aw = Math.max(1, sw / 2), ah = Math.max(1, sh / 2); float m14 = cam.proj[14], m10 = cam.proj[10], ix = 1f / cam.proj[0], iy = 1f / cam.proj[5];
+        boolean ao = quality > 0 && env.ao > 0f;
+        if (ao) {
+            pass(fAo, aw, ah, pAo); in(pAo, "uDep", 4, tDepth); g.u4f(u(pAo, "uPr"), m14, m10, ix, iy); g.u2f(u(pAo, "uPx"), 1f / sw, 1f / sh); g.drawArrays(GL.TRIANGLES, 0, 3);
+            pass(fAo2, aw, ah, pAoB); in(pAoB, "uTex", 4, tAo); g.u2f(u(pAoB, "uPx"), 1f / aw, 0f); g.drawArrays(GL.TRIANGLES, 0, 3);
+            pass(fAo, aw, ah, pAoB); in(pAoB, "uTex", 4, tAo2); g.u2f(u(pAoB, "uPx"), 0f, 1f / ah); g.drawArrays(GL.TRIANGLES, 0, 3);
+        }
+        int lv = quality == 0 ? 4 : 6;
+        for (int i = 0; i < lv; i++) { pass(fBl[i], bw[i], bh[i], pDown); in(pDown, "uTex", 4, i == 0 ? tScene : tBl[i - 1]); g.u2f(u(pDown, "uPx"), 1f / (i == 0 ? sw : bw[i - 1]), 1f / (i == 0 ? sh : bh[i - 1])); g.u1f(u(pDown, "uTh"), i == 0 ? 1.1f / env.exposure : 0f); g.drawArrays(GL.TRIANGLES, 0, 3); }
+        g.enable(GL.BLEND); g.blend(GL.ONE, GL.ONE);
+        for (int i = lv - 1; i > 0; i--) { pass(fBl[i - 1], bw[i - 1], bh[i - 1], pUp); in(pUp, "uTex", 4, tBl[i]); g.u2f(u(pUp, "uPx"), 1f / bw[i], 1f / bh[i]); g.u1f(u(pUp, "uK"), 0.85f); g.drawArrays(GL.TRIANGLES, 0, 3); }
+        g.disable(GL.BLEND);
+        // sun rays: only when looking towards it
+        V s = cam.project(new V(cam.pos).mad(sun, 300f), new V()); float fr = Math.max(0f, cam.fwd.dot(sun)); boolean rays = quality > 0 && env.rays > 0f && s.z > 0f && fr > 0.15f;
+        pass(fRays, Math.max(1, sw / 4), Math.max(1, sh / 4), pRays);
+        if (rays) { in(pRays, "uDep", 4, tDepth); g.u3f(u(pRays, "uSp"), s.x, 1f - s.y, V.smooth(0.15f, 0.7f, fr)); g.drawArrays(GL.TRIANGLES, 0, 3); } else { g.clearColor(0, 0, 0, 1); g.clear(GL.COLOR_BIT); }
+        Ambiente e = env; pass(fLdr, sw, sh, pFinal); int p = pFinal;
+        in(p, "uTex", 4, tScene); in(p, "uBl", 5, tBl[0]); in(p, "uAo", 6, tAo); in(p, "uRy", 7, tRays); in(p, "uDep", 3, tDepth);
+        g.u4f(u(p, "uP"), e.exposure, e.bloom, aberration, e.vignette); g.u4f(u(p, "uG"), e.saturation, e.contrast, time % 10f, ao ? e.ao : 0f); g.u4f(u(p, "uD"), focus, 1.2f, blur, sh / 720f); g.u4f(u(p, "uGr"), fade[0], fade[1], fade[2], fade[3]);
+        g.u3f(u(p, "uLift"), e.lift[0], e.lift[1], e.lift[2]); g.u3f(u(p, "uGain"), e.gain[0], e.gain[1], e.gain[2]); float rk = e.rays * 0.10f; g.u3f(u(p, "uRc"), e.sun[0] * rk, e.sun[1] * rk, e.sun[2] * rk); g.u4f(u(p, "uPr"), m14, m10, ix, iy); g.u2f(u(p, "uPx"), 1f / sw, 1f / sh);
+        g.drawArrays(GL.TRIANGLES, 0, 3);
+        pass(target, w, h, pFxaa); in(pFxaa, "uTex", 4, tLdr); g.u2f(u(pFxaa, "uPx"), 1f / sw, 1f / sh); g.drawArrays(GL.TRIANGLES, 0, 3);
+        g.active(0);
+    }
+}

@@ -1,0 +1,43 @@
+package wallop.gfx;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import wallop.Plataforma;
+
+/** A character's skinned mesh (made by tools/personajes.py). */
+public final class Piel {
+    public final String name;
+    int count, solid, vao, bv, bi;
+    private ByteBuffer v, ix; private int nv;
+    public Piel(String n) { name = n; }
+
+    void load() {
+        ByteBuffer b = ByteBuffer.wrap(Plataforma.p.bytes("char/" + name + ".wch")).order(ByteOrder.LITTLE_ENDIAN);
+        b.getInt(); nv = b.getInt(); count = b.getInt(); solid = b.getInt();
+        byte[] a = new byte[nv * 24]; b.get(a); v = ByteBuffer.allocateDirect(a.length).order(ByteOrder.nativeOrder()); v.put(a); v.flip();
+        a = new byte[count * 2]; b.get(a); ix = ByteBuffer.allocateDirect(a.length).order(ByteOrder.nativeOrder()); ix.put(a); ix.flip();
+    }
+    void upload() {
+        if (v == null) load();
+        GL g = GL.gl;
+        vao = g.vao(); g.bindVao(vao); bv = g.buffer(); g.bindBuffer(GL.ARRAY, bv); g.data(GL.ARRAY, v, GL.STATIC_DRAW);
+        g.attrib(0, 4, GL.SHORT, false, 24, 0); g.attrib(1, 4, GL.BYTE, true, 24, 8); g.attrib(2, 4, GL.UBYTE, false, 24, 12); g.attrib(3, 4, GL.UBYTE, true, 24, 16); g.attrib(4, 4, GL.UBYTE, false, 24, 20);
+        for (int i = 0; i < 5; i++) g.enableAttrib(i);
+        bi = g.buffer(); g.bindBuffer(GL.ELEMENTS, bi); g.data(GL.ELEMENTS, ix, GL.STATIC_DRAW);
+        g.bindVao(0);
+        v = ix = null;
+    }
+
+    /** One character to draw this frame. */
+    public static final class Dibujo {
+        public Piel piel;
+        public final float[] bones = new float[180];       // 15 bones, 3 rows of 4
+        public float[] pal = new float[32];
+        /** blink, mouth, smile, brow (anger +, fear -) / brows up, wide eyes, look x, look y. */
+        public final float[] face = new float[8];
+        public final float[] dmg = new float[16];
+        public final float[] tint = {0.10f, 0.08f, 0.07f, 0.8f};
+        public int pattern;
+        public float x, y, z, r = 1.3f;
+    }
+}

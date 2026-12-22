@@ -1,0 +1,120 @@
+package wallop.gfx;
+
+import java.nio.FloatBuffer;
+import java.util.Random;
+import wallop.math.Q;
+import wallop.math.V;
+
+/** Particles (smoke, fire, sparks, dust, splinters, water, confetti) and the marks left on the floor and the walls. */
+public final class Chispas {
+    /** Cells of the sprite sheet. */
+    public static final int HUMO = 0, FUEGO = 4, LUZ = 6, PUNTO = 7, ESTRELLA = 8, ARO = 9, GOTA = 10, PAJA = 11, CRISTAL = 12, ASTILLA = 13, PAPEL = 14, ESTALLIDO = 15;
+    public static final int SALPICA = 0, QUEMA = 4, GRIETA = 6, RUEDA = 8, PISADA = 9, POLVO = 10, SOMBRA = 11, CHARCO = 12, FLECHA = 13, EQUIS = 14, DIANA = 15;
+    private static final int MAX = 1400, MARKS = 320;
+
+    private final float[] x = new float[MAX], y = new float[MAX], z = new float[MAX], vx = new float[MAX], vy = new float[MAX], vz = new float[MAX], life = new float[MAX], max = new float[MAX], s0 = new float[MAX], s1 = new float[MAX],
+            r = new float[MAX], g = new float[MAX], b = new float[MAX], a = new float[MAX], rot = new float[MAX], vr = new float[MAX], grav = new float[MAX], drag = new float[MAX], lit = new float[MAX], add = new float[MAX], str = new float[MAX], floor = new float[MAX];
+    private final int[] cell = new int[MAX];
+    private int n;
+    private final float[] m = new float[MARKS * 16], mLife = new float[MARKS]; private int mk, mn;
+    private final Random q = new Random(3);
+    public float wind = 0.4f;
+    /** How many particles effects may ask for (quality). */
+    public float amount = 1f;
+    private final Integer[] ord = new Integer[MAX]; private final float[] key = new float[MAX];
+
+    public void clear() { n = 0; mk = mn = 0; }
+    public int count() { return n; }
+    public float rnd(float k) { return (q.nextFloat() - 0.5f) * 2f * k; }
+    public float rnd(float lo, float hi) { return lo + q.nextFloat() * (hi - lo); }
+
+    /** The last particle made, to finish setting it up. */
+    private int i;
+    public Chispas put(int c, float px, float py, float pz, float ux, float uy, float uz, float t, float size, float grow) {
+        i = n < MAX ? n++ : q.nextInt(MAX);
+        cell[i] = c; x[i] = px; y[i] = py; z[i] = pz; vx[i] = ux; vy[i] = uy; vz[i] = uz; life[i] = max[i] = t; s0[i] = size; s1[i] = grow; r[i] = g[i] = b[i] = a[i] = 1f; rot[i] = rnd(3.14f); vr[i] = 0f; grav[i] = 0f; drag[i] = 0f; lit[i] = 0f; add[i] = 0f; str[i] = 0f; floor[i] = -1e9f; return this;
+    }
+    public Chispas col(float cr, float cg, float cb, float ca) { r[i] = cr; g[i] = cg; b[i] = cb; a[i] = ca; return this; }
+    public Chispas fis(float gr, float dr, float spin) { grav[i] = gr; drag[i] = dr; vr[i] = spin; return this; }
+    /** lit: takes the light of the scene; glow: adds light instead of covering; stretch: seconds of its path it draws. */
+    public Chispas luz(float li, float glow, float stretch) { lit[i] = li; add[i] = glow; str[i] = stretch; return this; }
+    public Chispas suelo(float fy) { floor[i] = fy; return this; }
+
+    public void update(float dt) {
+        for (int k = 0; k < n; k++) {
+            life[k] -= dt;
+            if (life[k] <= 0f) { move(--n, k); k--; continue; }
+            float d = 1f / (1f + drag[k] * dt);
+            vx[k] = vx[k] * d + (lit[k] > 0f && grav[k] <= 0f ? wind * dt * drag[k] * 0.3f : 0f); vy[k] = vy[k] * d + grav[k] * dt; vz[k] *= d;
+            x[k] += vx[k] * dt; y[k] += vy[k] * dt; z[k] += vz[k] * dt; rot[k] += vr[k] * dt;
+            if (y[k] < floor[k]) { y[k] = floor[k]; if (vy[k] < 0f) vy[k] *= -0.3f; vx[k] *= 0.6f; vz[k] *= 0.6f; vr[k] *= 0.5f; if (str[k] > 0f && vx[k] * vx[k] + vz[k] * vz[k] < 0.2f) str[k] = 0f; }
+        }
+        for (int k = 0; k < mn; k++) if (mLife[k] > 0f) { mLife[k] -= dt; if (mLife[k] < 1f) m[k * 16 + 11] = Math.max(0f, m[k * 16 + 11] - dt * m[k * 16 + 11] / Math.max(mLife[k], 0.01f)); }
+    }
+    private void move(int f, int t) {
+        x[t] = x[f]; y[t] = y[f]; z[t] = z[f]; vx[t] = vx[f]; vy[t] = vy[f]; vz[t] = vz[f]; life[t] = life[f]; max[t] = max[f]; s0[t] = s0[f]; s1[t] = s1[f]; r[t] = r[f]; g[t] = g[f]; b[t] = b[f]; a[t] = a[f]; rot[t] = rot[f]; vr[t] = vr[f]; grav[t] = grav[f]; drag[t] = drag[f]; lit[t] = lit[f]; add[t] = add[f]; str[t] = str[f]; floor[t] = floor[f]; cell[t] = cell[f];
+    }
+
+    int fill(Renderer R) {
+        if (n == 0) return 0;
+        final V c = R.cam.pos, f = R.cam.fwd;
+        for (int k = 0; k < n; k++) { ord[k] = k; key[k] = (x[k] - c.x) * f.x + (y[k] - c.y) * f.y + (z[k] - c.z) * f.z; }
+        java.util.Arrays.sort(ord, 0, n, BY);
+        FloatBuffer o = R.scratch(n);
+        for (int j = 0; j < n; j++) {
+            int k = ord[j]; if (key[k] < 0.1f) continue;
+            float t = 1f - life[k] / max[k], s = s0[k] + (s1[k] - s0[k]) * (float) Math.sqrt(t), al = a[k] * Math.min(1f, t * 14f + (add[k] > 0f ? 1f : 0.15f)) * (lit[k] > 0f ? (1f - t) * (1f - t * 0.3f) : Math.min(1f, (1f - t) * 2.5f));
+            o.put(x[k]).put(y[k]).put(z[k]).put(s).put(vx[k]).put(vy[k]).put(vz[k]).put(str[k]).put(r[k]).put(g[k]).put(b[k]).put(al).put(cell[k]).put(rot[k]).put(lit[k]).put(add[k]);
+        }
+        int c2 = o.position() / 16; o.flip(); return c2;
+    }
+    private final java.util.Comparator<Integer> BY = new java.util.Comparator<Integer>() { @Override public int compare(Integer p, Integer q) { return Float.compare(key[q], key[p]); } };
+
+    /** Leaves a mark on a surface. sx, sy: proportions. life 0 = stays. glow > 0 = painted light, not shaded. */
+    public void mark(int c, float px, float py, float pz, float nx, float ny, float nz, float size, float turn, float sx, float sy, float cr, float cg, float cb, float ca, float lifeT, float glow) {
+        Q k = new Q().fromTo(new V(0, 0, 1), new V(nx, ny, nz)), t = new Q().axis(0, 0, 1, turn); k.mul(new Q(k), t);
+        int o = mk * 16; mLife[mk] = lifeT; mk = (mk + 1) % MARKS; mn = Math.min(MARKS, Math.max(mn, mk == 0 ? MARKS : mk));
+        float e = 0.012f + (mk % 7) * 0.0012f;
+        m[o] = px + nx * e; m[o + 1] = py + ny * e; m[o + 2] = pz + nz * e; m[o + 3] = size; m[o + 4] = k.x; m[o + 5] = k.y; m[o + 6] = k.z; m[o + 7] = k.w; m[o + 8] = cr; m[o + 9] = cg; m[o + 10] = cb; m[o + 11] = ca; m[o + 12] = c; m[o + 13] = sx; m[o + 14] = sy; m[o + 15] = glow;
+    }
+    int fillMarks(Renderer R) { if (mn == 0) return 0; FloatBuffer o = R.scratch(mn); int c = 0; for (int k = 0; k < mn; k++) if (m[k * 16 + 11] > 0.01f) { o.put(m, k * 16, 16); c++; } o.flip(); return c; }
+
+    // --------------------------------------------------------------------------------- recipes ----
+
+    public void polvo(float px, float py, float pz, float k, float cr, float cg, float cb) {
+        int c = (int) (6 * k * amount) + 1;
+        for (int j = 0; j < c; j++) put(HUMO + q.nextInt(4), px + rnd(.2f * k), py + rnd(0f, .15f), pz + rnd(.2f * k), rnd(1.1f * k), rnd(.2f, .9f * k), rnd(1.1f * k), rnd(.6f, 1.5f), .12f * k, .55f * k + .2f).col(cr, cg, cb, .42f).fis(.1f, 2.2f, rnd(1f)).luz(1f, 0f, 0f);
+    }
+    public void chispas(float px, float py, float pz, float nx, float ny, float nz, int c, float sp) {
+        c = (int) (c * amount) + 1;
+        for (int j = 0; j < c; j++) put(LUZ, px, py, pz, nx * sp * .5f + rnd(sp * .6f), ny * sp * .5f + rnd(sp * .6f) + sp * .15f, nz * sp * .5f + rnd(sp * .6f), rnd(.2f, .7f), .018f, .006f).col(9f, 5f, 1.6f, 1f).fis(-12f, .6f, 0f).luz(0f, 1f, .028f).suelo(py - 3f);
+    }
+    public void trozos(int c, float px, float py, float pz, int num, float sp, float size, float cr, float cg, float cb, float fl) {
+        num = (int) (num * amount) + 1;
+        for (int j = 0; j < num; j++) { float k = rnd(.8f, 1.15f); put(c, px + rnd(.15f), py + rnd(.15f), pz + rnd(.15f), rnd(sp), rnd(sp * .1f, sp * 1.1f), rnd(sp), rnd(1.1f, 2.6f), size * rnd(.5f, 1.3f), size * .8f).col(cr * k, cg * k, cb * k, 1f).fis(-13f, .4f, rnd(12f)).luz(.9f, 0f, 0f).suelo(fl + .02f); }
+    }
+    public void explosion(float px, float py, float pz, float k) {
+        put(LUZ, px, py, pz, 0, 0, 0, .13f, 2.4f * k, 4.5f * k).col(14f, 9f, 4f, 1f).luz(0f, 1f, 0f);
+        put(ESTALLIDO, px, py, pz, 0, 0, 0, .22f, .7f * k, 2.6f * k).col(10f, 6f, 2f, 1f).luz(0f, 1f, 0f);
+        put(ARO, px, py + .1f, pz, 0, 0, 0, .32f, .5f * k, 4.6f * k).col(1.3f, 1.1f, .9f, .5f).luz(0f, 1f, 0f);
+        int c = (int) (22 * amount * Math.min(k, 1.5f));
+        for (int j = 0; j < c; j++) { float e = rnd(.5f, 1f); put(FUEGO + q.nextInt(2), px + rnd(.4f * k), py + rnd(0f, .5f * k), pz + rnd(.4f * k), rnd(4.5f * k), rnd(.5f, 5.5f * k), rnd(4.5f * k), rnd(.3f, .85f), .35f * k, 1.25f * k).col(6.5f * e, 2.5f * e, .55f * e, .9f).fis(2f, 4f, rnd(3f)).luz(0f, .75f, 0f); }
+        for (int j = 0; j < c; j++) { float e = rnd(.06f, .16f); put(HUMO + q.nextInt(4), px + rnd(.6f * k), py + rnd(.2f, .9f * k), pz + rnd(.6f * k), rnd(3.4f * k), rnd(.8f, 4.2f * k), rnd(3.4f * k), rnd(1.4f, 3.4f), .5f * k, 1.9f * k).col(e, e * .94f, e * .88f, .8f).fis(.8f, 2.6f, rnd(.8f)).luz(1f, 0f, 0f); }
+        chispas(px, py + .2f, pz, 0, 1, 0, (int) (40 * k), 13f);
+        for (int j = 0; j < 10 * amount; j++) { double t = j / (10 * amount) * 6.28; put(HUMO + q.nextInt(4), px, py - .1f, pz, (float) Math.cos(t) * 7f * k, .4f, (float) Math.sin(t) * 7f * k, rnd(.7f, 1.3f), .3f * k, 1.2f * k).col(.5f, .45f, .38f, .45f).fis(0f, 3.6f, rnd(1f)).luz(1f, 0f, 0f); }
+    }
+    public void fuego(float px, float py, float pz, float k) {
+        float e = rnd(.6f, 1f);
+        put(FUEGO + q.nextInt(2), px + rnd(.22f * k), py + rnd(.1f), pz + rnd(.22f * k), rnd(.2f), rnd(.9f, 2f) * k, rnd(.2f), rnd(.35f, .75f), .26f * k, .05f).col(5f * e, 1.9f * e, .4f * e, .8f).fis(1.5f, .8f, rnd(2f)).luz(0f, .85f, 0f);
+        if (q.nextInt(4) == 0) put(HUMO + q.nextInt(4), px + rnd(.2f), py + .6f * k, pz + rnd(.2f), rnd(.2f), rnd(1f, 1.8f), rnd(.2f), rnd(1.4f, 2.4f), .18f * k, .8f * k).col(.09f, .085f, .08f, .5f).fis(.3f, .5f, rnd(.6f)).luz(1f, 0f, 0f);
+    }
+    public void agua(float px, float py, float pz, float k) {
+        int c = (int) (26 * k * amount);
+        for (int j = 0; j < c; j++) put(GOTA, px + rnd(.4f * k), py, pz + rnd(.4f * k), rnd(2.4f * k), rnd(2f, 6f * k), rnd(2.4f * k), rnd(.5f, 1.2f), .05f * k, .03f).col(.75f, .88f, .95f, .8f).fis(-13f, .3f, 0f).luz(.8f, 0f, .02f);
+        for (int j = 0; j < 8 * k; j++) put(HUMO + q.nextInt(4), px + rnd(.5f * k), py + .2f, pz + rnd(.5f * k), rnd(1.5f * k), rnd(1f, 3f * k), rnd(1.5f * k), rnd(.5f, 1.1f), .25f * k, .9f * k).col(.85f, .92f, .96f, .4f).fis(-4f, 1.5f, rnd(1f)).luz(.9f, 0f, 0f);
+    }
+    public void confeti(float px, float py, float pz, int c) {
+        float[][] p = {{.95f, .25f, .2f}, {1f, .75f, .1f}, {.2f, .7f, .95f}, {.35f, .85f, .4f}, {.85f, .35f, .85f}};
+        for (int j = 0; j < c * amount; j++) { float[] k = p[q.nextInt(5)]; put(PAPEL, px + rnd(1.5f), py + rnd(1f), pz + rnd(1.5f), rnd(3f), rnd(1f, 5f), rnd(3f), rnd(2f, 4.5f), rnd(.03f, .06f), .04f).col(k[0], k[1], k[2], 1f).fis(-3.2f, 1.6f, rnd(9f)).luz(.6f, 0f, 0f); }
+    }
+}
