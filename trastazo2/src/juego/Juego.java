@@ -73,8 +73,10 @@ public final class Juego {
             default: escala = 1; avanza(dt); titulo(dt); camaraTitulo(); break;
         }
         if (estado != REPE) { r.focus = 6; r.blur = estado == PARTE ? .5f : 0; }
-        r.time = pl.t; r.render(pl.fx); ui.begin(target); pan.dibuja(dt); if (g.fps) ui.texto(Ui.TEXTO, Math.round(1 / media) + " fps · " + Math.round(r.scale * 100) + "% · " + r.drawn, ui.w - 12, ui.h - 14, 15, Ui.DER, 0xFFFFFF, .8f, 0, 1.5f); ui.end();
+        r.time = pl.t; if (ciego) { r.cam.update(w / (float) h); return; } r.render(pl.fx); ui.begin(target); pan.dibuja(dt); if (g.fps) ui.texto(Ui.TEXTO, Math.round(1 / media) + " fps · " + Math.round(r.scale * 100) + "% · " + r.drawn, ui.w - 12, ui.h - 14, 15, Ui.DER, 0xFFFFFF, .8f, 0, 1.5f); ui.end();
     }
+    /** For tests: everything but the drawing. */
+    boolean ciego;
     boolean toque() { return in.d[0].nuevo; }
 
     private void carga() {
@@ -158,7 +160,7 @@ public final class Juego {
     private void busca() { Actor y = pl.yo; float s = (float) -Math.sin(cy), c = (float) -Math.cos(cy); V p = y.centro(new V()); float d = 3.4f; World.Hit f = pl.w.ray(p.x, p.y, p.z, s, 0, c, d + .8f, Atrezo.C_FIJO, y); if (f != null) d = Math.max(1.2f, f.t - .9f); World.Hit h = pl.w.ray(p.x + s * d, p.y + 1.2f, p.z + c * d, 0, -1, 0, 12, Atrezo.C_FIJO | Atrezo.C_COSA, y); puntoBien = h != null; if (h != null) punto.set(h.x, h.y, h.z); }
     boolean pon(String id, boolean malo) {
         if (!puntoBien) return false; float ya = cy + 3.1415927f; int nc = 0; for (Cosa c : pl.cosas) if (!c.escombro) nc++;
-        if (Reparto.existe(id)) { if (pl.actores.size() > 30) return false; Actor a = pl.gente(id, punto.x, punto.y + .05f, punto.z, ya); if (malo) ((Figurante) a).malo(); puestos.add(a); } else { if (nc > 330) return false; Cosa c = pl.pon(id, punto.x, punto.y, punto.z, id.equals("coche") || id.equals("rover") || id.equals("canon") ? cy : ya); c.culpa = 0; puestos.add(c); }
+        if (Reparto.existe(id)) { if (pl.actores.size() > 30) return false; Actor a = pl.gente(id, punto.x, punto.y + .05f, punto.z, ya); if (malo) ((Figurante) a).malo(); puestos.add(a); } else if (id.equals("ladrillos")) { if (nc > 300) return false; int n0 = pl.cosas.size(); Platos.pared(pl, "ladrillo", punto.x, punto.y, punto.z, cy, 4, 6, .605f, .302f); for (int i = n0; i < pl.cosas.size(); i++) puestos.add(pl.cosas.get(i)); } else { if (nc > 330) return false; Cosa c = pl.pon(id, punto.x, punto.y, punto.z, id.equals("coche") || id.equals("rover") || id.equals("canon") ? cy : ya); c.culpa = 0; puestos.add(c); }
         pl.fx.polvo(punto.x, punto.y + .1f, punto.z, .9f, .9f, .9f, .9f); son.toca("coge", null, .8f, 1.3f); return true;
     }
     void borra() { Object b = null; float bd = 1.8f; V p = new V(); for (Cosa c : pl.cosas) { if (c.muerta || c.fijo || c.dentro != null) continue; float d = c.b.pos(p).dist(punto); if (d < bd) { bd = d; b = c; } } for (Actor a : pl.actores) if (a != pl.yo) { float d = a.centro(p).dist(punto) - .8f; if (d < bd) { bd = d; b = a; } } if (b == null) { son.toca("no", null, .8f, 1); return; } quita(b); son.toca("coge", null, .8f, .7f); }

@@ -174,7 +174,7 @@ public final class Plato implements World.Listener {
             if (a.jugador && suave < 1f && sp > 5.5f) esp.blando(a);
             if (oa != null && sp < 5) return; float d = (sp - 3.2f) * suave * (oc != null && oc.b.dynamic() ? Math.min(1f, oc.b.mass / 25f) : 1f); if (d <= 0) return;
             a.golpes[h] += d; if (!a.jugador) { a.vida -= d * 2.2f; if (a.vida <= 0 && !a.ko) { a.ko = true; esp.fuera(a); } }
-            if (d > 4.2f && !a.roto[h]) { a.roto[h] = true; esp.hueso(a, h, m.x, m.y, m.z); son("crac", V9.set(m.x, m.y, m.z), .9f, .9f + az.nextFloat() * .3f); }
+            if (d > 5.6f && !a.roto[h] && t - a.tHueso > .22f) { a.roto[h] = true; a.tHueso = t; esp.hueso(a, h, m.x, m.y, m.z); son("crac", V9.set(m.x, m.y, m.z), .9f, .9f + az.nextFloat() * .3f); }
             if (a.jugador && d > 2) { tiembla(Math.min(.6f, d * .07f)); esp.trastazo(d, m.x, m.y, m.z); }
             if (d > 3 && t - a.tQuejido > .5f) { a.tQuejido = t; a.grito = .5f; son("ay", a.pos, .9f, a.ficha.voz); }
             if (a.seco && d > 5.5f) sangra(a, m, side);

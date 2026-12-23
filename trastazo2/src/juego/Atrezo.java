@@ -16,7 +16,7 @@ public final class Atrezo {
     static final int C_FIJO = 1, C_GENTE = 2, C_MUNECO = 4, C_COSA = 8, C_COCHE = 16, C_ESCOMBRO = 32;
 
     /** Catalogue for the free set: id, name, group. */
-    static final String[][] CATALOGO = {
+    public static final String[][] CATALOGO = {
         {"caja", "Caja", "Madera"}, {"cajon", "Cajón grande", "Madera"}, {"barril", "Barril", "Madera"}, {"silla", "Silla", "Madera"}, {"mesa", "Mesa", "Madera"}, {"tablon", "Tablón", "Madera"}, {"valla", "Valla", "Madera"}, {"cofre", "Cofre", "Madera"}, {"piano", "Piano", "Madera"},
         {"heno", "Paca de heno", "Blando"}, {"colchon", "Colchón", "Blando"}, {"carton", "Cajas de cartón", "Blando"}, {"saco", "Saco", "Blando"}, {"trampolin", "Cama elástica", "Blando"},
         {"cristal", "Cristal", "Romper"}, {"botella", "Botella", "Romper"}, {"maceta", "Maceta", "Romper"}, {"ladrillos", "Muro de ladrillo", "Romper"}, {"farola", "Farola", "Romper"}, {"sandia", "Sandía", "Romper"}, {"nevera", "Nevera", "Romper"},

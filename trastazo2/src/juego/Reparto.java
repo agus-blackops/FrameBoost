@@ -40,6 +40,7 @@ public final class Reparto {
         f("tecnico", "tecnico", "Técnico", 7, .9f, false, PIEL, c(0x2A2A30, 0x3A4A5A), c(0x6A5A3A, 0x3A3E48), c(0x2A2A2A), c(0xD84A2A, 0x3A6ACA, 0x2A2A2E), PELO, c(0x2A2A2A), OJOS);
     }
     public static boolean existe(String t) { return F.containsKey(t); }
+    public static float[] colores(Ficha f, int semilla) { return f.color(new Random(semilla)); }
     public static Ficha ficha(String t) { Ficha x = F.get(t); if (x == null) throw new IllegalArgumentException("papel " + t); return x; }
-    static final String[] TODOS = {"vaquero", "vaquera", "bandido", "tabernero", "urbano", "oficinista", "punk", "afro", "caballero", "aldeano", "aldeana", "astronauta", "marciano", "pirata", "pirata2", "directora", "tecnico"};
+    public static final String[] TODOS = {"vaquero", "vaquera", "bandido", "tabernero", "urbano", "oficinista", "punk", "afro", "caballero", "aldeano", "aldeana", "astronauta", "marciano", "pirata", "pirata2", "directora", "tecnico"};
 }

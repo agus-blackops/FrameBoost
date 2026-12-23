@@ -12,7 +12,7 @@ public final class Camara {
     public final V right = new V(), up = new V(), fwd = new V();
 
     public void lookAt(V t) { rot.look(new V(t).sub(pos)); }
-    void update(float aspect) {
+    public void update(float aspect) {
         M4.view(view, pos, rot); M4.persp(proj, fov, aspect, near, far); M4.mul(vp, proj, view); M4.invert(inv, vp);
         rot.rot(1, 0, 0, right); rot.rot(0, 1, 0, up); rot.rot(0, 0, -1, fwd);
     }

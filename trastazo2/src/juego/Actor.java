@@ -31,7 +31,7 @@ public class Actor {
     public int golpe = -1; public float tGolpe; boolean golpeado;
     public String gesto = "quieto"; public float tGesto;
     public float vida = 100, aturdido, culpa, miedo, grito;
-    public boolean ko, jugador, seco = true; float tQuejido = -9;
+    public boolean ko, jugador, seco = true; float tQuejido = -9, tHueso = -9;
     public Cosa lleva; public Actor llevaA; public Joint mano; public float tLanza = -1f;
     public Cosa coche;
     public final Piel.Dibujo dib = new Piel.Dibujo();
