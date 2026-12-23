@@ -79,21 +79,41 @@ public final class Chispas {
     }
     int fillMarks(Renderer R) { if (mn == 0) return 0; FloatBuffer o = R.scratch(mn); int c = 0; for (int k = 0; k < mn; k++) if (m[k * 16 + 11] > 0.01f) { o.put(m, k * 16, 16); c++; } o.flip(); return c; }
 
+    /** When set, every recipe leaves a note here so that a replay can repeat it. */
+    public java.util.ArrayList<float[]> registro;
+    private void nota(float... v) { if (registro != null) registro.add(v); }
+    /** Repeats a noted recipe (its code at index o). */
+    public void repite(float[] e, int o) {
+        switch ((int) e[o]) {
+            case 0: polvo(e[o + 1], e[o + 2], e[o + 3], e[o + 4], e[o + 5], e[o + 6], e[o + 7]); break;
+            case 1: chispas(e[o + 1], e[o + 2], e[o + 3], e[o + 4], e[o + 5], e[o + 6], (int) e[o + 7], e[o + 8]); break;
+            case 2: trozos((int) e[o + 1], e[o + 2], e[o + 3], e[o + 4], (int) e[o + 5], e[o + 6], e[o + 7], e[o + 8], e[o + 9], e[o + 10], e[o + 11]); break;
+            case 3: explosion(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
+            case 4: fuego(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
+            case 5: agua(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
+            default: confeti(e[o + 1], e[o + 2], e[o + 3], (int) e[o + 4]);
+        }
+    }
+
     // --------------------------------------------------------------------------------- recipes ----
 
     public void polvo(float px, float py, float pz, float k, float cr, float cg, float cb) {
+        nota(0, px, py, pz, k, cr, cg, cb);
         int c = (int) (6 * k * amount) + 1;
         for (int j = 0; j < c; j++) put(HUMO + q.nextInt(4), px + rnd(.2f * k), py + rnd(0f, .15f), pz + rnd(.2f * k), rnd(1.1f * k), rnd(.2f, .9f * k), rnd(1.1f * k), rnd(.6f, 1.5f), .12f * k, .55f * k + .2f).col(cr, cg, cb, .42f).fis(.1f, 2.2f, rnd(1f)).luz(1f, 0f, 0f);
     }
     public void chispas(float px, float py, float pz, float nx, float ny, float nz, int c, float sp) {
+        nota(1, px, py, pz, nx, ny, nz, c, sp);
         c = (int) (c * amount) + 1;
         for (int j = 0; j < c; j++) put(LUZ, px, py, pz, nx * sp * .5f + rnd(sp * .6f), ny * sp * .5f + rnd(sp * .6f) + sp * .15f, nz * sp * .5f + rnd(sp * .6f), rnd(.2f, .7f), .018f, .006f).col(9f, 5f, 1.6f, 1f).fis(-12f, .6f, 0f).luz(0f, 1f, .028f).suelo(py - 3f);
     }
     public void trozos(int c, float px, float py, float pz, int num, float sp, float size, float cr, float cg, float cb, float fl) {
+        nota(2, c, px, py, pz, num, sp, size, cr, cg, cb, fl);
         num = (int) (num * amount) + 1;
         for (int j = 0; j < num; j++) { float k = rnd(.8f, 1.15f); put(c, px + rnd(.15f), py + rnd(.15f), pz + rnd(.15f), rnd(sp), rnd(sp * .1f, sp * 1.1f), rnd(sp), rnd(1.1f, 2.6f), size * rnd(.5f, 1.3f), size * .8f).col(cr * k, cg * k, cb * k, 1f).fis(-13f, .4f, rnd(12f)).luz(.9f, 0f, 0f).suelo(fl + .02f); }
     }
     public void explosion(float px, float py, float pz, float k) {
+        nota(3, px, py, pz, k); java.util.ArrayList<float[]> reg = registro; registro = null;
         put(LUZ, px, py, pz, 0, 0, 0, .13f, 2.4f * k, 4.5f * k).col(14f, 9f, 4f, 1f).luz(0f, 1f, 0f);
         put(ESTALLIDO, px, py, pz, 0, 0, 0, .22f, .7f * k, 2.6f * k).col(10f, 6f, 2f, 1f).luz(0f, 1f, 0f);
         put(ARO, px, py + .1f, pz, 0, 0, 0, .32f, .5f * k, 4.6f * k).col(1.3f, 1.1f, .9f, .5f).luz(0f, 1f, 0f);
@@ -102,18 +122,22 @@ public final class Chispas {
         for (int j = 0; j < c; j++) { float e = rnd(.06f, .16f); put(HUMO + q.nextInt(4), px + rnd(.6f * k), py + rnd(.2f, .9f * k), pz + rnd(.6f * k), rnd(3.4f * k), rnd(.8f, 4.2f * k), rnd(3.4f * k), rnd(1.4f, 3.4f), .5f * k, 1.9f * k).col(e, e * .94f, e * .88f, .8f).fis(.8f, 2.6f, rnd(.8f)).luz(1f, 0f, 0f); }
         chispas(px, py + .2f, pz, 0, 1, 0, (int) (40 * k), 13f);
         for (int j = 0; j < 10 * amount; j++) { double t = j / (10 * amount) * 6.28; put(HUMO + q.nextInt(4), px, py - .1f, pz, (float) Math.cos(t) * 7f * k, .4f, (float) Math.sin(t) * 7f * k, rnd(.7f, 1.3f), .3f * k, 1.2f * k).col(.5f, .45f, .38f, .45f).fis(0f, 3.6f, rnd(1f)).luz(1f, 0f, 0f); }
+        registro = reg;
     }
     public void fuego(float px, float py, float pz, float k) {
+        nota(4, px, py, pz, k);
         float e = rnd(.6f, 1f);
         put(FUEGO + q.nextInt(2), px + rnd(.22f * k), py + rnd(.1f), pz + rnd(.22f * k), rnd(.2f), rnd(.9f, 2f) * k, rnd(.2f), rnd(.35f, .75f), .26f * k, .05f).col(5f * e, 1.9f * e, .4f * e, .8f).fis(1.5f, .8f, rnd(2f)).luz(0f, .85f, 0f);
         if (q.nextInt(4) == 0) put(HUMO + q.nextInt(4), px + rnd(.2f), py + .6f * k, pz + rnd(.2f), rnd(.2f), rnd(1f, 1.8f), rnd(.2f), rnd(1.4f, 2.4f), .18f * k, .8f * k).col(.09f, .085f, .08f, .5f).fis(.3f, .5f, rnd(.6f)).luz(1f, 0f, 0f);
     }
     public void agua(float px, float py, float pz, float k) {
+        nota(5, px, py, pz, k);
         int c = (int) (26 * k * amount);
         for (int j = 0; j < c; j++) put(GOTA, px + rnd(.4f * k), py, pz + rnd(.4f * k), rnd(2.4f * k), rnd(2f, 6f * k), rnd(2.4f * k), rnd(.5f, 1.2f), .05f * k, .03f).col(.75f, .88f, .95f, .8f).fis(-13f, .3f, 0f).luz(.8f, 0f, .02f);
         for (int j = 0; j < 8 * k; j++) put(HUMO + q.nextInt(4), px + rnd(.5f * k), py + .2f, pz + rnd(.5f * k), rnd(1.5f * k), rnd(1f, 3f * k), rnd(1.5f * k), rnd(.5f, 1.1f), .25f * k, .9f * k).col(.85f, .92f, .96f, .4f).fis(-4f, 1.5f, rnd(1f)).luz(.9f, 0f, 0f);
     }
     public void confeti(float px, float py, float pz, int c) {
+        nota(6, px, py, pz, c);
         float[][] p = {{.95f, .25f, .2f}, {1f, .75f, .1f}, {.2f, .7f, .95f}, {.35f, .85f, .4f}, {.85f, .35f, .85f}};
         for (int j = 0; j < c * amount; j++) { float[] k = p[q.nextInt(5)]; put(PAPEL, px + rnd(1.5f), py + rnd(1f), pz + rnd(1.5f), rnd(3f), rnd(1f, 5f), rnd(3f), rnd(2f, 4.5f), rnd(.03f, .06f), .04f).col(k[0], k[1], k[2], 1f).fis(-3.2f, 1.6f, rnd(9f)).luz(.6f, 0f, 0f); }
     }

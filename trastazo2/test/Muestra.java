@@ -8,7 +8,7 @@ public class Muestra {
         Chispas fx = new Chispas(); Lote s = r.statics; Mallas.make();
         s.add(Mallas.CAJA, 0, -1, 0, 0, 0, 0, 1, 60, 1, 60, 0, Mat.ARENA, 1, 1, 1, 1, 0, 0, 0, 0);
         for (int i = 0; i < 23; i++) { float x = (i % 12) * 1.25f - 6.9f, y = i / 12 * 1.25f + .55f; s.add(Mallas.CAJA, x, y, -4, 0, 0, 0, 1, .55f, .55f, .55f, .05f, i, i == 11 || i == 22 ? .8f : 1, i == 11 ? .15f : 1, i == 11 ? .1f : 1, 1, 0, 0, 0, 0); }
-        Mesh[] ms = {Mallas.ESFERA, Mallas.CILINDRO, Mallas.CONO, Mallas.TORO, Mallas.RUEDA, Mallas.ROCA, Mallas.COPA, Mallas.PALMA, Mallas.CAPSULA, Mallas.BARRIL, Mallas.BOTELLA, Mallas.CUPULA, Mallas.HOJA, Mallas.VELA, Mallas.TEJADO, Mallas.MEDIO, Mallas.CACTUS, Mallas.CASCO, Mallas.CUNA, Mallas.TUBO};
+        Mesh[] ms = {Mallas.ESFERA, Mallas.CILINDRO, Mallas.CONO, Mallas.TORO, Mallas.RUEDA, Mallas.PENA, Mallas.COPA, Mallas.PALMA, Mallas.CAPSULA, Mallas.BARRIL, Mallas.BOTELLA, Mallas.CUPULA, Mallas.HOJA, Mallas.VELA, Mallas.TEJADO, Mallas.MEDIO, Mallas.CACTUS, Mallas.CASCO, Mallas.CUNA, Mallas.TUBO};
         int[] mt = {12, 2, 3, 17, 17, 19, 10, 10, 11, 1, 0, 6, 10, 16, 14, 16, 10, 1, 6, 12};
         for (int i = 0; i < ms.length; i++) s.add(ms[i], (i % 10) * 1.3f - 6f, .5f, -1.8f + i / 10 * 1.4f, 0, 0, 0, 1, .5f, .5f, .5f, .03f, mt[i], .9f, .8f, .6f, 1, 0, 0, 0, 0);
         String[] ps = {"trasto", "vaquero", "bandido", "vaquera", "tabernero", "urbano", "oficinista", "punk", "afro", "caballero", "aldeana", "aldeano", "astronauta", "marciano", "pirata", "pirata2", "directora", "tecnico"};

@@ -30,7 +30,7 @@ public final class Piel {
 
     /** One character to draw this frame. */
     public static final class Dibujo {
-        public Piel piel;
+        public Piel piel; public boolean oculto;
         public final float[] bones = new float[180];       // 15 bones, 3 rows of 4
         public float[] pal = new float[32];
         /** blink, mouth, smile, brow (anger +, fear -) / brows up, wide eyes, look x, look y. */

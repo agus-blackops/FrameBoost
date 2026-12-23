@@ -281,6 +281,7 @@ final class Glsl {
         + "  if (vP.x < 0.5) { vec2 q = abs(vUv) - vP.yz + vP.w; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - vP.w; float w = max(fwidth(d), 0.01) , a = clamp(0.5 - d / w, 0.0, 1.0); c = vC; c.a *= a; if (vC2.a > 0.0) { float b = clamp(0.5 - (-d - vC2.a * 40.0) / w, 0.0, 1.0); c.rgb = mix(c.rgb, vC2.rgb, b); c.a = max(c.a, b * a); } }\n"
         + "  else if (vP.x < 1.5) { float d = texture(uTex, vUv).r, w = max(fwidth(d) * 0.75, 0.004), e = 0.5 - vP.z; float a = smoothstep(0.5 - w, 0.5 + w, d), b = smoothstep(e - w - vP.y, e + w, d); c = vP.z > 0.0 || vP.y > 0.0 ? vec4(mix(vC2.rgb, vC.rgb, a), max(a * vC.a, b * vC2.a)) : vec4(vC.rgb, vC.a * a); }\n"
         + "  else if (vP.x < 2.5) { c = texture(uPic, vUv) * vC; }\n"
+        + "  else if (vP.x > 3.5) { vec2 q = abs(vUv) - vP.yz + vP.w; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - vP.w; c = vC; c.a *= smoothstep(vC2.r, -vC2.r, d); }\n"
         + "  else { float r = length(vUv), w = max(fwidth(r), 0.01), a = clamp(0.5 - (abs(r - vP.y) - vP.z) / w, 0.0, 1.0); float t = atan(vUv.x, -vUv.y) / 6.2832; t = t < 0.0 ? t + 1.0 : t; c = mix(vC2, vC, step(t, vP.w)); c.a *= a; }\n"
         + "  o = vec4(c.rgb * c.a, c.a); }\n";
 }

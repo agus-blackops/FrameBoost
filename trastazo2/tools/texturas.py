@@ -138,9 +138,9 @@ def arena():
     v = 0.55 + 0.10 * rip + 0.4 * b + 0.10 * (f - 0.5); c = ramp(v, 0xb98d5a, 0xd3a970, 0xe5c38c, 0xf2dcb0); c = mix(c, rgb(0x8d7455) * np.ones((N, N, 1)), (peb * 0.7)[..., None])
     save('arena', c, 0.5 + 0.13 * rip * (0.6 + b) + 0.2 * b + 0.05 * blur(f - 0.5, 0.7) * 3 + peb * 0.25, 0.92 - 0.06 * f, depth=7, ao=0.7)
 def tierra():
-    b = fbm(4, 4, 51, 7, 0.6); d1, d2, i = cells(20, 5); s = rnd(i, 6); peb = sm(0.42 * s ** 2, 0.42 * s ** 2 - 0.12, d1) * (s > 0.35); e1, e2, _ = cells(48, 15); g = sm(0.6, 0.1, e1)
-    c = ramp(0.5 + 0.55 * b + 0.12 * g, 0x4f3622, 0x76532f, 0x967045, 0xb58d5c); c = mix(c, ramp(s, 0x6e6558, 0xa39885, 0xc2b7a2), peb[..., None])
-    save('tierra', c, 0.45 + 0.3 * b + 0.12 * g + peb * 0.38 * sm(0.45, 0.0, d1), 0.93 - peb * 0.18, depth=9)
+    b = fbm(4, 4, 51, 7, 0.6); d1, d2, i = cells(20, 5); s = rnd(i, 6); peb = sm(0.34 * s ** 2, 0.34 * s ** 2 - 0.10, d1) * (s > 0.62); e1, e2, _ = cells(48, 15); g = sm(0.6, 0.1, e1); fi = fbm(40, 40, 52, 4)
+    c = ramp(0.42 + 0.45 * b + 0.06 * g + 0.35 * fi, 0x54402c, 0x75593c, 0x8f7250, 0xaa8d68); c = mix(c, ramp(s, 0x6a5a48, 0x85745e, 0x9a8a74), 0.8 * peb[..., None])
+    save('tierra', c, 0.45 + 0.3 * b + 0.05 * g + 0.22 * fi + peb * 0.30 * sm(0.45, 0.0, d1), 0.95 - peb * 0.10, depth=7)
 def hierba():
     h = np.zeros((N, N)); t = np.zeros((N, N)); r = np.random.RandomState(4); lay_ = 5200
     px = r.rand(lay_) * N; py = r.rand(lay_) * N; an = r.rand(lay_) * 2 * np.pi; ln = 10 + r.rand(lay_) * 15; to = r.rand(lay_)

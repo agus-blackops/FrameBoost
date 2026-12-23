@@ -6,7 +6,7 @@ import java.util.Random;
 /** Unit meshes built by code. Everything fits in -1..1 and is scaled by its instance. */
 public final class Mallas {
     private Mallas() { }
-    public static Mesh CAJA, ESFERA, CILINDRO, CONO, TRONCO, CUNA, TORO, ANILLO, RUEDA, ROCA, ROCA2, COPA, PALMA, CAPSULA, BARRIL, BOTELLA, CUPULA, CARTEL, HOJA, VELA, TEJADO, MEDIO, PINCHO, CACTUS, CORONA, CASCO, TUBO, BANCO;
+    public static Mesh CAJA, ESFERA, CILINDRO, CONO, TRONCO, CUNA, TORO, ANILLO, RUEDA, PENA, PENA2, COPA, PALMA, CAPSULA, BARRIL, BOTELLA, CUPULA, CARTEL, HOJA, VELA, TEJADO, MEDIO, PINCHO, CACTUS, CORONA, CASCO, TUBO, BANCO;
 
     private static final class B {
         final ArrayList<float[]> v = new ArrayList<>(); final ArrayList<int[]> t = new ArrayList<>();
@@ -207,7 +207,7 @@ public final class Mallas {
         CUNA = prism("cuna", -1, -1); TEJADO = prism("tejado", 0, 0);
         TORO = torus("toro", .28f, 28, 12); ANILLO = torus("anillo", .07f, 40, 8);
         RUEDA = lathe("rueda", 28, true, 0, -.62f, .30f, -.62f, .34f, -.78f, .56f, -.66f, .60f, -.90f, .86f, -1, .97f, -.80f, 1, -.45f, 1, .45f, .97f, .80f, .86f, 1, .60f, .90f, .56f, .66f, .34f, .78f, .30f, .62f, 0, .62f);
-        ROCA = ico("roca", 3, 4, 1f, .16f); ROCA2 = ico("roca2", 3, 21, 1.3f, .2f); COPA = ico("copa", 3, 8, .9f, 0f);
+        PENA = ico("roca", 3, 4, 1f, .16f); PENA2 = ico("roca2", 3, 21, 1.3f, .2f); COPA = ico("copa", 3, 8, .9f, 0f);
         PALMA = palm(); HOJA = tuft(); VELA = sail("vela", .35f); CARTEL = sail("cartel", .0001f); MEDIO = half(); CACTUS = cactus(); CASCO = hull();
         float[] cp = new float[16 * 2]; for (int i = 0; i < 8; i++) { double a = Math.toRadians(-90 + i * 90 / 7.0); cp[i * 2] = Math.max(0, (float) Math.cos(a)); cp[i * 2 + 1] = -.5f + (float) Math.sin(a) * .5f; } for (int i = 0; i < 8; i++) { double a = Math.toRadians(i * 90 / 7.0); cp[16 + i * 2] = Math.max(0, (float) Math.cos(a)); cp[16 + i * 2 + 1] = .5f + (float) Math.sin(a) * .5f; }
         CAPSULA = lathe("capsula", 18, false, cp);

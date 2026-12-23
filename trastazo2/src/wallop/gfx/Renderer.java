@@ -186,7 +186,7 @@ public final class Renderer {
         g.use(pObj); common(pObj); g.u1i(u(pObj, "uTA"), 0); g.u1i(u(pObj, "uTN"), 1); g.u4fv(u(pObj, "uMat[0]"), Mat.PAR.length / 4, Mat.PAR); g.u1f(u(pObj, "uGlass"), 0f);
         objects(pObj, statics, dyn, 0f);
         g.use(pChar); common(pChar); g.u1i(u(pChar, "uTA"), 0); g.u1i(u(pChar, "uTN"), 1); g.u1f(u(pChar, "uGlass"), 0f);
-        for (Piel.Dibujo d : chars) if (inside(d.x, d.y, d.z, d.r)) character(d, false);
+        for (Piel.Dibujo d : chars) if (!d.oculto && inside(d.x, d.y, d.z, d.r)) character(d, false);
         // sky where nothing was drawn
         g.depthFunc(GL.LEQUAL); g.depthMask(false); g.disable(GL.CULL_FACE); g.use(pSky); common(pSky); g.uM4(u(pSky, "uInv"), 1, cam.inv);
         g.u4f(u(pSky, "uSkyP"), env.clouds, env.stars, env.disc, env.halo); g.u4f(u(pSky, "uSkyC"), env.planetColor[0], env.planetColor[1], env.planetColor[2], env.cloudLight); g.u4f(u(pSky, "uPlanet"), env.planet[0], env.planet[1], env.planet[2], env.planet[3]);
@@ -200,7 +200,7 @@ public final class Renderer {
         }
         // glass
         g.enable(GL.CULL_FACE); g.use(pObj); g.u1f(u(pObj, "uGlass"), 1f); objects(pObj, null, glass, 0f);
-        g.use(pChar); g.u1f(u(pChar, "uGlass"), 1f); for (Piel.Dibujo d : chars) if (d.piel.count > d.piel.solid && inside(d.x, d.y, d.z, d.r)) character(d, true);
+        g.use(pChar); g.u1f(u(pChar, "uGlass"), 1f); for (Piel.Dibujo d : chars) if (!d.oculto && d.piel.count > d.piel.solid && inside(d.x, d.y, d.z, d.r)) character(d, true);
         g.disable(GL.CULL_FACE);
         n = fx == null ? 0 : fx.fill(this);
         if (n > 0) { g.use(pPart); common(pPart); g.active(3); g.bindTexture(GL.TEX2D, texChispas); g.u1i(u(pPart, "uTex"), 3); g.u3f(u(pPart, "uR"), cam.right.x, cam.right.y, cam.right.z); g.u3f(u(pPart, "uU"), cam.up.x, cam.up.y, cam.up.z); stream(bPart); g.bindVao(vPart); g.drawArraysInst(GL.TRIANGLE_STRIP, 0, 4, n); }
