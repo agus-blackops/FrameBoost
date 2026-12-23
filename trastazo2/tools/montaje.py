@@ -15,7 +15,7 @@ def letra(n, t):
 # ---- the cut: start, end, shot, second of the shot where it starts, how much it is stretched
 MONTAJE = [(0, 3.5, 's01', 0, 1), (3.5, 6, 's02', 0, 1), (6, 7.317, 'claqueta', 0, 1), (7.317, 9.117, 's04', 0, 1), (9.117, 11, 's05', 0, 1), (11, 12, 'cinco', 0, 1),
     (12, 12.5, 'l1', 0, 1), (12.5, 13, 'l2', 0, 1), (13, 13.5, 'l3', 0, 1), (13.5, 14, 'l4', 0, 1), (14, 14.5, 'l5', 0, 1), (14.5, 16, 's07', 0, 1), (16, 18, 's08', 0, 1), (18, 20.1, 's09', 0, 1), (20.1, 22, 's10', 0, 1), (22, 24, 's11', 0, 1),
-    (24, 26, 's12', 0, 1), (26, 28, 's13', 0, 1), (28, 30, 's14', 0, 1), (30, 32.15, 's15', .15, 1), (32.15, 33, 's16', 0, 1), (33, 34, 's17', 0, 1), (34, 36, 's18', .25, 1), (36, 38, 's19', 0, 1), (38, 39, 's20', 0, 1), (39, 40, 's21', 0, 1), (40, 44, 's22', 0, 1), (44, FIN, 'final', 0, 1)]
+    (24, 26, 's12', 0, 1), (26, 28, 's13', 0, 1), (28, 30, 's14', 0, 1), (30, 32.15, 's15', .15, 1), (32.15, 33, 's16', 0, 1), (33, 34, 's17', 0, 1), (34, 35.083, 's18', .25, 1), (35.083, 36, 's23', 0, 1), (36, 38, 's19', 0, 1), (38, 39, 's20', 0, 1), (39, 40, 's21', 0, 1), (40, 44, 's22', 0, 1), (44, FIN, 'final', 0, 1)]
 def plano(t):
     for m in MONTAJE:
         if m[0] <= t + 1e-6 < m[1]: return m
@@ -67,7 +67,7 @@ def una(k, f):
 def suave(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 def golpe(u): return 1 + 1.5 * math.exp(-u * 26) - .07 * math.exp(-u * 9) * math.sin(u * 38)    # slams in and rebounds a little
 # fat titles: from, to, text, size, label, x, y, colour
-GORDOS = [(8.0, 9.117, '¡ACCIÓN!', 250, None, 960, 890, AMAR), (14.5, 16, '20 ESCENAS', 190, None, 960, 200, AMAR), (18, 20.1, '60 CLAQUETAS', 170, 'POR GANAR', 960, 850, AMAR), (22, 24, 'GRAVEDAD:', 170, 'OPCIONAL', 960, 850, AMAR), (30.5, 32.15, 'FÍSICA DE VERDAD', 170, None, 960, 880, AMAR), (36.5, 38, 'PLATÓ LIBRE', 170, '35 OBJETOS. CERO NORMAS.', 960, 830, AMAR), (28.5, 30, '¿OTRA TOMA?', 170, None, 960, 890, AMAR)]
+GORDOS = [(8.0, 9.117, '¡ACCIÓN!', 250, None, 960, 890, AMAR), (14.5, 16, '20 ESCENAS', 190, None, 960, 200, AMAR), (18, 20.1, '60 CLAQUETAS', 170, 'POR GANAR', 960, 850, AMAR), (22, 24, 'GRAVEDAD:', 170, 'OPCIONAL', 960, 850, AMAR), (30.5, 32.15, 'FÍSICA DE VERDAD', 170, None, 960, 880, AMAR), (36.5, 38, 'PLATÓ LIBRE', 160, '35 OBJETOS. CERO NORMAS.', 960, 925, AMAR), (28.5, 30, '¿OTRA TOMA?', 170, None, 960, 890, AMAR)]
 PELIS = {'l1': ('OESTE', (232, 144, 42)), 'l2': ('NEÓN', (255, 42, 144)), 'l3': ('CASTILLO', (96, 190, 96)), 'l4': ('LA LUNA', (70, 184, 240)), 'l5': ('PIRATAS', (40, 200, 178))}
 FINOS = [(.7, 3.4, 'TODA ESTRELLA DE CINE…', 58, 880), (3.8, 5.9, '…TIENE A ALGUIEN QUE SE CAE POR ELLA.', 58, 880), (24.35, 25.95, 'NINGÚN ESPECIALISTA SUFRIÓ DAÑOS.*', 60, 940), (26.4, 27.9, '* Bueno, uno sí.', 50, 940), (40.6, 41.95, 'TÚ TE CAES.', 76, 1010), (42.1, 43.45, 'ELLOS GRABAN.', 76, 1010)]
 def barras(t):    # black bars of the films that take themselves seriously
@@ -190,7 +190,7 @@ def sonido():
     x = mus * (g * agacha)[:, None] * 1.25 + np.tanh(efe * .8) * .62; f = np.clip((FIN - .1 - tt) / .8, 0, 1); x *= f[:, None]; print('efectos', n, 'pico', float(np.abs(x).max())); (x * .5).astype('<f4').tofile(f'{D}/mezcla.pcm')
     base = ['ffmpeg', '-hide_banner', '-y', '-f', 'f32le', '-ar', '44100', '-ac', '2', '-i', f'{D}/mezcla.pcm', '-af']; cad = 'highpass=f=28,acompressor=threshold=-20dB:ratio=2.4:attack=15:release=180:makeup=1'
     r = subprocess.run(base + [cad + ',ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr; lufs = float(r.rsplit('I:', 1)[1].split()[0]); sube_db = -14 - lufs; print('sonaba a', lufs, 'LUFS')
-    subprocess.run(base + [f'{cad},volume={sube_db:.2f}dB,aresample=48000,alimiter=limit=0.8:attack=3:release=60:level=false', '-ar', '48000', f'{D}/mezcla.wav'], check=True, stderr=subprocess.DEVNULL)
+    subprocess.run(base + [f'{cad},volume={sube_db:.2f}dB,aresample=192000,alimiter=limit=0.8:attack=3:release=60:level=false,aresample=48000', '-ar', '48000', f'{D}/mezcla.wav'], check=True, stderr=subprocess.DEVNULL)
 
 if __name__ == '__main__':
     if sys.argv[2] == 'sonido': sonido()

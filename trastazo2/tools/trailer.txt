@@ -24,3 +24,4 @@ s19 esc=libre:lluvia hasta=7 t0=1.75 dur=2 vel=0:.75 cam=1.6,1.0,8,1.4,1.0,7.2 f
 s20 esc=ne3 t0=3.7 dur=1 vel=0:.8 az=1.0,.6 d=6 al=.3
 s21 esc=oe4 t0=2.6 dur=1 vel=0:.6 cam=-4.5,13.2,-27.5 fov=1
 s22 esc=libre:heroe hasta=5 t0=1.0 dur=4 vel=0:.6 az=.1,-.1 d=6.5,5.2 al=-.45 sube=.2 fov=.8 dof=.35
+s23 esc=lu1 t0=8.5 dur=1.05 vel=0:.8 az=0,-.35 d=5.8,5 al=.2 fov=.9
