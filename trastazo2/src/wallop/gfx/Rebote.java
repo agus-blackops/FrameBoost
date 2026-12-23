@@ -148,22 +148,27 @@ public final class Rebote {
     /** Called before drawing: notices a new set, takes note of what has moved and sends the new light to the graphics card. */
     void mira(Renderer r) {
         if (!activo || r.quality < 0) return; latido = System.nanoTime(); GL g = GL.gl;
-        if (tex[0] == 0) for (int i = 0; i < 3; i++) { tex[i] = g.texture(); g.bindTexture(GL.TEX3D, tex[i]); g.image3D(GL.TEX3D, 0, GL.RGBA16F, NX, NY, NZ, GL.RGBA, GL.FLOAT, null); g.param(GL.TEX3D, GL.MIN, GL.LINEAR); g.param(GL.TEX3D, GL.MAG, GL.LINEAR); g.param(GL.TEX3D, GL.WRAP_S, GL.CLAMP); g.param(GL.TEX3D, GL.WRAP_T, GL.CLAMP); g.param(GL.TEX3D, GL.WRAP_R, GL.CLAMP); java.util.Arrays.fill(sucia, true); }
+        if (tex[0] == 0) for (int i = 0; i < 3; i++) { tex[i] = g.texture(); g.bindTexture(GL.TEX3D, tex[i]); g.image3D(GL.TEX3D, 0, GL.RGBA16F, NX, NY, NZ, GL.RGBA, GL.FLOAT, null); g.param(GL.TEX3D, GL.MIN, GL.LINEAR); g.param(GL.TEX3D, GL.MAG, GL.LINEAR); g.param(GL.TEX3D, GL.WRAP_S, GL.CLAMP); g.param(GL.TEX3D, GL.WRAP_T, GL.CLAMP); g.param(GL.TEX3D, GL.WRAP_R, GL.CLAMP); java.util.Arrays.fill(sucia, true); completa = false; }
         boolean nuevo = r.statics != de || nEst != r.statics.size();
         if (nuevo) { de = r.statics; nEst = de.size(); empieza(r); }
         else if (latido - tFoto > 700_000_000L && r.quality > 0 && hecho > 0) { tFoto = latido; if (pendiente == null) pendiente = foto(r, false); }
         if (nuevo || espera) { long t = System.nanoTime(); while (hecho < (espera ? 3 : 1) && System.nanoTime() - t < (espera ? 60_000_000_000L : 260_000_000L)) try { Thread.sleep(2); } catch (InterruptedException e) { break; } }
+        if (nuevo) completa = false; boolean toda = nuevo || espera || !completa && hecho > 0;
         if (nuevo) { fuerza = hecho > 0 ? 1 : 0; ojo = -1; } else if (hecho > 0 && fuerza < 1) fuerza = Math.min(1, fuerza + Math.max(0, Math.min(.1f, r.time - tAnt)) * 1.6f); ojo(r, Math.max(0, Math.min(.1f, r.time - tAnt))); tAnt = r.time;
-        int c = 0; for (int i = 0; i < NZ && c < (nuevo || espera ? NZ : 3); i++) { int z = (turno + i) % NZ; if (!sucia[z]) continue; sucia[z] = false; sube(z); c++; if (c == 1) prim = z; } if (c > 0) turno = (prim + c) % NZ;
+        int c = 0; for (int i = 0; i < NZ && c < (toda ? NZ : 3); i++) { int z = (turno + i) % NZ; if (!sucia[z]) continue; sucia[z] = false; sube(z); c++; if (c == 1) prim = z; } if (c > 0) turno = (prim + c) % NZ; if (hecho > 0) completa = true;
     }
     /** How much of the bounced light is shown: it comes in slowly if it was not ready on time. */
-    float fuerza; private float tAnt;
+    float fuerza; private float tAnt; private boolean completa;
     /** The eye gets used to dark rooms: what the exposure is multiplied by. */
-    public float ojo = 1; private float normal;
+    public float ojo = 1; private float normal; private final V antP = new V(), antF = new V(0, 0, -1);
     private void ojo(Renderer r, float dt) {
         if (hecho == 0) { ojo = 1; return; } if (ojo < 0 || normal <= 0) { float[] m = new float[NX * NZ]; int n = 0; for (int z = 0; z < NZ; z++) for (int x = 0; x < NX; x++) { int i = (z * NY + 2) * NX + x; if (malo[i] == 0) m[n++] = luz[i * 12] * .3f + luz[i * 12 + 1] * .59f + luz[i * 12 + 2] * .11f; } java.util.Arrays.sort(m, 0, n); normal = n == 0 ? .3f : m[n * 6 / 10]; }
-        float c = 0; V q = new V(); for (int i = 0; i < 3; i++) c += claridad(q.set(r.cam.pos).mad(r.cam.fwd, i * 1.6f)) / 3; float k = V.clamp((float) Math.pow(normal / Math.max(c, 1e-4f), .36), .88f, 2.3f); if (r.env.noche()) k = 1 + (k - 1) * .35f; if (ojo < 0 || espera) ojo = k; else ojo += (k - ojo) * V.damp(k > ojo ? 1.6f : 3f, dt);
+        float c = 0; V q = new V(); for (int i = 0; i < 4; i++) c += (float) Math.log(Math.max(1e-4f, claridad(q.set(r.cam.pos).mad(r.cam.fwd, i * 1.6f)))) * .25f; c = (float) Math.exp(c);
+        boolean corte = antP.dist(r.cam.pos) > 3f || antF.dot(r.cam.fwd) < .4f; antP.set(r.cam.pos); antF.set(r.cam.fwd);   // another shot of the film: the eye does not walk there
+        float k = V.clamp((float) Math.pow(normal / Math.max(c, 1e-4f), .36), .88f, 2.3f); if (r.env.noche()) k = 1 + (k - 1) * .35f; if (ojo < 0 || espera || corte) ojo = k; else ojo += (k - ojo) * V.damp(k > ojo ? 1.6f : 3f, dt);
     }
+    /** For the tests: how things stand. */
+    public String estado(Renderer r) { V p = new V(r.cam.pos).mad(r.cam.fwd, 3); float[] z = r.env.horizon, g = r.env.ground, y = r.env.zenith; return String.format(java.util.Locale.ROOT, "calidad %d, activo %s, fuerza %.2f, pasadas %d, ojo %.2f, normal %.4f, claridad a 0/3 m %.4f %.4f, plana %.4f, dentro %.2f %.2f %.2f", r.quality, activo, fuerza, hecho, ojo, normal, claridad(r.cam.pos), claridad(p), (g[1] + (z[1] + y[1]) * .5f) * .5f, (p.x - ox) / (cx * NX), (p.y - oy) / (cy * NY), (p.z - oz) / (cz * NZ)); }
     final int[] tex = new int[3]; private int turno, prim, nEst = -1; private FloatBuffer f; private ByteBuffer fb;
     /** The context was lost. */
     void olvida() { tex[0] = tex[1] = tex[2] = 0; }

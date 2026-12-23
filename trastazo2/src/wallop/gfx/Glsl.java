@@ -47,7 +47,7 @@ final class Glsl {
         + "  amb = mix(uGnd, mix(uHor, uZen, 0.5), 0.5 + 0.5 * n.y); amb = mix(amb, skyLite(n, 1.0), 0.35); ref = skyLite(r, rough); if (uGO.w <= 0.0) return;\n"
         + "  vec3 g = (p + gn * uGS.w - uGO.xyz) * uGS.xyz, e = smoothstep(vec3(0.0), vec3(0.07, 0.02, 0.07), min(g, vec3(1.0, 1.0, 1.0) - g)); float k = uGO.w * e.x * e.z * smoothstep(1.0, 0.92, g.y); if (k <= 0.0) return;\n"
         + "  vec4 a = texture(uG0, g); vec3 G, R; if (uGQ.x < 0.5) { G = a.rgb; R = a.rgb; } else { vec4 b = texture(uG1, g), c = texture(uG2, g); vec3 X = vec3(a.w, b.z, c.y), Y = vec3(b.x, b.w, c.z), Z = vec3(b.y, c.x, c.w); G = max(a.rgb + 0.667 * (n.x * X + n.y * Y + n.z * Z), a.rgb * 0.08); R = max(a.rgb + 0.9 * (r.x * X + r.y * Y + r.z * Z), a.rgb * 0.08); }\n"
-        + "  vec3 s = skyLite(r, 1.0); float v = clamp(dot(R, vec3(0.3, 0.59, 0.11)) / max(dot(s, vec3(0.3, 0.59, 0.11)), 1e-3) * 1.15 - 0.10, 0.0, 1.0); G = mix(vec3(dot(G, vec3(0.3, 0.59, 0.11))), G, 0.80); amb = mix(amb, G * uGQ.y + amb * 0.13, k); ref = mix(ref, mix(ref * v, R, max(smoothstep(0.15, 0.65, rough), (1.0 - v) * 0.8)), k);\n"
+        + "  vec3 s = skyLite(r, 1.0); float v = clamp(dot(R, vec3(0.3, 0.59, 0.11)) / max(dot(s, vec3(0.3, 0.59, 0.11)), 1e-3) * 1.15 - 0.10, 0.0, 1.0); G = mix(vec3(dot(G, vec3(0.3, 0.59, 0.11))), G, 0.80); G *= uGQ.y; const vec3 LU = vec3(0.3, 0.59, 0.11); G *= clamp(pow(max(dot(amb, LU), 1e-4) / max(dot(G, LU), 1e-4), 0.42), 1.0, 2.4); amb = mix(amb, G + amb * 0.13, k); ref = mix(ref, mix(ref * v, R, max(smoothstep(0.15, 0.65, rough), (1.0 - v) * 0.8)), k);\n"
         + "}\n"
         + "float gSol;\n"
         + "vec3 shade(vec3 p, vec3 n, vec3 gn, vec3 alb, float rough, float metal, float ao, float wrap) {\n"
