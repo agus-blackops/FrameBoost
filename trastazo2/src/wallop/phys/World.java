@@ -416,7 +416,9 @@ public final class World {
                 }
                 if (best >= 0) { int o = best * 6; p.jn = c.prev[o + 3]; p.j1 = c.prev[o + 4]; p.j2 = c.prev[o + 5]; c.prev[o + 3] = -1f; p.old = true; }
             }
-            c.np = 0;
+            c.np = 0; c.broke = 0f;
+            if (a.fragile > 0f || b.fragile > 0f) { float sp = 0f; for (int k = 0; k < c.n; k++) sp = Math.max(sp, -c.p[k].vn0); float f = a.fragile > 0f ? a.fragile : b.fragile; if (sp > f) { c.broke = sp; for (int k = 0; k < c.n; k++) c.p[k].jn = c.p[k].j1 = c.p[k].j2 = 0f; c.solve = 0; continue; } }
+            c.solve = c.n;
         }
     }
     private static float kOf(Body a, Body b, Contact.P p, float x, float y, float z) {
@@ -440,7 +442,7 @@ public final class World {
         for (int i = 0; i < active.size(); i++) {
             Contact c = active.get(i);
             Body a = c.a.body, b = c.b.body;
-            for (int k = 0; k < c.n; k++) {
+            for (int k = 0; k < c.solve; k++) {
                 Contact.P p = c.p[k];
                 if (p.jn == 0f && p.j1 == 0f && p.j2 == 0f) continue;
                 push(a, b, p, c.nx * p.jn + c.t1x * p.j1 + c.t2x * p.j2, c.ny * p.jn + c.t1y * p.j1 + c.t2y * p.j2, c.nz * p.jn + c.t1z * p.j1 + c.t2z * p.j2);
@@ -454,7 +456,7 @@ public final class World {
             Contact c = active.get(i);
             Body a = c.a.body, b = c.b.body;
             float[] sf = c.soft ? softS : softC;
-            for (int k = 0; k < c.n; k++) {
+            for (int k = 0; k < c.solve; k++) {
                 Contact.P p = c.p[k];
                 // friction
                 float lim = c.fric * p.jn;
@@ -487,7 +489,7 @@ public final class World {
             Contact c = active.get(i);
             if (c.bounce < 0.02f) continue;
             Body a = c.a.body, b = c.b.body;
-            for (int k = 0; k < c.n; k++) {
+            for (int k = 0; k < c.solve; k++) {
                 Contact.P p = c.p[k];
                 if (p.vn0 > -1.2f || p.maxJn == 0f) continue;
                 float j = -p.mn * (rel(a, b, p, c.nx, c.ny, c.nz) + c.bounce * p.vn0);
@@ -503,7 +505,7 @@ public final class World {
         for (int i = 0; i < active.size(); i++) {
             Contact c = active.get(i);
             float sp = 0f, imp = 0f; int bi = -1;
-            for (int k = 0; k < c.n; k++) { Contact.P p = c.p[k]; if (p.maxJn > 0f) { imp += p.maxJn; if (-p.vn0 > sp) { sp = -p.vn0; bi = k; } } }
+            for (int k = 0; k < c.n; k++) { Contact.P p = c.p[k]; if (p.maxJn > 0f || c.broke > 0f) { imp += p.maxJn; if (-p.vn0 > sp) { sp = -p.vn0; bi = k; } } }
             if (sp < 0.9f || bi < 0) continue;
             if (nImp == impacts.size()) impacts.add(new Impact());
             Impact m = impacts.get(nImp++);

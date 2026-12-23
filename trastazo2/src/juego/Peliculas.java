@@ -20,29 +20,29 @@ public final class Peliculas {
     public static final Pelicula[] TODAS = {
         new Pelicula("oeste", "Duelo en Barranco Seco", "Película del Oeste", "Un pueblo. Un forastero. Muchísimos muebles.", 0xE8902A, 0x5A2410,
             new Escena("oe1", "El balcón", "Trasto sale del salón. Por el balcón. Sin puerta.", 120, m("Cae desde más de 4 metros", "altura", 4), m("Atraviesa un cristal", "atraviesa", 1), m("Aterriza sobre algo blando", "blando", 1)),
-            new Escena("oe2", "Pelea en el salón", "Cuatro bandidos, dos mesas de póquer y ningún diálogo.", 150, m("Reparte 5 tortazos", "golpes", 5), m("Destroza 12 muebles", "rotos", 12), m("Consigue 2.500 puntos", "total", 2500)),
+            new Escena("oe2", "Pelea en el salón", "Cuatro bandidos, dos mesas de póquer y ningún diálogo.", 150, m("Reparte 5 tortazos", "golpes", 5), m("Destroza 10 muebles", "rotos", 10), m("Consigue 2.500 puntos", "total", 2500)),
             new Escena("oe3", "Se acabó el agua", "El depósito del pueblo tiene los minutos contados.", 150, m("Derriba el depósito de agua", "roto:deposito", 1), m("Provoca 3 explosiones", "explosiones", 3), m("Encadena un combo de x6", "combo", 6)),
             new Escena("oe4", "Doblan las campanas", "El plan: llegar al campanario. El método: un cañón.", 180, m("Llega al campanario", "zona:campana", 1), m("Dispárate con el cañón", "canon", 1), m("Vuela más de 3 segundos", "aire", 3))),
         new Pelicula("neon", "Persecución en Neónida", "Acción nocturna", "La ciudad nunca duerme. Y menos con este ruido.", 0xFF2A90, 0x2A1048,
             new Escena("ne1", "Anuncio gigante", "Hay un cartel de cristal al final de la calle. Y un coche al principio.", 120, m("Atraviesa el anuncio en coche", "cartel", 1), m("Pasa de 70 km/h", "velocidad", 70), m("Vuela 1 segundo con el coche", "saltoCoche", 1)),
-            new Escena("ne2", "Por los tejados", "Trasto huye por las azoteas. El puente es de cristal. Buena suerte.", 150, m("Sube a la azotea del hotel", "zona:azotea", 1), m("Cae desde más de 10 metros", "altura", 10), m("Rompe 5 cristales", "cristales", 5)),
-            new Escena("ne3", "¡Salta ya!", "El coche no tiene frenos. En realidad sí, pero no queda bien en cámara.", 120, m("Salta del coche en marcha", "eyecta", 1), m("Rómpete 5 huesos (de mentira)", "huesos", 5), m("Atropella a 2 figurantes", "figurantes", 2)),
-            new Escena("ne4", "La noche de los punks", "Seis punks quieren su dinero. Trasto trae otra cosa.", 150, m("Reparte 7 tortazos", "golpes", 7), m("Provoca 4 explosiones", "explosiones", 4), m("Consigue 6.000 puntos", "total", 6000))),
+            new Escena("ne2", "Por los tejados", "Trasto huye por las azoteas. El puente es de cristal. Buena suerte.", 150, m("Sube a la azotea del hotel", "zona:azotea", 1), m("Cae desde más de 10 metros", "altura", 10), m("Rompe 4 cristales", "cristales", 4)),
+            new Escena("ne3", "¡Salta ya!", "El coche no tiene frenos. En realidad sí, pero no queda bien en cámara.", 120, m("Salta del coche en marcha", "eyecta", 1), m("Rómpete 3 huesos (de mentira)", "huesos", 3), m("Atropella a 2 figurantes", "figurantes", 2)),
+            new Escena("ne4", "La noche de los punks", "Seis punks quieren su dinero. Trasto trae otra cosa.", 150, m("Reparte 7 tortazos", "golpes", 7), m("Provoca 4 explosiones", "explosiones", 4), m("Consigue 5.000 puntos", "total", 5000))),
         new Pelicula("castillo", "El castillo del conde Ruina", "Capa y espada", "Mil años en pie. Hasta que llegó el rodaje.", 0x4A9A4A, 0x16301C,
             new Escena("ca1", "Al foso", "El conde ha pedido un caballero mojado.", 120, m("Cae al foso", "cae:foso", 1), m("Da 2 volteretas en el aire", "giros", 2), m("Cae desde más de 5 metros", "altura", 5)),
             new Escena("ca2", "Banquete arruinado", "Hoy se come en el patio. O se comía.", 150, m("Destroza 20 cosas", "rotos", 20), m("Rompe 3 sandías", "roto:sandia", 3), m("Tumba a 3 caballeros", "golpes", 3)),
             new Escena("ca3", "Pólvora medieval", "Nadie avisó al conde de dónde guardaban la pólvora.", 150, m("Provoca 6 explosiones", "explosiones", 6), m("Encadena un combo de x8", "combo", 8), m("Una serie de 3.000 puntos", "serie", 3000)),
-            new Escena("ca4", "La torre del conde", "Arriba del todo hay una bandera. Trasto la quiere.", 180, m("Llega a lo alto de la torre", "zona:torre", 1), m("Cae desde más de 14 metros", "altura", 14), m("Consigue 8.000 puntos", "total", 8000))),
+            new Escena("ca4", "La torre del conde", "Arriba del todo hay una bandera. Trasto la quiere.", 180, m("Llega a lo alto de la torre", "zona:torre", 1), m("Cae desde más de 14 metros", "altura", 14), m("Consigue 4.000 puntos", "total", 4000))),
         new Pelicula("luna", "Base Cero-G", "Ciencia ficción", "En la Luna nadie puede oír cómo te la pegas.", 0x30A8E8, 0x0C1C38,
             new Escena("lu1", "Un pequeño salto", "Con esta gravedad, caerse lleva su tiempo.", 120, m("Vuela más de 4 segundos", "aire", 4), m("Da 4 volteretas en el aire", "giros", 4), m("Sube a más de 8 metros y cae", "altura", 8)),
-            new Escena("lu2", "Rover sin frenos", "Vehículo espacial de alquiler. No devolver con golpes.", 120, m("Vuela 2 segundos con el rover", "saltoCoche", 2), m("Salta del rover en marcha", "eyecta", 1), m("Atropella a 3 figurantes", "figurantes", 3)),
-            new Escena("lu3", "Invasión de goma", "Los marcianos han llegado. Son de goma y vienen enfadados.", 150, m("Reparte 8 tortazos", "golpes", 8), m("Rompe 8 cristales", "cristales", 8), m("Provoca 4 explosiones", "explosiones", 4)),
-            new Escena("lu4", "Rumbo a casa", "El cohete sale en tres minutos. Con o sin Trasto.", 180, m("Llega a la punta del cohete", "zona:cohete", 1), m("Cae desde más de 14 metros", "altura", 14), m("Consigue 10.000 puntos", "total", 10000))),
+            new Escena("lu2", "Rover sin frenos", "Vehículo espacial de alquiler. No devolver con golpes.", 120, m("Vuela 1,5 segundos con el rover", "saltoCoche", 1.5f), m("Salta del rover en marcha", "eyecta", 1), m("Atropella a 3 figurantes", "figurantes", 3)),
+            new Escena("lu3", "Invasión de goma", "Los marcianos han llegado. Son de goma y vienen enfadados.", 150, m("Reparte 8 tortazos", "golpes", 8), m("Rompe 6 cristales", "cristales", 6), m("Provoca 4 explosiones", "explosiones", 4)),
+            new Escena("lu4", "Rumbo a casa", "El cohete sale en tres minutos. Con o sin Trasto.", 180, m("Llega a la punta del cohete", "zona:cohete", 1), m("Cae desde más de 12 metros", "altura", 12), m("Consigue 5.000 puntos", "total", 5000))),
         new Pelicula("pirata", "La isla del Loro Cojo", "Piratas", "Un tesoro, un barco y un seguro que no lo cubre.", 0x18B0A0, 0x0A3A40,
             new Escena("pi1", "Hombre al agua", "Hay que caerse al mar con estilo. El estilo puntúa.", 120, m("Cae al mar", "cae:mar", 1), m("Dos volteretas en un mismo salto", "girosMax", 2), m("Cae desde más de 6 metros", "altura", 6)),
-            new Escena("pi2", "Motín a bordo", "La tripulación quiere cobrar. Trasto viene a negociar.", 150, m("Reparte 8 tortazos", "golpes", 8), m("Destroza 12 cosas", "rotos", 12), m("Rompe 3 cristales", "cristales", 3)),
+            new Escena("pi2", "Motín a bordo", "La tripulación quiere cobrar. Trasto viene a negociar.", 150, m("Reparte 8 tortazos", "golpes", 8), m("Destroza 12 cosas", "rotos", 12), m("Provoca 3 explosiones", "explosiones", 3)),
             new Escena("pi3", "El tesoro", "Tres cofres. Ninguna llave.", 150, m("Rompe 3 cofres", "roto:cofre", 3), m("Provoca 5 explosiones", "explosiones", 5), m("Encadena un combo de x10", "combo", 10)),
-            new Escena("pi4", "Gran final", "La última toma. Desde la cofa. Que se note el presupuesto.", 180, m("Sube a la cofa del barco", "zona:cofa", 1), m("Cae desde más de 12 metros", "altura", 12), m("Consigue 12.000 puntos", "total", 12000))),
+            new Escena("pi4", "Gran final", "La última toma. Desde la cofa. Que se note el presupuesto.", 180, m("Sube a la cofa del barco", "zona:cofa", 1), m("Cae desde más de 12 metros", "altura", 12), m("Consigue 6.000 puntos", "total", 6000))),
     };
     public static final int TOTAL = 60;
     /** Claquetas needed to open each film. */
@@ -51,10 +51,10 @@ public final class Peliculas {
     /** Extra people and props that a scene needs, and where it starts. */
     public static void prepara(Plato p, String e) {
         switch (e) {
-            case "oe1": p.entrada.set(-13.0f, 3.62f, 8); p.entradaYaw = -1.5708f; p.pon("heno", -5.2f, .04f, 9.2f, .3f); p.pon("heno", -4.6f, .04f, 7.4f, 1.2f); p.pon("colchon", -5.6f, .04f, 6.0f, .2f); break;
+            case "oe1": p.entrada.set(-13.0f, 3.62f, 8); p.entradaYaw = -1.5708f; for (int i = 0; i < 12; i++) p.pon("heno", -4.4f + (i / 3) * .9f, .04f, 6.7f + (i % 3) * 1.27f, 1.5708f); for (int i = 0; i < 2; i++) p.pon("heno", -3.1f, .78f, 7.4f + i * 1.27f, 1.5708f); p.pon("colchon", -5.0f, .04f, 5.0f, .2f); p.pon("colchon", -5.0f, .04f, 11.2f, .1f); break;
             case "oe2": p.entrada.set(-6.0f, .24f, 8); p.entradaYaw = 1.5708f; for (int i = 0; i < 5; i++) malo(p, "bandido", -11.5f - i * .9f, .24f, 5.2f + i * 1.5f); break;
             case "oe3": p.entrada.set(-4, .04f, 27); p.entradaYaw = .5f; p.pon("rojo", -9.4f, 0, 23.4f, 0); p.pon("rojo", -6.4f, 0, 20.4f, 0); p.pon("dinamita", -5.4f, 0, 24.5f, 0); p.pon("dinamita", -5.0f, 0, 24.9f, 1); p.pon("rojo", -3.6f, .04f, 22.2f, 0); break;
-            case "oe4": p.pon("canon", 0, .04f, -6.5f, 0).canon.fuerza = 23; p.entrada.set(0, .04f, 2); p.pon("colchon", 1.5f, .04f, -23, 0); break;
+            case "oe4": p.pon("canon", 0, .04f, -6.5f, 0).canon.fuerza = 25; p.entrada.set(0, .04f, 2); p.pon("colchon", 1.5f, .04f, -23, 0); break;
             case "ne1": p.entrada.set(.8f, 0, 21); break;
             case "ne2": p.entrada.set(-7.6f, .18f, 18.5f); p.entradaYaw = 1.2f; break;
             case "ne3": p.entrada.set(.8f, 0, 21); for (int i = 0; i < 5; i++) ((Figurante) p.gente(i % 2 == 0 ? "oficinista" : "urbano", -1.5f + i * .8f, 0, 6 - i * 4.4f, 0)).cerca(1.6f); break;
@@ -63,13 +63,13 @@ public final class Peliculas {
             case "ca2": p.entrada.set(4.2f, 0, 1.5f); p.entradaYaw = -.9f; for (int i = 0; i < 4; i++) malo(p, "caballero", 9 + i * .9f, 0, -10 + i * 1.7f); for (int i = 0; i < 4; i++) p.pon("sandia", 7.2f, .54f, -7.6f + i * 1.7f, 0); break;
             case "ca3": p.entrada.set(-6, 0, -5); p.entradaYaw = .5f; for (int i = 0; i < 4; i++) p.pon("polvora", -9 + i * 1.6f, 0, -11.6f, 0); for (int i = 0; i < 3; i++) p.pon("dinamita", -5 - i * .5f, 0, -8.4f, i); break;
             case "ca4": p.entrada.set(0, 0, -11); break;
-            case "lu1": p.entrada.set(4.6f, 0, 9); p.entradaYaw = -.4f; p.pon("trampolin", 4.8f, .22f, 1.5f, 0); break;
+            case "lu1": for (Cosa c : p.cosas) if (c.canon != null) c.canon.fuerza = 13; p.entrada.set(4.6f, 0, 9); p.entradaYaw = -.4f; p.pon("trampolin", 4.8f, .22f, 1.5f, 0); break;
             case "lu2": p.entrada.set(1.4f, 0, 22); for (int i = 0; i < 6; i++) ((Figurante) p.gente(i % 2 == 0 ? "marciano" : "astronauta", -3 + i * 1.5f, 0, 4 - i * 3.6f, 0)).cerca(2); break;
             case "lu3": p.entrada.set(-4.4f, 0, 14); p.entradaYaw = .8f; for (int i = 0; i < 7; i++) malo(p, "marciano", -9 + i * 1.6f, 0, 2 - (i % 2) * 2.6f); break;
             case "lu4": p.entrada.set(4, 0, -12); break;
             case "pi1": p.entrada.set(-2, 1.6f, 4); break;
             case "pi2": p.entrada.set(-2, 3.65f, -8); p.entradaYaw = 0; for (int i = 0; i < 6; i++) malo(p, i % 3 == 0 ? "pirata2" : "pirata", -4.4f + (i % 3) * 2.2f, 3.65f, -14.5f - (i / 3) * 2.4f); break;
-            case "pi3": p.entrada.set(2, 1.3f, 27); p.pon("polvora", -8, 1.3f, 24.6f, 0); p.pon("polvora", 13, 1.3f, 34, 0); p.pon("dinamita", 3.2f, 1.3f, 23, 0); p.pon("dinamita", 3.6f, 1.3f, 22.8f, 0); break;
+            case "pi3": p.entrada.set(2, 1.3f, 27); for (int i = 0; i < 3; i++) p.pon("polvora", 5.4f + i * .8f, 1.3f, 21.4f, 0); p.pon("polvora", -8, 1.3f, 24.6f, 0); p.pon("polvora", 13, 1.3f, 34, 0); p.pon("dinamita", 3.2f, 1.3f, 23, 0); p.pon("dinamita", 3.6f, 1.3f, 22.8f, 0); break;
             case "pi4": p.entrada.set(-2, 3.65f, -9.5f); p.entradaYaw = 0; break;
             default:
         }

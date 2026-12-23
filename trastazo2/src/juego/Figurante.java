@@ -28,7 +28,9 @@ public final class Figurante extends Actor {
         Actor y = pl.yo; float d = y == null ? 99 : y.centro(V1).distXZ(pos), v = 0; float tx = destino.x, tz = destino.z; if (gesto.equals("dolor") && tGesto > 0) { quiere.set(0, 0, 0); return; }
         boolean pelea = (enemigo || enfado > 0) && y != null && d < 26 && y.estado != COCHE && y.estado != CANON && miedo <= 0;
         if (pelea) {
-            V p = y.centro(V1); tx = p.x; tz = p.z; float dy = Math.abs(p.y - pos.y - 1); if (y.estado == MUNECO) { v = d > 2.4f ? 2.2f : 0; if (d <= 2.4f) gesto = "ganar"; } else if (d > 1.15f) { v = d > 4 ? 4.3f : 2.6f; gesto = "guardia"; } else { gesto = "guardia"; if (golpeCd <= 0 && dy < 1f) { pega(az.nextInt(4) == 0 ? 2 : az.nextInt(2)); golpeCd = .8f + az.nextFloat() * .9f; } }
+            V p = y.centro(V1); tx = p.x; tz = p.z; float dy = Math.abs(p.y - pos.y - 1); boolean turno = turno(d); if (y.estado == MUNECO || y.estado == LEVANTA) { v = d > 3.6f ? 2.2f : 0; if (d <= 3.6f) { gesto = "ganar"; if (d < 2.3f) { tx = 2 * pos.x - p.x; tz = 2 * pos.z - p.z; v = 1.6f; } } golpeCd = Math.max(golpeCd, .7f); }
+            else if (!turno && d < 3.2f) { gesto = "guardia"; v = 0; if (d < 2.5f) { tx = 2 * pos.x - p.x; tz = 2 * pos.z - p.z; v = 1.5f; } else quiereYaw = (float) Math.atan2(pos.x - p.x, pos.z - p.z); }
+            else if (d > 1.15f) { v = d > 4 ? 4.3f : 2.6f; gesto = "guardia"; } else { gesto = "guardia"; if (golpeCd <= 0 && dy < 1f) { pega(az.nextInt(4) == 0 ? 2 : az.nextInt(2)); golpeCd = 1.1f + az.nextFloat() * 1.1f; } }
         } else if (miedo > 0) { v = 4.6f; if (pos.distXZ(destino) < 1.5f) miedo = Math.min(miedo, .3f); gesto = "quieto"; }
         else if (conducta.equals("quieto")) { if (pos.distXZ(casa) > 1.2f) { tx = casa.x; tz = casa.z; v = 1.5f; } else { gesto = gestoFijo; if (d < 7 && !gestoFijo.equals("sentado")) quiereYaw = (float) Math.atan2(pos.x - y.pos.x, pos.z - y.pos.z); } }
         else { if (espera > 0) { espera -= dt; if (d < 4) quiereYaw = (float) Math.atan2(pos.x - y.pos.x, pos.z - y.pos.z); if (espera <= 0) { double a = az.nextFloat() * 6.28; float r = radio * az.nextFloat(); destino.set(casa.x + (float) Math.cos(a) * r, 0, casa.z + (float) Math.sin(a) * r); tx = destino.x; tz = destino.z; gesto = "quieto"; } } else { v = rapidez; if (pos.distXZ(destino) < .5f || choca > 2.5f) { espera = 1.5f + az.nextFloat() * 6; choca = 0; v = 0; gesto = az.nextInt(6) == 0 ? "saludo" : "quieto"; } } }
@@ -40,6 +42,8 @@ public final class Figurante extends Actor {
         quiere.set(dx * v, 0, dz * v); quiereYaw = (float) Math.atan2(-dx, -dz); if (vel.len2() < .3f) choca += dt; else choca = Math.max(0, choca - dt);
         if (choca > 1 && enSuelo && (pelea || miedo > 0)) { salta(5.6f); choca = 0; }
     }
+    /** Only the two nearest may throw punches. */
+    private boolean turno(float d) { int n = 0; for (Actor a : pl.actores) if (a != this && a instanceof Figurante && ((Figurante) a).enemigo && a.estado == PIE && !a.ko && a.pos.distXZ(pl.yo.pos) < d) n++; return n < 2; }
     private float giro; private static final V V1 = new V();
     private float libre(float dx, float dz) { World.Hit h = pl.w.ray(pos.x, pos.y + .5f, pos.z, dx, 0, dz, 3f, ~(Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO), this); if (h == null) { World.Hit p = pl.w.ray(pos.x + dx * .9f, pos.y + .6f, pos.z + dz * .9f, 0, -1, 0, 2.6f, Atrezo.C_FIJO | Atrezo.C_COSA, this); return p == null ? .3f : 3f; } return h.t; }
 

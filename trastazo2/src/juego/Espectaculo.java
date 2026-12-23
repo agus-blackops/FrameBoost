@@ -14,7 +14,8 @@ public final class Espectaculo {
     public int cobrado; public float tCobro;
     public final ArrayList<Letrero> letreros = new ArrayList<>();
     private final HashMap<String, Float> cuenta = new HashMap<>(); private final HashMap<String, Float> repetido = new HashMap<>();
-    private float tMult;
+    /** The multiplier: one for every different thing in the series, and one more for every five repeated ones. */
+    private final java.util.HashSet<String> variedad = new java.util.HashSet<>(); private int repes;
     public float mejorT = -1, mejorV; private float ventana;
     public boolean activo = true;
     public final ArrayList<String> parte = new ArrayList<>();
@@ -28,7 +29,7 @@ public final class Espectaculo {
         mas(clave, 1); if (!activo || pts <= 0) return;
         // the same thing again and again is worth less
         Float r = repetido.get(clave); float k = r == null ? 1 : Math.max(.2f, 1 - r * .16f); repetido.put(clave, (r == null ? 0 : r) + 1); int n = Math.max(5, Math.round(pts * k / 5) * 5);
-        if (mult == 0) { mult = 1; tMult = pl.t; } else if (calma > 0 && (r == null || r < 3 && pts >= 80) && pl.t - tMult > .30f) { mult = Math.min(15, mult + 1); tMult = pl.t; } serie += n; calma = 3.2f; ventana += n; if (ventana > mejorV) { mejorV = ventana; mejorT = pl.rep.reloj; }
+        if (mult == 0) { mult = 1; variedad.clear(); repes = 0; } if (!variedad.add(clave)) repes++; mult = Math.min(12, variedad.size() + repes / 5); serie += n; calma = 3.2f; ventana += n; if (ventana > mejorV) { mejorV = ventana; mejorT = pl.rep.reloj; }
         if (txt.length() > 0) { Letrero l = null; for (Letrero o : letreros) if (o.txt.equals(txt) && o.vida > .9f) l = o; if (l == null) { l = new Letrero(); l.txt = txt; letreros.add(l); if (letreros.size() > 7) letreros.remove(0); } l.pts += n; l.p.set(p).add(0, .6f, 0); l.vida = 1.7f; l.grande = pts >= 150; }
     }
     void paso(float dt) {
@@ -50,6 +51,7 @@ public final class Espectaculo {
     void fuera(Actor a) { if (a.culpa > 0) { suma("ko", "¡Fuera de combate!", 150, a.pos); } }
     void salto(float h, float aire, V p) { maximo("altura", h); if (h > 3f) suma("caidas", "Salto de " + Math.round(h) + " m", (int) (h * 14), p); }
     void giros(float n, V p) { int k = (int) (n + .2f); if (k < 1) return; mas("giros", k); maximo("girosMax", k); suma("volteretas", k == 1 ? "¡Voltereta!" : "¡" + k + " volteretas!", 110 * k, p); }
+    void chapuzon(float h, V p) { maximo("altura", h); if (h > 2.5f) suma("chapuzon", "¡Chapuzón de " + Math.round(h) + " m!", (int) (h * 20), p); }
     private float tBlando = -9;
     void blando(Actor a) { if (pl.t - tBlando < 1.5f) return; tBlando = pl.t; suma("blando", "¡Aterrizaje mullido!", 60, a.pos); }
     private float tHueso;

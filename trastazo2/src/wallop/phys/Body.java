@@ -28,6 +28,8 @@ public final class Body {
     float fx, fy, fz, qfx, qfy, qfz;          // forces and torques for the next step
     float minX, minY, minZ, maxX, maxY, maxZ;
     public boolean asleep;
+    /** Glass and the like: hit faster than this it does not stop what hits it (0 = solid). The listener still hears of the impact. */
+    public float fragile;
     float still;
     int sleepGroup, island, index = -1;
     World world;

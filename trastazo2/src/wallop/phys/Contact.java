@@ -6,10 +6,12 @@ public final class Contact {
     long key;
     int step;
     public int n;
+    int solve;                               // points that really push
     public float nx, ny, nz;                 // from a to b
     float t1x, t1y, t1z, t2x, t2y, t2z;
     float fric, bounce;
     final P[] p = {new P(), new P(), new P(), new P()};
+    float broke;                             // speed at which something fragile gave way
     boolean soft;                            // against something that cannot move: stiffer
     /** How long this pair has been touching (steps). */
     public int age;

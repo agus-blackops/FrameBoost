@@ -33,7 +33,7 @@ public final class Plato implements World.Listener {
     public final ArrayList<Vivo> vivos = new ArrayList<>();
 
     public static final class Zona { public String id; public float x, y, z, rx, ry, rz; public boolean visible; public boolean dentro(V p) { return Math.abs(p.x - x) < rx && Math.abs(p.y - y) < ry && Math.abs(p.z - z) < rz; } }
-    public Zona zona(String id, float x, float y, float z, float rx, float ry, float rz) { Zona q = new Zona(); q.id = id; q.x = x; q.y = y; q.z = z; q.rx = rx; q.ry = ry; q.rz = rz; zonas.add(q); return q; }
+    public Zona zona(String id, float x, float y, float z, float rx, float ry, float rz) { Zona q = new Zona(); V v = lugar(x, y, z); q.id = id; q.x = v.x; q.y = v.y; q.z = v.z; q.rx = rx; q.ry = ry; q.rz = rz; zonas.add(q); return q; }
     public Zona zona(String id) { for (Zona z : zonas) if (z.id.equals(id)) return z; return null; }
 
     public Plato(Renderer r, Sonido s) { this.r = r; son = s; w.listener = this; esp.pl = this; }
@@ -85,7 +85,7 @@ public final class Plato implements World.Listener {
     private static float alto(Hull h) { float m = 0; for (int i = 1; i < h.v.length; i += 3) m = Math.max(m, -h.v[i]); return m; }
     /** Puts it exactly there, with the rotation it has. */
     public Cosa mete(Cosa c, float x, float y, float z) { c.b.at(x, y, z); c.b.user = c; for (Shape s : c.b.shapes) if (s.surface == 0) s.surface = c.sup; w.add(c.b); if (c.coche != null) w.vehicles.add(c.coche); cosas.add(c); return c; }
-    public Cosa cristal(float x, float y, float z, float yaw, float hx, float hy) { Cosa c = Atrezo.cristal(hx, hy, .018f, 0xBFE6EE, .13f); c.b.type = Body.STATIC; c.fijo = true; V p = lugar(x, y, z); c.b.turn(new Q().axis(0, 1, 0, oa + yaw)); c.b.build(); return mete(c, p.x, p.y, p.z); }
+    public Cosa cristal(float x, float y, float z, float yaw, float hx, float hy) { Cosa c = Atrezo.cristal(hx, hy, .018f, 0xBFE6EE, .13f); c.b.type = Body.STATIC; c.fijo = true; c.b.fragile = c.aguante; V p = lugar(x, y, z); c.b.turn(new Q().axis(0, 1, 0, oa + yaw)); c.b.build(); return mete(c, p.x, p.y, p.z); }
     public Actor gente(String tipo, float x, float y, float z, float yaw) { V p = lugar(x, y, z); Actor a = new Figurante(this, tipo, p.x, p.y, p.z, oa + yaw); actores.add(a); return a; }
 
     /** Finishes the set: joins the scenery and lets everything settle. */
@@ -156,7 +156,7 @@ public final class Plato implements World.Listener {
 
     private void golpeDe(final Cosa c, World.Impact m, Body o, Cosa oc, Actor oa, int side) {
         if (c.muerta || c.aguante <= 0 || oc != null && oc.escombro && o.mass < 4) return;
-        float om = o.type == Body.STATIC || o.invM == 0 ? 400 : o.mass; if (oa != null) om = Math.max(om, 45);
+        float om = o.type == Body.STATIC || o.invM == 0 ? Math.max(400, c.b.mass) : o.mass; if (oa != null) om = Math.max(om, 45);
         if (oc != null && oc.blando) om *= .3f; golpeCosa(c, m.speed, m.x, m.y, m.z, om);
     }
     /** A blow of a given speed by something of that mass. */
@@ -167,14 +167,14 @@ public final class Plato implements World.Listener {
     }
 
     private void golpeA(final Actor a, World.Impact m, Shape mio, final Body o, final Cosa oc, Actor oa, int side) {
-        float sp = m.speed; float suave = o.user instanceof Cosa && ((Cosa) o.user).blando ? .25f : (oc == null && (oa == null) && (side > 0 ? m.b : m.a).surface == Cosa.PAJA ? .25f : 1f);
+        float sp = m.speed; float suave = o.user instanceof Cosa && ((Cosa) o.user).blando ? .25f : oc != null && oc.sup == Cosa.CRISTAL ? .45f : (oc == null && (oa == null) && (side > 0 ? m.b : m.a).surface == Cosa.PAJA ? .25f : 1f);
         if (oc != null && oc.rebote > 0 && (side > 0 ? -m.ny : m.ny) > .5f && sp > 1.2f) { final float up = oc.rebote; final Cosa tr = oc; despues(new Runnable() { @Override public void run() { rebota(a, tr, up); } }); return; }
         if (a.estado == Actor.MUNECO) {
             if (a.mu == null) return; int h = -1; for (int i = 0; i < Esq.N; i++) if (a.mu.b[i] == mio.body) h = i; if (h < 0) return;
             if (a.jugador && suave < 1f && sp > 5.5f) esp.blando(a);
             if (oa != null && sp < 5) return; float d = (sp - 3.2f) * suave * (oc != null && oc.b.dynamic() ? Math.min(1f, oc.b.mass / 25f) : 1f); if (d <= 0) return;
             a.golpes[h] += d; if (!a.jugador) { a.vida -= d * 2.2f; if (a.vida <= 0 && !a.ko) { a.ko = true; esp.fuera(a); } }
-            if (d > 5.6f && !a.roto[h] && t - a.tHueso > .22f) { a.roto[h] = true; a.tHueso = t; esp.hueso(a, h, m.x, m.y, m.z); son("crac", V9.set(m.x, m.y, m.z), .9f, .9f + az.nextFloat() * .3f); }
+            if (d > 4.6f && !a.roto[h] && t - a.tHueso > .12f) { a.roto[h] = true; a.tHueso = t; esp.hueso(a, h, m.x, m.y, m.z); son("crac", V9.set(m.x, m.y, m.z), .9f, .9f + az.nextFloat() * .3f); }
             if (a.jugador && d > 2) { tiembla(Math.min(.6f, d * .07f)); esp.trastazo(d, m.x, m.y, m.z); }
             if (d > 3 && t - a.tQuejido > .5f) { a.tQuejido = t; a.grito = .5f; son("ay", a.pos, .9f, a.ficha.voz); }
             if (a.seco && d > 5.5f) sangra(a, m, side);

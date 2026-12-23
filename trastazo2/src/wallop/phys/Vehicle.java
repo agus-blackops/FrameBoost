@@ -10,7 +10,7 @@ public final class Vehicle {
     public final float[] comp, spin, contact;
     public final boolean[] ground;
     public final float radius;
-    public float rest = 0.32f, hz = 2.1f, damp = 0.55f, grip = 1.7f, power = 9f, brake = 14f, topSpeed = 26f, maxSteer = 0.55f;
+    public float rest = 0.32f, hz = 2.1f, damp = 0.55f, grip = 1.7f, power = 12.5f, brake = 14f, topSpeed = 30f, maxSteer = 0.55f;
     public float throttle, steer, steerNow;
     public boolean handbrake;
     /** How much the tyres slide sideways, for smoke and squeal. */

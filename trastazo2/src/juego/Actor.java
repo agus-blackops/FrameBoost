@@ -61,7 +61,7 @@ public class Actor {
 
     /** One fixed step before the world moves. */
     void paso(float dt) {
-        t += dt; tEstado += dt; if (culpa > 0) culpa -= dt; if (saltoCd > 0) saltoCd -= dt;
+        t += dt; tEstado += dt; if (culpa > 0) culpa -= dt; if (estado == PIE && inmune > 0) inmune -= dt; if (jugador && aguante < 4.5f) aguante = Math.min(4.5f, aguante + dt * .35f); if (saltoCd > 0) saltoCd -= dt;
         switch (estado) {
             case PIE: andar(dt); break;
             case MUNECO: muneco(dt); break;
@@ -102,7 +102,7 @@ public class Actor {
         if (girar) yaw += V.angDiff(yaw, quiereYaw) * V.damp(enSuelo ? 13f : 5f, dt);
         float v = (float) Math.sqrt((c.vx - gx) * (c.vx - gx) + (c.vz - gz) * (c.vz - gz)); fase += v * dt / Gestos.ciclo(v); fase -= Math.floor(fase);
         if (enSuelo && v > 1f) { float f = fase * 2 % 1f; if (f < faseAnt) pl.pisada(this, v, on); faseAnt = f; }
-        if (!enSuelo && aire > .25f && c.vy < 2f) agarraBorde();
+        if (!enSuelo && aire > .2f && c.vy < 2.5f && mano == null) agarraBorde(.75f);
         if (pos.y < pl.w.water - 1.05f) caeAgua();
         if (pos.y < -25f) pl.fuera(this);
         if (altoMax - pos.y > 3.8f && c.vy < -9f) { cae(0, 0, 0, 0, 0, 0); }
@@ -110,25 +110,26 @@ public class Actor {
     private float faseAnt; private static final V V1 = new V(), V2 = new V(), V3 = new V();
 
     private void aterriza(float y) {
-        float h = altoMax - y; if (h > .25f || aire > .3f) { agacha = Math.min(1f, .25f + h * .22f); pl.aterrizaje(this, h, aire); }
+        float h = altoMax - y; if (jugador && h > 1.6f && suelo != null && suelo.user instanceof Cosa && ((Cosa) suelo.user).blando) pl.esp.blando(this); if (h > .25f || aire > .3f) { agacha = Math.min(1f, .25f + h * .22f); pl.aterrizaje(this, h, aire); }
     }
-    float agacha;
+    float agacha; private boolean mojado;
 
     public boolean salta(float fuerza) {
-        if (estado != PIE || coyote <= 0f || saltoCd > 0f) return false;
+        if (estado != PIE || coyote <= 0f || saltoCd > 0f) return false; if (mano == null && enSuelo && agarraBorde(1.25f)) return true;
         cap.wake(); cap.vy = fuerza + Math.max(0, suelo != null ? suelo.vy : 0); cap.gravity = 1f; saltoCd = .18f; coyote = 0; enSuelo = false; altoMax = pos.y; agacha = 0; pl.son("salto", pos, .5f, 1f); return true;
     }
 
-    /** In the air and against a wall with a top within reach: climb it. */
-    private void agarraBorde() {
-        float fx = (float) -Math.sin(yaw), fz = (float) -Math.cos(yaw); if (quiere.x * fx + quiere.z * fz < .6f && !jugador) return; if (quiere.x * fx + quiere.z * fz < .3f) return;
-        int mask = ~(Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO | Atrezo.C_GENTE);
-        World.Hit h = pl.w.ray(pos.x, pos.y + 1.05f, pos.z, fx, 0, fz, .62f, mask, this); if (h == null || h.ny > .4f || h.body.dynamic() && h.body.mass < 60) return;
-        float tx = h.x + fx * .22f, tz = h.z + fz * .22f; if (pl.w.ray(pos.x, pos.y + 1.0f, pos.z, 0, 1, 0, 1.35f, mask, this) != null) return;
-        World.Hit u = pl.w.ray(tx, pos.y + 2.35f, tz, 0, -1, 0, 1.6f, mask, this); if (u == null || u.ny < .7f || u.y < pos.y + .75f) return;
-        if (pl.w.ray(pos.x, u.y + .25f, pos.z, fx, 0, fz, .85f, mask, this) != null) return;
-        if (pl.w.ray(tx, u.y + .1f, tz, 0, 1, 0, 1.5f, mask, this) != null) return;
-        estado = TREPA; tEstado = 0; trepaA.set(pos); trepaB.set(h.x + fx * .36f, u.y + .01f, h.z + fz * .36f); quiereYaw = yaw = (float) Math.atan2(h.nx, h.nz); pl.son("esfuerzo", pos, .5f, 1f);
+    /** Looks for a ledge in front within reach of the hands, and climbs it. */
+    private boolean agarraBorde(float min) {
+        float fx = (float) -Math.sin(yaw), fz = (float) -Math.cos(yaw), q = (float) Math.sqrt(quiere.x * quiere.x + quiere.z * quiere.z); if (q < .5f) return false; if (quiere.x * fx + quiere.z * fz < q * .5f) return false; fx = quiere.x / q; fz = quiere.z / q;
+        int mask = ~(Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO | Atrezo.C_GENTE); World w = pl.w;
+        if (w.ray(pos.x, pos.y + 1.0f, pos.z, 0, 1, 0, 1.35f, mask, this) != null) return false;
+        for (int i = 0; i < 4; i++) {
+            float d = .36f + i * .17f, tx = pos.x + fx * d, tz = pos.z + fz * d; World.Hit u = w.ray(tx, pos.y + 2.4f, tz, 0, -1, 0, 1.7f, mask, this); if (u == null) continue; if (u.ny < .7f || u.y < pos.y + min || u.body.dynamic() && u.body.mass < 60) return false;
+            if (w.ray(pos.x, u.y + .25f, pos.z, fx, 0, fz, d + .35f, mask, this) != null || w.ray(tx, u.y + .1f, tz, 0, 1, 0, 1.55f, mask, this) != null) return false;
+            estado = TREPA; tEstado = 0; golpe = -1; trepaA.set(pos); trepaB.set(tx + fx * .22f, u.y + .01f, tz + fz * .22f); quiereYaw = yaw = (float) Math.atan2(-fx, -fz); cap.setVel(0, 0, 0); pl.son("esfuerzo", pos, .5f, 1f); return true;
+        }
+        return false;
     }
 
     private void caeAgua() { if (estado == PIE) { cae(vel.x * .4f, 0, vel.z * .4f, 0, 0, 0); } }
@@ -152,7 +153,7 @@ public class Actor {
 
     public final V palanca = new V(); public boolean encoge;          // air control
     private void muneco(float dt) {
-        tMuneco += dt; boolean toca = mu.touching(); V v = mu.velocity(V1); vel.set(v); mu.center(pos); pos.y -= .9f; float sp = v.len();
+        tMuneco += dt; boolean toca = mu.touching(); V v = mu.velocity(V1); vel.set(v); mu.center(pos); pos.y -= .9f; float sp = v.len(); if (jugador) { boolean m = mu.b[0].py < pl.w.water; if (m && !mojado) pl.esp.chapuzon(alturaCaida - pl.w.water, pos); mojado = m; }
         if (toca) { tSuelo += dt; aire = 0; } else { aire += dt; tSuelo = 0; alturaCaida = Math.max(alturaCaida, pos.y + .9f); }
         // what the muscles want: a dive at first, windmilling on long falls, limp after the blow
         float f;
@@ -189,7 +190,7 @@ public class Actor {
     private void pega() {
         float fx = (float) -Math.sin(yaw), fz = (float) -Math.cos(yaw), x = pos.x + fx * .75f, y = pos.y + (golpe == 2 ? .95f : 1.25f), z = pos.z + fz * .75f; boolean dio = false; float k = golpe == 2 ? 1.5f : 1f;
         for (Actor a : pl.actores) {
-            if (a == this || a.estado == COCHE) continue; V p = a.centro(V1); float dx = p.x - pos.x, dz = p.z - pos.z, d = (float) Math.sqrt(dx * dx + dz * dz);
+            if (a == this || a.estado == COCHE || !jugador && !a.jugador && ficha.valiente) continue; V p = a.centro(V1); float dx = p.x - pos.x, dz = p.z - pos.z, d = (float) Math.sqrt(dx * dx + dz * dz);
             if (d > 1.45f || Math.abs(p.y - y) > .95f || dx * fx + dz * fz < d * .35f) continue; dio = true;
             a.recibe(this, fx, fz, k);
         }
@@ -199,12 +200,12 @@ public class Actor {
     }
     /** Takes a punch. */
     public void recibe(Actor de, float fx, float fz, float k) {
-        if (de.jugador) culpa = 6; aturdido = Math.min(2.5f, aturdido + .5f); aguante -= k; float f = aguante <= 0 || jugador ? 1f : .0f;
-        if (f > 0 || k > 1.2f) { aguante = 2 + az.nextInt(2); golpea(fx * 4.6f * k, 3.0f * k, fz * 4.6f * k, 12, de); if (de.jugador) pl.punos(this); }
+        if (jugador && inmune > 0) return; if (de.jugador) culpa = 6; aturdido = Math.min(2.5f, aturdido + .5f); aguante -= k;
+        if (aguante <= 0 || k > 1.2f && !jugador) { aguante = jugador ? 4.5f : 2 + az.nextInt(2); inmune = 2f; golpea(fx * 4.6f * k, 3.0f * k, fz * 4.6f * k, 12, de); if (de.jugador) pl.punos(this); }
         else { cap.wake(); cap.vx += fx * 3; cap.vz += fz * 3; pone("dolor", .4f); }
         grito = .6f; pl.son("ay", pos, .8f, ficha.voz + az.nextFloat() * .1f);
     }
-    float aguante = 2;
+    float aguante = 2, inmune;
 
     /** Picks up what is in front. */
     public boolean coge() {
