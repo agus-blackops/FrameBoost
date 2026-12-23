@@ -26,7 +26,7 @@ Todo lo demás de este documento son decisiones de quien lo construye.
 | Animación | poses y ciclos por código, mezcla, paso de animado a muñeco y vuelta |
 | Sonido | mezclador propio, efectos sintetizados y música por secuenciador |
 
-El código del juego no toca Android ni LWJGL: solo ve `Gfx`, `Plataforma` y `SalidaAudio`. Android y PC los implementan.
+El código del juego no toca Android ni LWJGL: solo ve `GL`, `Plataforma`, `Entrada` y `Mezcla.Salida`. Android y PC los implementan.
 Los recursos (texturas, modelos de personajes, tipografías) se generan con `tools/` y se guardan en `assets/`.
 
 ## Límites

@@ -214,7 +214,8 @@ final class Glsl {
         + "void main() { vec2 c = vec2((gl_VertexID & 1) == 0 ? -1.0 : 1.0, gl_VertexID < 2 ? -1.0 : 1.0); float s = iPos.w; vec3 p; float vl = length(iVel.xyz);\n"
         + "  if (iVel.w > 0.0 && vl > 0.01) { vec3 d = iVel.xyz / vl, e = normalize(iPos.xyz - uCam), r = normalize(cross(d, e) + vec3(1e-4)); p = iPos.xyz + r * c.x * s + d * c.y * (s + vl * iVel.w); }\n"
         + "  else { float a = iPar.y, co = cos(a), si = sin(a); vec2 q = vec2(c.x * co - c.y * si, c.x * si + c.y * co); p = iPos.xyz + (uR * q.x + uU * q.y) * s; }\n"
-        + "  float k = iPar.x; vUv = (vec2(mod(k, 4.0), floor(k / 4.0)) + c * vec2(0.49, -0.49) + 0.5) * 0.25; vC = iCol; vK = iPar.zw; vP = p; gl_Position = uVP * vec4(p, 1.0); }\n";
+        + "  float k = iPar.x; vUv = (vec2(mod(k, 4.0), floor(k / 4.0)) + c * vec2(0.49, -0.49) + 0.5) * 0.25; vC = iCol; vK = iPar.zw; vP = p; gl_Position = uVP * vec4(p, 1.0);\n"
+        + "  if (vK.y > 0.7) { vec3 e = uCam - p; float l = length(e); vec4 z = uVP * vec4(p + e / l * min(s * 0.9, l * 0.6), 1.0); gl_Position.z = z.z / z.w * gl_Position.w; } }\n";       // glows are not cut by the ground they stand on
     static final String PART_FS =
         "in vec2 vUv; in vec4 vC; flat in vec2 vK; in vec3 vP; out vec4 o; uniform sampler2D uTex;\n" + LIGHT
         + "void main() { vec4 t = texture(uTex, vUv); float a = t.a * vC.a; if (a < 0.003) discard; vec3 l = mix(vec3(1.0), mix(uGnd, mix(uHor, uZen, 0.4), 0.7) + uSunCol * 0.42 * t.r, vK.x); vec3 c = vC.rgb * (vK.x > 0.0 ? 0.45 + 0.75 * t.r : t.r) * l; c = mix(c, fogged(c, vP), 1.0 - vK.y); a *= smoothstep(0.25, 1.1, distance(vP, uCam)); o = vec4(c * a, a * (1.0 - vK.y)); }\n";

@@ -114,8 +114,8 @@ public final class Chispas {
     }
     public void explosion(float px, float py, float pz, float k) {
         nota(3, px, py, pz, k); java.util.ArrayList<float[]> reg = registro; registro = null;
-        put(LUZ, px, py, pz, 0, 0, 0, .13f, 2.4f * k, 4.5f * k).col(14f, 9f, 4f, 1f).luz(0f, 1f, 0f);
-        put(ESTALLIDO, px, py, pz, 0, 0, 0, .22f, .7f * k, 2.6f * k).col(10f, 6f, 2f, 1f).luz(0f, 1f, 0f);
+        put(LUZ, px, py, pz, 0, 0, 0, .12f, 1.9f * k, 3.7f * k).col(4.2f, 2.5f, 1.0f, 1f).luz(0f, 1f, 0f);
+        put(ESTALLIDO, px, py, pz, 0, 0, 0, .22f, .7f * k, 2.6f * k).col(6.5f, 3.7f, 1.2f, 1f).luz(0f, 1f, 0f);
         put(ARO, px, py + .1f, pz, 0, 0, 0, .32f, .5f * k, 4.6f * k).col(1.3f, 1.1f, .9f, .5f).luz(0f, 1f, 0f);
         int c = (int) (22 * amount * Math.min(k, 1.5f));
         for (int j = 0; j < c; j++) { float e = rnd(.5f, 1f); put(FUEGO + q.nextInt(2), px + rnd(.4f * k), py + rnd(0f, .5f * k), pz + rnd(.4f * k), rnd(4.5f * k), rnd(.5f, 5.5f * k), rnd(4.5f * k), rnd(.3f, .85f), .35f * k, 1.25f * k).col(6.5f * e, 2.5f * e, .55f * e, .9f).fis(2f, 4f, rnd(3f)).luz(0f, .75f, 0f); }

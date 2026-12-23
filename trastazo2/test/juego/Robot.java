@@ -5,11 +5,11 @@ import wallop.math.*;
 
 /** Plays a scene with the same keys as a person. It only knows where to go and what to press. */
 public final class Robot {
-    public final Juego j; public float usado; static final float DT = 1 / 60f; public boolean charla;
+    public final Juego j; public Runnable luego; public float usado; static final float DT = 1 / 60f; public boolean charla;
     public Robot(Juego j) { this.j = j; }
     public Actor yo() { return j.pl.yo; }
     void t(int k, boolean on) { j.in.echa(on ? Entrada.TECLA : Entrada.SUELTA, k, 0, 0); }
-    public float traza; private float tt; public void paso() { if (j.estado == Juego.RODANDO) { j.cuadro(DT); usado += DT; if (traza > 0 && (tt -= DT) <= 0) { tt = traza; Actor y = yo(); System.out.printf("     %.2f est %d pos %.1f %.1f %.1f v %.1f %.1f %.1f%n", usado, y.estado, y.pos.x, y.pos.y, y.pos.z, y.vel.x, y.vel.y, y.vel.z); } } }
+    public float traza; private float tt; public void paso() { if (j.estado == Juego.RODANDO) { j.cuadro(DT); if (luego != null) luego.run(); usado += DT; if (traza > 0 && (tt -= DT) <= 0) { tt = traza; Actor y = yo(); System.out.printf("     %.2f est %d pos %.1f %.1f %.1f v %.1f %.1f %.1f%n", usado, y.estado, y.pos.x, y.pos.y, y.pos.z, y.vel.x, y.vel.y, y.vel.z); } } }
     public boolean vivo() { return j.estado == Juego.RODANDO; }
     public void espera(float s) { for (float a = 0; a < s && vivo(); a += DT) paso(); }
     public void pulsa(int k) { t(k, true); paso(); t(k, false); paso(); }
