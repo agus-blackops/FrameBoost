@@ -6,11 +6,11 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 
 | Archivo | Para | Marca la casilla |
 |---|---|---|
-| `dist/trastazo2-windows.zip` | Windows 10/11, con Java incluido | Windows |
-| `publicar/trastazo2-android.apk` | Android 13 o superior | Android |
-| `dist/trastazo2-pc.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
+| `dist/Trastazo2-v2.2-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
+| `publicar/Trastazo2-v2.2-Android.apk` | Android 13 o superior | Android |
+| `dist/Trastazo2-v2.2-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
 
-**No subas `dist/trastazo2.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
+**No subas `dist/pruebas-v2.2-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
 
 ## Imágenes
 

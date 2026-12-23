@@ -19,10 +19,10 @@ aplicación y se instala al lado de la 1.2.
 
 ## Descargar
 
-* **Android 13 o superior:** [`dist/trastazo2.apk`](dist/trastazo2.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
-* **Windows 10/11 (64 bits):** [`dist/trastazo2-windows.zip`](dist/trastazo2-windows.zip). Descomprime y abre `Trastazo2.exe`;
+* **Android 13 o superior:** [`publicar/Trastazo2-v2.2-Android.apk`](publicar/Trastazo2-v2.2-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
+* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.2-Windows-64bits.zip`](dist/Trastazo2-v2.2-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
   lleva su propio Java, no hay que instalar nada. Necesita OpenGL 3.3.
-* **Linux y macOS:** [`dist/trastazo2-pc.zip`](dist/trastazo2-pc.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
+* **Linux y macOS:** [`dist/Trastazo2-v2.2-Linux-Mac.zip`](dist/Trastazo2-v2.2-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
   superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3. También sirve en Windows con `Trastazo2.bat`.
 * **Para publicarlo:** textos, portadas, vídeo y APK firmado en [`publicar/`](publicar/PUBLICAR.md).
 
