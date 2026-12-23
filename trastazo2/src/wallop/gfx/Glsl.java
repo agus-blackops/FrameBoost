@@ -39,7 +39,7 @@ final class Glsl {
         + "  float nl = dot(n, l), w = clamp((nl + wrap) / (1.0 + wrap), 0.0, 1.0); nl = max(nl, 0.0);\n"
         + "  vec3 h = normalize(l + v); float nh = max(dot(n, h), 0.0), vh = max(dot(v, h), 0.0), d = nh * nh * (a2 - 1.0) + 1.0;\n"
         + "  float D = min(a2 / (3.1416 * d * d), 60.0), G = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));\n"
-        + "  vec3 F = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0); return alb * w + F * (D * G * nl * 3.1416);\n"
+        + "  vec3 F = f0 + (1.0 - f0) * pow(max(1.0 - vh, 0.0), 5.0); return alb * w + F * (D * G * nl * 3.1416);\n"
         + "}\n"
         + "vec3 shade(vec3 p, vec3 n, vec3 gn, vec3 alb, float rough, float metal, float ao, float wrap) {\n"
         + "  vec3 v = normalize(uCam - p); float nv = max(dot(n, v), 0.03); rough = clamp(rough, 0.06, 1.0);\n"
@@ -47,7 +47,7 @@ final class Glsl {
         + "  float sh = dot(gn, uSun) > -wrap - 0.02 ? shadow(p, gn) : 0.0;\n"
         + "  vec3 c = brdf(n, v, uSun, dif, f0, a2, k, nv, wrap) * uSunCol * sh;\n"
         + "  vec3 amb = mix(uGnd, mix(uHor, uZen, 0.5), 0.5 + 0.5 * n.y); amb = mix(amb, skyLite(n, 1.0), 0.35);\n"
-        + "  c += dif * amb * ao; vec3 r = reflect(-v, n); vec3 F = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);\n"
+        + "  c += dif * amb * ao; vec3 r = reflect(-v, n); vec3 F = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(max(1.0 - nv, 0.0), 5.0);\n"
         + "  c += skyLite(r, rough) * F * mix(1.0, ao, 0.8) * mix(1.0, 0.55, rough);\n"
         + "  for (int i = 0; i < 8; i++) { if (i >= uLN) break;\n"
         + "    vec3 L = uLP[i].xyz - p; float d2 = dot(L, L), R = uLP[i].w; if (d2 > R * R) continue; float d = sqrt(d2);\n"
@@ -95,7 +95,7 @@ final class Glsl {
         + "  float wear = uBox > 0.5 ? 1.0 - smoothstep(0.76, 0.93, max(a.x, max(a.y, a.z)) / length(vLN)) : 0.0; alb *= 1.0 + wear * M.y * 0.28; vec2 nn = (N.rg - 0.5) * 2.0 * M.y;\n"
         + "  vec3 n = normalize(N0 + T * nn.x + B * nn.y); vec3 gn = normalize(vN); n = normalize(rot(vRot, n)); if (!gl_FrontFacing) { n = -n; gn = -gn; }\n"
         + "  if (uGlass > 0.5) {\n"
-        + "    vec3 v = normalize(uCam - vP); float f = 0.05 + 0.95 * pow(1.0 - abs(dot(gn, v)), 4.0); vec3 r = skyLite(reflect(-v, gn), 0.05);\n"
+        + "    vec3 v = normalize(uCam - vP); float f = 0.05 + 0.95 * pow(max(1.0 - abs(dot(gn, v)), 0.0), 4.0); vec3 r = skyLite(reflect(-v, gn), 0.05);\n"
         + "    float s = pow(max(dot(reflect(-v, gn), uSun), 0.0), 500.0) * 40.0; float al = clamp(vCol.a + f * 0.8, 0.0, 1.0);\n"
         + "    o = vec4(fogged(r * f + vCol.rgb * vCol.a * (uZen * 0.5 + uSunCol * 0.12) + uSunCol * s + vCol.rgb * vPar.z, vP), al); return;\n"
         + "  }\n"
@@ -135,7 +135,7 @@ final class Glsl {
         + "float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }\n"
         + "void main() {\n"
         + "  int pal = int(vM.x + 0.5), ty = int(vM.y + 0.5); vec3 c = uPal[pal].rgb; float rough = 0.85, metal = 0.0, wrap = 0.12, ns = 0.35, ao = vAo; vec3 n = normalize(vN), bn = normalize(vBN); float em = 0.0;\n"
-        + "  if (uGlass > 0.5) { vec3 v = normalize(uCam - vP); float f = 0.06 + 0.94 * pow(1.0 - abs(dot(n, v)), 3.0); vec3 r = skyLite(reflect(-v, n), 0.05); float s = pow(max(dot(reflect(-v, n), uSun), 0.0), 300.0) * 30.0;\n"
+        + "  if (uGlass > 0.5) { vec3 v = normalize(uCam - vP); float f = 0.06 + 0.94 * pow(max(1.0 - abs(dot(n, v)), 0.0), 3.0); vec3 r = skyLite(reflect(-v, n), 0.05); float s = pow(max(dot(reflect(-v, n), uSun), 0.0), 300.0) * 30.0;\n"
         + "    o = vec4(fogged(r * f + c * uPal[pal].a * 0.6 + uSunCol * s, vP), clamp(uPal[pal].a + f, 0.0, 1.0)); return; }\n"
         + "  float front = step(vB.z, 0.0); int layer = 16;\n"
         + "  if (ty == 1 || ty == 2) { rough = 0.55; wrap = 0.35; ns = 0.0; }\n"
@@ -175,7 +175,7 @@ final class Glsl {
         + "    n = normalize(n + (dFdx(vP) * 0.0) + ((N.r - 0.5) * vec3(n.y, n.z, n.x) + (N.g - 0.5) * vec3(n.z, n.x, n.y)) * 2.0 * ns); }\n"
         + "  if (ty == 0) { float fo = sin(vB.y * 95.0 + sin(vB.x * 40.0 + vB.z * 33.0) * 2.0) * 0.5 + 0.5; n = normalize(n + vec3(0.0, (fo - 0.5) * 0.10, 0.0)); }\n"
         + "  if (vD > 0.02) { vec3 q = vB * 26.0; float k = sin(q.x + sin(q.y * 1.7)) * sin(q.y * 1.3 + sin(q.z)) * sin(q.z * 1.1 + q.x * 0.6) * 0.5 + 0.5; float m = smoothstep(1.02 - vD, 1.25 - vD, k + 0.15); c = mix(c, uTint.rgb, m * uTint.a); rough = mix(rough, 0.9, m * uTint.a); }\n"
-        + "  c = shade(vP, n, normalize(vN), c, rough, metal, ao, wrap) + em; if (ty <= 2 || ty == 7) { vec3 v = normalize(uCam - vP); float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0); c += rim * (uZen * 0.35 + uSunCol * 0.05) * ao * (uPal[pal].rgb * 0.6 + 0.4); }\n"
+        + "  c = shade(vP, n, normalize(vN), c, rough, metal, ao, wrap) + em; if (ty <= 2 || ty == 7) { vec3 v = normalize(uCam - vP); float rim = pow(max(1.0 - max(dot(n, v), 0.0), 0.0), 3.0); c += rim * (uZen * 0.35 + uSunCol * 0.05) * ao * (uPal[pal].rgb * 0.6 + 0.4); }\n"
         + "  o = vec4(fogged(c, vP), 1.0);\n"
         + "}\n";
 
@@ -225,7 +225,7 @@ final class Glsl {
         "in vec3 vP; out vec4 o; uniform vec4 uW, uWC; uniform sampler2DArray uTN;\n" + LIGHT
         + "vec2 wv(vec2 p, float t) { vec2 g = vec2(0.0); float a = 0.10, f = 0.35; vec2 d = vec2(0.8, 0.6); for (int i = 0; i < 6; i++) { float x = dot(p, d) * f + t * (0.9 + float(i) * 0.37); g += d * cos(x) * a * f * 2.2; d = vec2(d.x * 0.36 - d.y * 0.93, d.x * 0.93 + d.y * 0.36); f *= 1.75; a *= 0.62; } return g; }\n"
         + "void main() { vec3 V = normalize(uCam - vP); float D = distance(uCam, vP); vec2 g = wv(vP.xz, uTime) / (1.0 + D * 0.02); g += (texture(uTN, vec3(vP.xz * 0.31 + uTime * 0.03, 19.0)).rg - 0.5) * 0.5 + (texture(uTN, vec3(vP.zx * 0.13 - uTime * 0.02, 19.0)).rg - 0.5) * 0.5; vec3 n = normalize(vec3(-g.x, 1.0, -g.y));\n"
-        + "  float f = 0.03 + 0.97 * pow(1.0 - max(dot(n, V), 0.0), 5.0); vec3 r = reflect(-V, n); r.y = abs(r.y); float sh = shadow(vP, vec3(0.0, 1.0, 0.0)); vec3 c = mix(uWC.rgb * (uSunCol * 0.18 * (0.4 + 0.6 * sh) + uZen * 0.55), skyLite(r, 0.08), f); c += uSunCol * pow(max(dot(r, uSun), 0.0), 380.0) * 14.0 * sh; float cr = smoothstep(0.42, 0.75, length(g)); c += cr * 0.10 * (uSunCol * 0.3 + uZen); o = vec4(fogged(c, vP), 1.0) * vec4(1.0, 1.0, 1.0, uWC.a + f * 0.2); o.a = clamp(o.a, 0.0, 1.0); o.rgb *= o.a; }\n";
+        + "  float f = 0.03 + 0.97 * pow(max(1.0 - max(dot(n, V), 0.0), 0.0), 5.0); vec3 r = reflect(-V, n); r.y = abs(r.y); float sh = shadow(vP, vec3(0.0, 1.0, 0.0)); vec3 c = mix(uWC.rgb * (uSunCol * 0.18 * (0.4 + 0.6 * sh) + uZen * 0.55), skyLite(r, 0.08), f); c += uSunCol * pow(max(dot(r, uSun), 0.0), 380.0) * 14.0 * sh; float cr = smoothstep(0.42, 0.75, length(g)); c += cr * 0.10 * (uSunCol * 0.3 + uZen); o = vec4(fogged(c, vP), 1.0) * vec4(1.0, 1.0, 1.0, uWC.a + f * 0.2); o.a = clamp(o.a, 0.0, 1.0); o.rgb *= o.a; }\n";
 
     // --------------------------------------------------------------------------- post-processing ----
 
