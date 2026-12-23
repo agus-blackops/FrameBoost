@@ -65,12 +65,13 @@ public final class PcMain {
 
     private void teclado() {
         glfwSetKeyCallback(v, new GLFWKeyCallback() { public void invoke(long z, int k, int sc, int e, int m) {
-            if (e == GLFW_REPEAT) return; boolean s = e == GLFW_PRESS; if (s && (k == GLFW_KEY_F11 || k == GLFW_KEY_ENTER && (m & GLFW_MOD_ALT) != 0)) { completa(!completa); return; } int q = 0;
+            if (e != GLFW_RELEASE && (k == GLFW_KEY_BACKSPACE || k == GLFW_KEY_ENTER || k == GLFW_KEY_KP_ENTER)) j.in.echa(Entrada.LETRA, k == GLFW_KEY_BACKSPACE ? 8 : 13, 0, 0); if (e == GLFW_REPEAT) return; boolean s = e == GLFW_PRESS; if (s && (k == GLFW_KEY_F11 || k == GLFW_KEY_ENTER && (m & GLFW_MOD_ALT) != 0)) { completa(!completa); return; } int q = 0;
             switch (k) {
                 case GLFW_KEY_A: case GLFW_KEY_LEFT: q = Entrada.K_IZQ; break; case GLFW_KEY_D: case GLFW_KEY_RIGHT: q = Entrada.K_DER; break; case GLFW_KEY_W: case GLFW_KEY_UP: q = Entrada.K_ARR; break; case GLFW_KEY_S: case GLFW_KEY_DOWN: q = Entrada.K_ABA; break;
                 case GLFW_KEY_SPACE: q = Entrada.K_SALTO; break; case GLFW_KEY_Q: q = Entrada.K_TRAS; break; case GLFW_KEY_J: q = Entrada.K_GOLPE; break; case GLFW_KEY_K: q = Entrada.K_COGE; break; case GLFW_KEY_E: q = Entrada.K_USA; break; case GLFW_KEY_LEFT_SHIFT: case GLFW_KEY_RIGHT_SHIFT: q = Entrada.K_LENTO; break;
                 case GLFW_KEY_R: q = Entrada.K_REP; break; case GLFW_KEY_ESCAPE: q = Entrada.K_PAUSA; break; case GLFW_KEY_TAB: q = Entrada.K_CAT; break; case GLFW_KEY_ENTER: case GLFW_KEY_KP_ENTER: q = Entrada.K_OK; break; case GLFW_KEY_F3: q = Entrada.K_FPS; break; default: }
             if (q > 0) tecla(q, s); } });
+        glfwSetCharCallback(v, new GLFWCharCallback() { public void invoke(long z, int c) { j.in.echa(Entrada.LETRA, c, 0, 0); } });
         glfwSetWindowFocusCallback(v, new GLFWWindowFocusCallback() { public void invoke(long z, boolean f) { if (!f) j.pausa(); } });
     }
     private void completa(boolean c) {

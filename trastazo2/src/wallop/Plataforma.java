@@ -12,6 +12,8 @@ public abstract class Plataforma {
     public abstract java.io.File home();
     public abstract String device();
     public void vibrate(int ms) { }
+    /** Leaves a picture where the player keeps theirs. Says where, or null when it could not. */
+    public String guardaImagen(String nombre, byte[] png) { return null; }
     public boolean touch() { return false; }
 
     public byte[] bytes(String asset) {

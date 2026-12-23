@@ -8,6 +8,22 @@ public final class Puente {
     public static void empieza(Juego j, Peliculas.Escena e) { j.rueda(e); for (int i = 0; i < 40 && j.estado != Juego.CLAQUETA; i++) j.cuadro(1 / 30f); j.accion(); j.cuadro(1 / 60f); }
     public static void libre(Juego j, Peliculas.Pelicula p) { j.libre(p); }
     public static void ciego(Juego j, boolean c) { j.ciego = c; }
+    public static void corten(Juego j) { if (j.estado == Juego.RODANDO) j.corten(); }
+    public static String frase(Juego j) { return j.frase; }
+    public static void va(Juego j, int e) { j.va(e); }
+    public static void escenas(Juego j, Peliculas.Pelicula p) { j.peli = p; j.va(Juego.ESCENAS); }
+    public static void pelis(Juego j) { j.va(Juego.PELIS); }
+    public static void alEstreno(Juego j) { j.alEstreno(); }
+    public static void estrena(Juego j) { j.estrena(); }
+    public static void ver(Juego j, Peliculas.Pelicula p) { j.ver(p); }
+    public static void directores(Juego j) { j.directores(); for (int i = 0; i < 9 && j.estado != Juego.DIRECTORES; i++) j.cuadro(1 / 30f); }
+    /** Presses a button of the screen by its name: finds where it was drawn. */
+    public static boolean pulsa(Juego j, String id) { boolean c = j.ciego; j.ciego = false; Pantallas.busco = id; Pantallas.hallado = null; j.cuadro(1 / 60f); float[] q = Pantallas.hallado; Pantallas.busco = null; if (q == null) { j.ciego = c; return false; } float s = j.ui.s; j.in.echa(wallop.Entrada.ABAJO, 0, q[0] * s, q[1] * s); j.cuadro(1 / 60f); j.in.echa(wallop.Entrada.ARRIBA, 0, q[0] * s, q[1] * s); j.cuadro(1 / 60f); j.ciego = c; return true; }
+    public static void vestuario(Juego j, int pest) { j.vestuario(); j.enfoca(pest); }
+    public static void cartel(Juego j, String f) throws Exception { java.nio.file.Files.write(new java.io.File(f).toPath(), wallop.Png.escribe(j.afiche.puntos, Afiche.W, Afiche.H)); }
+    public static void cartel(Juego j, int foto, int estilo, String titulo) { j.estreno.foto = foto; j.estreno.estilo = estilo; if (titulo != null) j.estreno.titulo = titulo; j.pintaCartel(); }
+    public static String montaje(Juego j) { StringBuilder s = new StringBuilder(); for (Proyector.Parte p : j.cine.partes) s.append(String.format(java.util.Locale.ROOT, "%s%s %.1f", s.length() > 0 ? " | " : "", new String[]{"logo", "titulo", "rotulo", "toma", "fin", "creditos"}[p.tipo] + (p.tipo == 3 ? "" + p.cam : ""), p.dur)); return s.toString(); }
+    public static String critica(Juego j) { Estreno e = j.estreno; StringBuilder s = new StringBuilder(e.titulo + ": tomate " + e.tomate + ", critica " + e.critica + ", publico " + e.publico + ", taquilla " + e.taquilla + ", premios " + e.premios + "\n  consenso: " + e.consenso + "\n  dice: " + e.dice); for (Estreno.Resena r : e.resenas) s.append("\n  ").append(r.nota).append(" ").append(r.medio).append(": ").append(r.texto); return s.toString(); }
     public static String di(Juego j) { Actor y = j.pl.yo; StringBuilder s = new StringBuilder(); s.append(String.format(java.util.Locale.ROOT, "pos %.1f %.1f %.1f yaw %.2f act %d puntos %d serie %dx%d", y.pos.x, y.pos.y, y.pos.z, y.yaw, y.estado, j.pl.esp.total, j.pl.esp.serie, j.pl.esp.mult)); if (j.esc != null) for (Peliculas.Meta m : j.esc.metas) s.append(" | ").append(m.txt).append(" ").append(j.pl.esp.vale(m.clave)).append("/").append(m.n); return s.toString(); }
     public static void escena(Juego j, int p, int e) { j.rueda(Peliculas.TODAS[p].escenas[e]); }
     public static void libre(Juego j, int p) { j.libre(Peliculas.TODAS[p]); }

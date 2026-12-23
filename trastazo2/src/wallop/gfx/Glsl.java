@@ -112,7 +112,11 @@ final class Glsl {
 
     // -------------------------------------------------------------------------------- characters ----
 
-    private static final String SKIN = "uniform vec4 uB[45];\n"
+    /** Capes (type 9) and wings (10) move by themselves; the wind of whoever wears them pushes them. */
+    private static final String SKIN = "uniform vec4 uB[45]; uniform float uTime; uniform vec3 uAire;\n"
+        + "vec3 ondea(vec3 p, float ty) { if (ty > 8.5 && ty < 9.5) { float k = clamp((1.38 - p.y) / 0.95, 0.0, 1.0); p.z += k * (0.018 + 0.030 * sin(uTime * 3.1 + p.y * 7.0 + p.x * 5.0) + 0.012 * sin(uTime * 7.3 - p.y * 15.0)); }\n"
+        + "  else if (ty > 9.5 && ty < 10.5) { float k = max(abs(p.x) - 0.05, 0.0); p.z += k * (0.16 * sin(uTime * 3.4) - 0.05); p.y += k * k * 0.25 * sin(uTime * 3.4 + 0.6); } return p; }\n"
+        + "vec3 sopla(vec3 b, float ty) { if (ty < 8.5 || ty > 9.5) return vec3(0.0); float k = clamp((1.38 - b.y) / 0.95, 0.0, 1.0), f = length(uAire); return uAire * pow(k, 1.3) * 1.5 + vec3(0.0, f * k * 0.10, 0.0) + k * f * 0.16 * vec3(sin(uTime * 17.0 + b.y * 13.0), sin(uTime * 21.0 + b.x * 17.0 + b.y * 9.0), cos(uTime * 15.0 + b.y * 11.0)); }\n"
         + "void skin(vec3 p, vec3 n, out vec3 P, out vec3 N) { vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);\n"
         + "  for (int i = 0; i < 4; i++) { int k = int(aBone[i] + 0.5) * 3; float w = aWei[i]; a += uB[k] * w; b += uB[k + 1] * w; c += uB[k + 2] * w; }\n"
         + "  vec4 q = vec4(p, 1.0); P = vec3(dot(a, q), dot(b, q), dot(c, q)); N = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)); }\n";
@@ -120,19 +124,36 @@ final class Glsl {
         "layout(location=0) in vec4 aPos; layout(location=1) in vec4 aNor; layout(location=2) in vec4 aBone; layout(location=3) in vec4 aWei; layout(location=4) in vec4 aM;\n"
         + "uniform mat4 uVP; uniform vec4 uDmg[4];\n" + SKIN
         + "out vec3 vP, vN, vB, vBN; flat out vec2 vM; out float vAo, vD;\n"
-        + "void main() { vB = aPos.xyz / 8192.0; vBN = aNor.xyz; skin(vB, vBN, vP, vN); vM = aM.xy; vAo = aM.z / 255.0; vD = 0.0;\n"
+        + "void main() { vB = aPos.xyz / 8192.0; vBN = aNor.xyz; skin(ondea(vB, aM.y), vBN, vP, vN); vP += sopla(vB, aM.y); vM = aM.xy; vAo = aM.z / 255.0; vD = 0.0;\n"
         + "  for (int i = 0; i < 4; i++) { int k = int(aBone[i] + 0.5); vD += uDmg[k / 4][k - (k / 4) * 4] * aWei[i]; }\n"
         + "  gl_Position = uVP * vec4(vP, 1.0); }\n";
     static final String CHAR_SH_VS =
-        "layout(location=0) in vec4 aPos; layout(location=2) in vec4 aBone; layout(location=3) in vec4 aWei; uniform mat4 uVP;\n" + SKIN
-        + "void main() { vec3 P, N; skin(aPos.xyz / 8192.0, vec3(0.0), P, N); gl_Position = uVP * vec4(P, 1.0); }\n";
+        "layout(location=0) in vec4 aPos; layout(location=2) in vec4 aBone; layout(location=3) in vec4 aWei; layout(location=4) in vec4 aM; uniform mat4 uVP;\n" + SKIN
+        + "void main() { vec3 P, N, b = aPos.xyz / 8192.0; skin(ondea(b, aM.y), vec3(0.0), P, N); P += sopla(b, aM.y); gl_Position = uVP * vec4(P, 1.0); }\n";
 
     static final String CHAR_FS =
         "in vec3 vP, vN, vB, vBN; flat in vec2 vM; in float vAo, vD; out vec4 o;\n"
-        + "uniform sampler2DArray uTA, uTN; uniform vec4 uPal[8]; uniform vec4 uFace, uFace2, uTint; uniform int uPat; uniform float uGlass;\n" + LIGHT
+        + "uniform sampler2DArray uTA, uTN; uniform vec4 uPal[12]; uniform vec4 uFace, uFace2, uTint; uniform int uPat; uniform float uGlass;\n" + LIGHT
         + "float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }\n"
         + "float star(vec2 p, float r) { float a = atan(p.x, p.y), s = 1.2566; a = mod(a + s * 0.5, s) - s * 0.5; vec2 q = length(p) * vec2(sin(abs(a)), cos(a)); return (dot(q - vec2(0.0, r), normalize(vec2(1.18, 0.36)))); }\n"
         + "float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }\n"
+        // the suits of the wardrobe: 8 plain, 9 flames, 10 skeleton, 11 bolt, 12 dots, 13 racing, 14 camouflage, 15 dinner jacket, 16 hoops, 17 galaxy, 18 hawaiian
+        + "float ruido(vec3 p) { return sin(p.x + sin(p.y * 1.7)) * sin(p.y * 1.3 + sin(p.z)) * sin(p.z * 1.1 + p.x * 0.6); }\n"
+        + "vec3 traje(vec3 c, vec2 q, float arm, float front) { float ax = abs(q.x), al = (ax - 0.185) * 0.7071 + (1.385 - q.y) * 0.7071, h = arm > 0.5 ? 0.54 - al : (q.y > 0.95 ? q.y - 0.97 : q.y - 0.24); vec3 d2 = uPal[2].rgb, d3 = uPal[3].rgb;\n"
+        + "  vec2 en = arm > 0.5 ? vec2(atan((ax - 0.185) * 0.7071 - (1.385 - q.y) * 0.7071, -vB.z) * 0.058 + 0.5, al) : (q.y > 0.95 ? vec2(atan(q.x, -vB.z * 1.35) * 0.150, q.y) : vec2((atan(ax - 0.097, -vB.z) * 0.082 + 0.4) * sign(q.x), q.y));\n"
+        + "  if (uPat == 9) { float t = en.x * 34.0, w = 0.5 + 0.5 * sin(t + sin(h * 16.0) * 0.9), k = arm > 0.5 ? 0.55 : 1.0, l = (0.16 + 0.30 * w * w + 0.05 * sin(t * 2.3)) * k; c = mix(c, d2, aa(h - l)); c = mix(c, uPal[10].rgb, aa(h - l * 0.66)); c = mix(c, vec3(1.0, 0.72, 0.10), aa(h - l * 0.34)); }\n"
+        + "  else if (uPat == 10) { vec2 p = vec2(ax, q.y); float b = 9.0; if (arm > 0.5) { b = min(seg(p, vec2(0.215, 1.355), vec2(0.360, 1.210)), seg(p, vec2(0.392, 1.178), vec2(0.535, 1.035))) - 0.0105; b = min(b, length(p - vec2(0.376, 1.194)) - 0.021); b = min(b, length(p - vec2(0.205, 1.365)) - 0.021); }\n"
+        + "      else if (q.y > 0.93) { b = min(max(ax - 0.0125, abs(q.y - 1.17) - 0.20), max(abs(mod(q.y, 0.030) - 0.015) - 0.0105, max(ax - 0.019, abs(q.y - 1.17) - 0.20))); float r = q.y + ax * ax * 3.2; b = min(b, max(max(abs(mod(r, 0.058) - 0.029) - 0.0105, abs(q.y - 1.235) - 0.118), ax - (0.128 - 0.30 * max(1.20 - q.y, 0.0)))); b = min(b, seg(p, vec2(0.02, 1.372), vec2(0.150, 1.385)) - 0.0105); b = min(b, max(length((p - vec2(0.052, 0.985)) * vec2(1.0, 1.25)) - 0.058, 0.020 - length(p - vec2(0.056, 0.972)))); }\n"
+        + "      else { b = min(seg(p, vec2(0.093, 0.885), vec2(0.098, 0.545)), seg(p, vec2(0.098, 0.445), vec2(0.098, 0.12)) ) - 0.0125; b = min(b, length(p - vec2(0.093, 0.900)) - 0.027); b = min(b, length((p - vec2(0.098, 0.490)) * vec2(1.0, 0.8)) - 0.026); } c = mix(c, d3, aa(b)); }\n"
+        + "  else if (uPat == 11) { vec2 p = (q - vec2(0.0, 1.235)) * vec2(front > 0.5 ? 1.0 : -1.0, 1.0); float k = p.y > 0.0 ? 1.0 : -1.0; p *= k; float b = max(max(-p.y - 0.004, p.y - 0.115 + (p.x) * 0.10), max(p.x - 0.022 - p.y * 0.42, -p.x - 0.052 + p.y * 0.42)); if (arm > 0.5) b = abs(al - 0.16 + abs(fract(vB.z * 9.0) - 0.5) * 0.08) - 0.018; else if (q.y < 0.95) b = max(abs(ax - 0.150 + abs(fract(q.y * 5.0) - 0.5) * 0.05) - 0.014, abs(vB.z) - 0.09); c = mix(c, vec3(0.02), aa(b - 0.009)); c = mix(c, d3, aa(b)); }\n"
+        + "  else if (uPat == 12) { vec2 g = en * 13.0; g.x += 0.5 * mod(floor(g.y), 2.0); c = mix(c, d3, aa((length(fract(g) - 0.5) - 0.27) / 13.0)); }\n"
+        + "  else if (uPat == 13) { vec2 k = step(0.5, fract(en * 14.0)); vec3 w = mix(d3, vec3(0.025), abs(k.x - k.y)); float b = arm > 0.5 ? abs(al - 0.12) - 0.036 : (q.y > 0.95 ? abs(q.y - 1.215 - q.x * 0.22) - 0.0714 : max(ax * 0.0 + abs(vB.z) - 0.036, 0.095 - ax)); c = mix(c, d2, aa(b - 0.010)); c = mix(c, w, aa(b)); }\n"
+        + "  else if (uPat == 14) { float a = ruido(vB * 21.0), b = ruido(vB.zxy * 17.0 + 4.0); c = mix(c, c * 0.42, aa((0.10 - a) * 0.05)); c = mix(c, c * 1.5 + 0.03, aa((0.16 - b) * 0.05)); c = mix(c, vec3(0.03, 0.035, 0.025), aa((0.20 - ruido(vB.yzx * 19.0 + 9.0)) * 0.05)); }\n"
+        + "  else if (uPat == 15) { if (front > 0.5 && arm < 0.5 && q.y > 0.99) { float v = ax - max(q.y - 1.035, 0.0) * 0.27, l = ax - 0.030 - max(q.y - 1.030, 0.0) * 0.33; c = mix(c, c * 2.4 + 0.012, aa(l) * step(1.03, q.y)); c = mix(c, d3, aa(v) * step(1.035, q.y)); c = mix(c, vec3(0.03), aa(length(vec2(q.x, mod(q.y, 0.075) - 0.0375)) - 0.0065) * step(1.05, q.y) * step(q.y, 1.32)); float bt = max(abs(q.y - 1.345) - 0.006 - ax * 0.42, ax - 0.052); c = mix(c, d2, aa(bt)); c = mix(c, d2, aa(max(abs(q.x + 0.095) - 0.020, abs(q.y - 1.265) - 0.011))); } else if (q.y < 0.95 && arm < 0.5) c = mix(c, c * 2.4 + 0.012, aa(max(abs(vB.z) - 0.010, 0.09 - ax))); }\n"
+        + "  else if (uPat == 16) { float g = arm > 0.5 ? al : q.y; c = mix(c, d3, aa((abs(fract(g * 9.0) - 0.5) - 0.25) / 9.0)); }\n"
+        + "  else if (uPat == 17) { float a = ruido(vB * 9.0) + 0.5 * ruido(vB.zxy * 19.0); vec3 n = mix(c * 0.16, d2 * 0.75, smoothstep(0.0, 0.75, a)); n = mix(n, uPal[6].rgb * 0.8, smoothstep(0.30, 0.95, ruido(vB.yzx * 11.0 + 2.0))); vec2 g = en * 30.0, i = floor(g); float s = fract(sin(dot(i, vec2(12.99, 78.23))) * 43758.5); c = n + step(0.80, s) * smoothstep(0.16 + 0.20 * fract(s * 37.0), 0.02, length(fract(g) - 0.5)) * vec3(1.6, 1.5, 1.3); }\n"
+        + "  else if (uPat == 18) { vec2 g = en * 9.0; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = fract(g) - 0.5; float s = fract(sin(dot(floor(g), vec2(12.99, 78.23))) * 437.5), a = atan(f.x, f.y) + s * 6.0; c = mix(c, vec3(0.05, 0.22, 0.09), aa((length(f - vec2(0.16, -0.24)) - 0.17) / 9.0)); c = mix(c, s > 0.5 ? uPal[6].rgb : d3, aa((length(f) - 0.20 - 0.10 * cos(a * 5.0)) / 9.0)); c = mix(c, vec3(0.95, 0.65, 0.10), aa((length(f) - 0.07) / 9.0)); }\n"
+        + "  return c; }\n"
         + "void main() {\n"
         + "  int pal = int(vM.x + 0.5), ty = int(vM.y + 0.5); vec3 c = uPal[pal].rgb; float rough = 0.85, metal = 0.0, wrap = 0.12, ns = 0.35, ao = vAo; vec3 n = normalize(vN), bn = normalize(vBN); float em = 0.0;\n"
         + "  if (uGlass > 0.5) { vec3 v = normalize(uCam - vP); float f = 0.06 + 0.94 * pow(max(1.0 - abs(dot(n, v)), 0.0), 3.0); vec3 r = skyLite(reflect(-v, n), 0.05); float s = pow(max(dot(reflect(-v, n), uSun), 0.0), 300.0) * 30.0;\n"
@@ -169,8 +190,10 @@ final class Glsl {
         + "    else if (uPat == 4) { c = mix(c, c * 1.9, aa((abs(fract(q.x * 34.0 + vB.z * 20.0) - 0.5) - 0.05) / 34.0)); if (front > 0.5 && pal == 1) { float b = length(vec2(q.x - 0.028, mod(q.y, 0.07) - 0.035)) - 0.008; c = mix(c, vec3(0.05), aa(b) * step(q.y, 1.2) * step(0.98, q.y)); } }\n"
         + "    else if (uPat == 5 && pal == 1 && arm < 0.5 && front > 0.5) { float b = length(vec2(q.x, mod(q.y, 0.075) - 0.037)) - 0.0085; c *= 1.0 - 0.35 * aa(abs(abs(q.x) - 0.016) - 0.0015); c = mix(c, vec3(0.9, 0.87, 0.78), aa(b)); }\n"
         + "    else if (uPat == 6 && pal == 3) { vec2 f = vec2(q.x, q.y - 1.18); float d = min(max(abs(f.x) - 0.024, abs(f.y) - 0.105), max(abs(f.y - 0.030) - 0.024, abs(f.x) - 0.075)); c = mix(c, uPal[6].rgb, aa(d)); }\n"
+        + "    else if (uPat > 7 && pal == 1) c = traje(c, q, arm, front);\n"
         + "    else if (uPat == 7 && pal == 1 && arm < 0.5) { float d = max(abs(q.x) - 0.105, abs(q.y - 1.245) - 0.026); if (front < 0.5) d = max(abs(q.x) - 0.12, abs(q.y - 1.28) - 0.032); c = mix(c, vec3(0.92, 0.90, 0.85), aa(d)); }\n"
         + "  }\n"
+        + "  if (ty == 11) { float a = atan(vB.x, vB.z - 0.02), w = sin(a * 9.0 + sin(vB.y * 46.0) * 0.55 + sin(vB.y * 17.0) * 0.5); c = mix(c, c * 0.30, smoothstep(0.05, 0.35, w)); rough = 0.35; }\n"
         + "  if (ns > 0.0) { vec3 a = abs(bn); vec2 uv = a.x > a.z && a.x > a.y ? vB.zy : (a.y > a.z ? vB.xz : vB.xy); float t = ty == 0 ? 2.2 : 3.2; vec4 N = texture(uTN, vec3(uv * t, float(layer))); vec4 A = texture(uTA, vec3(uv * t, float(layer))); if (ty != 7) c *= mix(1.0, A.g * A.g * 1.25, ty == 4 ? 0.5 : 0.8);\n"
         + "    n = normalize(n + (dFdx(vP) * 0.0) + ((N.r - 0.5) * vec3(n.y, n.z, n.x) + (N.g - 0.5) * vec3(n.z, n.x, n.y)) * 2.0 * ns); }\n"
         + "  if (ty == 0) { float fo = sin(vB.y * 95.0 + sin(vB.x * 40.0 + vB.z * 33.0) * 2.0) * 0.5 + 0.5; n = normalize(n + vec3(0.0, (fo - 0.5) * 0.10, 0.0)); }\n"
@@ -252,18 +275,19 @@ final class Glsl {
         + "void main() { vec2 d = (uSp.xy - vUv) / 20.0; vec2 u = vUv + d * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))); float s = 0.0, w = 1.0; for (int i = 0; i < 20; i++) { if (u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0) s += step(0.99999, texture(uDep, u).r) * w; w *= 0.95; u += d; } float r = 1.0 - smoothstep(0.0, 0.9, distance(vUv, uSp.xy)); o = vec4(vec3(s / 13.0 * r * uSp.z), 1.0); }\n";
 
     static final String FINAL_FS =
-        "in vec2 vUv; out vec4 o; uniform sampler2D uTex, uBl, uAo, uRy, uDep; uniform vec4 uP, uG, uD, uGr; uniform vec3 uLift, uGain, uRc; uniform vec4 uPr; uniform vec2 uPx;\n"
+        "in vec2 vUv; out vec4 o; uniform sampler2D uTex, uBl, uAo, uRy, uDep; uniform vec4 uP, uG, uD, uGr; uniform vec3 uLift, uGain, uRc; uniform vec4 uPr; uniform vec2 uPx; uniform vec4 uCi;\n"
         + "float lz(float d) { return uPr.x / (d * 2.0 - 1.0 + uPr.y); }\n"
         + "vec3 aces(vec3 x) { x *= 0.62; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\n"
         + "void main() {\n"
-        + "  vec2 q = vUv - 0.5; float r2 = dot(q, q); vec3 c; vec2 ca = q * uP.z * (0.004 + r2 * 0.02);\n"
-        + "  if (uP.z > 0.01) c = vec3(texture(uTex, vUv + ca).r, texture(uTex, vUv).g, texture(uTex, vUv - ca).b); else c = texture(uTex, vUv).rgb;\n"
-        + "  float dep = texture(uDep, vUv).r;\n"
-        + "  if (uD.z > 0.0) { float z = lz(dep), co = clamp(abs(z - uD.x) / (uD.x * 0.35 + uD.y) - 0.25, 0.0, 1.0) * uD.z; if (co > 0.02) { vec3 s = c; float w = 1.0; for (int i = 0; i < 18; i++) { float t = sqrt((float(i) + 0.5) / 18.0), a = float(i) * 2.4; vec2 k = vec2(cos(a), sin(a)) * t * co * uPx * 9.0 * uD.w; vec2 u = vUv + k; float z2 = lz(texture(uDep, u).r); float c2 = clamp(abs(z2 - uD.x) / (uD.x * 0.35 + uD.y) - 0.25, 0.0, 1.0); float m = z2 > z - 0.4 ? 1.0 : c2; s += min(texture(uTex, u).rgb, vec3(2.5)) * m; w += m; } c = s / w; } }\n"
-        + "  c *= mix(1.0, texture(uAo, vUv).r, uG.w); c += texture(uBl, vUv).rgb * uP.y; c += uRc * texture(uRy, vUv).r;\n"
+        + "  vec2 uv = vUv; if (uCi.y > 0.0) { float b = fract(uv.y * 0.9 + uCi.z * 0.13), n = fract(sin(floor(uv.y * 240.0) * 91.7 + floor(uCi.z * 24.0) * 7.3) * 4375.5); uv.x += uCi.y * (0.0009 * sin(uv.y * 190.0 + uCi.z * 11.0) + 0.0016 * sin(uv.y * 7.0 + uCi.z * 2.3) + step(0.965, b) * (n - 0.5) * 0.030 + step(uv.y, 0.030) * (n - 0.3) * 0.06); }\n"
+        + "  vec2 q = vUv - 0.5; float r2 = dot(q, q); vec3 c; vec2 ca = q * uP.z * (0.004 + r2 * 0.02) + vec2(0.0032 * uCi.y, 0.0);\n"
+        + "  if (uP.z + uCi.y > 0.01) c = vec3(texture(uTex, uv + ca).r, texture(uTex, uv).g, texture(uTex, uv - ca).b); else c = texture(uTex, uv).rgb;\n"
+        + "  float dep = texture(uDep, uv).r;\n"
+        + "  if (uD.z > 0.0) { float z = lz(dep), co = clamp(abs(z - uD.x) / (uD.x * 0.35 + uD.y) - 0.25, 0.0, 1.0) * uD.z; if (co > 0.02) { vec3 s = c; float w = 1.0; for (int i = 0; i < 18; i++) { float t = sqrt((float(i) + 0.5) / 18.0), a = float(i) * 2.4; vec2 k = vec2(cos(a), sin(a)) * t * co * uPx * 9.0 * uD.w; vec2 u = uv + k; float z2 = lz(texture(uDep, u).r); float c2 = clamp(abs(z2 - uD.x) / (uD.x * 0.35 + uD.y) - 0.25, 0.0, 1.0); float m = z2 > z - 0.4 ? 1.0 : c2; s += min(texture(uTex, u).rgb, vec3(2.5)) * m; w += m; } c = s / w; } }\n"
+        + "  c *= mix(1.0, texture(uAo, uv).r, uG.w); c += texture(uBl, uv).rgb * uP.y; c += uRc * texture(uRy, uv).r;\n"
         + "  c *= uP.x; c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, uG.x); c = aces(c * uGain + uLift * 0.02); c = pow(c, vec3(1.0 / 2.2));\n"
         + "  float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(0.5), c, uG.y); c += uLift * (1.0 - l) * (1.0 - l); c = max(c, 0.0);\n"
-        + "  c = mix(c, uGr.rgb, uGr.a); c *= 1.0 - uP.w * smoothstep(0.12, 0.62, r2); float g = fract(sin(dot(gl_FragCoord.xy + uG.z * 61.7, vec2(12.9898, 78.233))) * 43758.5453); c += (g - 0.5) * 0.022; o = vec4(c, dot(c, vec3(0.299, 0.587, 0.114)));\n"
+        + "  c = mix(c, uGr.rgb, uGr.a); c *= 1.0 - uP.w * smoothstep(0.12, 0.62, r2); float g = fract(sin(dot(gl_FragCoord.xy + uG.z * 61.7, vec2(12.9898, 78.233))) * 43758.5453); c += (g - 0.5) * uCi.x; if (uCi.y > 0.0) { c *= 1.0 - uCi.y * 0.10 * (0.5 + 0.5 * sin(gl_FragCoord.y * 6.2832 / max(3.0, 0.0042 / uPx.y))); c += uCi.y * step(0.965, fract(uv.y * 0.9 + uCi.z * 0.13)) * g * 0.16; } o = vec4(c, dot(c, vec3(0.299, 0.587, 0.114)));\n"
         + "}\n";
     static final String FXAA_FS =
         "in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx;\n"

@@ -31,8 +31,13 @@ public final class Piel {
     /** One character to draw this frame. */
     public static final class Dibujo {
         public Piel piel; public boolean oculto;
+        /** Things it wears over the body: they share its bones and colours. */
+        public Piel[] extra;
         public final float[] bones = new float[180];       // 15 bones, 3 rows of 4
-        public float[] pal = new float[32];
+        public float[] pal = new float[48];
+        { float[] f = {.80f, .52f, .10f, .16f, .62f, .64f, .68f, .16f, 1f, .33f, .03f, .16f, .10f, .34f, .07f, .16f}; System.arraycopy(f, 0, pal, 32, 16); }          // the last four are the same for everybody: gold, steel, orange, green
+        /** How the air moves what hangs (metres), worked out by the renderer from how it moves. */
+        final float[] viento = new float[3]; float ax, ay, az, at = -9;
         /** blink, mouth, smile, brow (anger +, fear -) / brows up, wide eyes, look x, look y. */
         public final float[] face = new float[8];
         public final float[] dmg = new float[16];

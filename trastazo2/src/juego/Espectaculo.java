@@ -7,7 +7,7 @@ import wallop.math.V;
 
 /** The show: every spectacular thing gives points, and things that follow each other multiply. */
 public final class Espectaculo {
-    public static final class Letrero { public String txt; public int pts; public final V p = new V(); public float vida = 1.6f, ux, uy; public boolean grande; }
+    public static final class Letrero { public String txt; public int pts; public final V p = new V(); public float vida = 1.6f, ux, uy; public boolean grande, gusta; }
     Plato pl;
     public int total, serie, mult; public float calma;
     /** Points of the last series, to show them going into the total. */
@@ -26,12 +26,14 @@ public final class Espectaculo {
     public void maximo(String k, float v) { if (v > vale(k)) cuenta.put(k, v); }
 
     public void suma(String clave, String txt, int pts, V p) {
-        mas(clave, 1); if (!activo || pts <= 0) return;
+        mas(clave, 1); if (!activo || pts <= 0) return; boolean gusta = pl.director.gusta(clave); if (gusta) { pts += pts / 2; mas("gusto", 1); }
         // the same thing again and again is worth less
         Float r = repetido.get(clave); float k = r == null ? 1 : Math.max(.2f, 1 - r * .16f); repetido.put(clave, (r == null ? 0 : r) + 1); int n = Math.max(5, Math.round(pts * k / 5) * 5);
-        if (mult == 0) { mult = 1; variedad.clear(); repes = 0; } if (!variedad.add(clave)) repes++; mult = Math.min(12, variedad.size() + repes / 5); serie += n; calma = 3.2f; ventana += n; if (ventana > mejorV) { mejorV = ventana; mejorT = pl.rep.reloj; }
-        if (txt.length() > 0) { Letrero l = null; for (Letrero o : letreros) if (o.txt.equals(txt) && o.vida > .9f) l = o; if (l == null) { l = new Letrero(); l.txt = txt; letreros.add(l); if (letreros.size() > 7) letreros.remove(0); } l.pts += n; l.p.set(p).add(0, .6f, 0); l.vida = 1.7f; l.grande = pts >= 150; }
+        if (mult == 0) { mult = 1; variedad.clear(); repes = 0; } if (!variedad.add(clave)) repes++; mult = Math.min(12, variedad.size() + repes / 5); serie += n; calma = 3.2f; ventana += n; if (ventana > mejorV) { mejorV = ventana; mejorT = pl.rep.reloj; } pl.rep.pico(ventana);
+        if (txt.length() > 0) { Letrero l = null; for (Letrero o : letreros) if (o.txt.equals(txt) && o.vida > .9f) l = o; if (l == null) { l = new Letrero(); l.txt = txt; letreros.add(l); if (letreros.size() > 7) letreros.remove(0); } l.pts += n; l.p.set(p).add(0, .6f, 0); l.vida = 1.7f; l.grande = pts >= 150; l.gusta = gusta; }
     }
+    /** Everything that has been counted, to keep it with the take. */
+    void apunta(java.util.Map<String, Float> o) { o.putAll(cuenta); o.put("total", (float) total); }
     void paso(float dt) {
         ventana *= 1 - dt * .55f; if (tCobro > 0) tCobro -= dt;
         for (int i = letreros.size() - 1; i >= 0; i--) { Letrero l = letreros.get(i); l.vida -= dt; l.p.y += dt * .7f; if (l.vida <= 0) letreros.remove(i); }

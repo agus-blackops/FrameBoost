@@ -14,7 +14,7 @@ PIV = [(0, .95, 0), (0, 1.08, 0), (0, 1.455, .005)] + [tuple(armp(-1, a)) for a 
       [(-.098, .90, 0), (-.098, .49, 0), (-.098, .09, .01), (.098, .90, 0), (.098, .49, 0), (.098, .09, .01)]
 PEL, CHE, HEA, UL, FL, HL, UR, FR, HR, TL, SL, OL, TR, SR, OR = range(15)
 ARM = {-1: (UL, FL, HL), 1: (UR, FR, HR)}; LEG = {-1: (TL, SL, OL), 1: (TR, SR, OR)}
-TELA, PIEL, CARA, OJO, METAL, BRILLO, CUERO, PELO, CRISTAL = range(9)
+TELA, PIEL, CARA, OJO, METAL, BRILLO, CUERO, PELO, CRISTAL, CAPA, ALA, SANDIA = range(12)      # the cape and the wings move in the shader
 
 # ---------------------------------------------------------------------------------- shapes ----
 def cap(a, b, ra, rb, bone, bone2=None): return ('cap', np.array(a, float), np.array(b, float), ra, rb, bone, bone2)
@@ -39,7 +39,7 @@ def smin(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a
 class G:
     """One surface: smooth union of shapes, minus others, optionally cut and hollowed."""
     def __init__(s, pal, typ, prims, k=0.03, res=0.014, tris=900, cut=(), ck=0.01, shell=0, clip=None, rough=None):
-        s.pal, s.typ, s.prims, s.k, s.res, s.tris, s.cut, s.ck, s.shell, s.clip, s.rough = pal, typ, prims, k, res, tris, cut, ck, shell, clip, rough
+        s.pal, s.typ, s.prims, s.k, s.res, s.tris, s.cut, s.ck, s.shell, s.clip, s.rough = pal, typ, prims, k, res, tris, cut, ck, shell, clip, rough; s.pesos = None
     def f(s, p):
         d = None
         for pr in s.prims: e = dist(pr, p); d = e if d is None else smin(d, e, s.k)
@@ -50,6 +50,7 @@ class G:
         return d
     def w(s, p):
         W = np.zeros((len(p), 15))
+        if s.pesos: s.pesos(p, W); return W
         for pr in s.prims:
             e = np.exp(-np.maximum(dist(pr, p), -0.03) / 0.022)
             if pr[6] is None: W[:, pr[5]] += e
@@ -63,10 +64,11 @@ class G:
             else: r = {'ell': lambda: pr[2].max(), 'box': lambda: np.linalg.norm(pr[2]), 'tor': lambda: pr[2] * max(pr[4], 1) + pr[3]}[pr[0]](); lo = np.minimum(lo, pr[1] - r); hi = np.maximum(hi, pr[1] + r)
         return lo - 0.04, hi + 0.04
 
-def mesh(groups, name):
+def mesh(groups, name, junto=()):
+    """junto: what it will be worn with, so that it is shaded as if it were there."""
     groups = sorted(groups, key=lambda g: g.typ == CRISTAL); solid = 0
     P, NN, B, WW, M, F = [], [], [], [], [], []; base = 0
-    allf = lambda p: np.min([g.f(p) for g in groups], axis=0)
+    todos = groups + [g for g in junto if g.typ != CRISTAL]; allf = lambda p: np.min([g.f(p) for g in todos], axis=0)
     for gi, g in enumerate(groups):
         lo, hi = g.bounds(); n = np.ceil((hi - lo) / g.res).astype(int) + 1; ax = [lo[i] + np.arange(n[i]) * g.res for i in range(3)]
         pts = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); v = np.concatenate([g.f(c) for c in np.array_split(pts, max(1, len(pts) // 200000))]).reshape(n)
@@ -173,14 +175,111 @@ C = {}
 def pers(n):
     def d(f): C[n] = f; return f
     return d
-@pers('trasto')
-def _():      # the stuntman. palette: 0 skin 1 suit 2 helmet/pads 3 white 4 black 5 metal 6 goggles
-    y = 1.60
-    casco = G(2, BRILLO, [ell((0, y + .040, .018), (.176, .170, .182), HEA), ell((0, y - .055, .030), (.158, .105, .150), HEA)], k=.05, res=.0115, tris=1500, shell=.013, cut=[box((0, y - .035, -.170), (.108, .078, .125), .045, HEA)], ck=.016, clip=lambda p: 1.475 - p[:, 1])
-    return cabeza() + manos(4, CUERO, 1.12) + [torso(1, arms='larga', arm_r=1.06), piernas(1, r=1.04), botas(4, top=.27), suelas(2), casco,
-        G(4, CUERO, [tor((0, 1.668, .018), .1795, .0135, .985, HEA)], res=.0095, tris=520),
-        G(4, CUERO, [box((s * .055, 1.688, -.176), (.050, .036, .020), .017, HEA, ry(-s * .32)) for s in (-1, 1)], k=.012, res=.008, tris=420), G(6, CRISTAL, [ell((s * .057, 1.688, -.194), (.036, .025, .014), HEA, ry(-s * .32)) for s in (-1, 1)], k=.001, res=.006, tris=260),
-        G(2, BRILLO, [ell((s * .099, .492, -.052), (.056, .066, .032), LEG[s][0]) for s in (-1, 1)] + [ell(armp(s, EL + .005, -.026), (.046, .054, .046), ARM[s][1]) for s in (-1, 1)], k=.001, res=.0105, tris=620)] + cinto(4, pal2=5) + [G(4, TELA, [tor((0, 1.418, .004), .072, .022, 1.15, CHE)], res=.010, tris=380)]
+def cuerpo(w=1.0, belly=0.0, bust=0.0, arm=1.06, leg=1.04, jaw=1.0, nariz=1.0, hw=1.0, z=1.0, mano=1.12):
+    # the stuntman without anything on the head. palette: 0 skin 1 suit 2 pads 3 white 4 black 5 hair 6 glass 7 eyes, and for everybody 8 gold 9 steel 10 orange 11 green
+    return cabeza(jaw=jaw, nariz=nariz, w=hw) + manos(4, CUERO, mano) + [torso(1, arms='larga', arm_r=arm, w=w, belly=belly, bust=bust, z=z), piernas(1, r=leg), botas(4, top=.27, r=leg / 1.04), suelas(2),
+        G(2, BRILLO, [ell((s * .099, .492, -.052), (.056 * leg / 1.04, .066, .034 + .055 * (leg - 1.0)), LEG[s][0]) for s in (-1, 1)] + [ell(armp(s, EL + .005, -.026), (.050 * arm / 1.06, .056, .048 + .03 * (arm - 1.06)), ARM[s][1]) for s in (-1, 1)], k=.001, res=.0105, tris=620)] + cinto(4, w=w, z=z + belly * 3, pal2=8) + [G(4, TELA, [tor((0, 1.418, .004), .072, .022, 1.15, CHE)], res=.010, tris=380)]
+@pers('cuerpo1')
+def _(): return cuerpo()
+@pers('cuerpo2')
+def _(): return cuerpo(w=1.20, belly=.030, arm=1.28, leg=1.15, jaw=1.20, nariz=1.2, hw=1.03, z=1.10, mano=1.22)
+@pers('cuerpo3')
+def _(): return cuerpo(w=.88, bust=.60, arm=.92, leg=.96, jaw=.88, nariz=.8, mano=1.0)
+
+# ------------------------------------------------------------------------------ the wardrobe ----
+def suelto(n):      # something to wear, shaded together with the standard body
+    def d(f): C[n] = f; SUELTO.add(n); return f
+    return d
+SUELTO = set(); Y = 1.60
+for _n, _e in (('corto', 'corto'), ('cresta', 'cresta'), ('mono', 'moño'), ('coleta', 'coleta'), ('melena', 'melena'), ('afro', 'afro'), ('calvo', 'calvo')):
+    suelto('p_' + _n)(lambda e=_e: [pelo(5, e)])
+for _n in ('corto', 'coleta', 'melena'):      # the same hair flattened, to wear a hat over it
+    def _b(e=_n): g = pelo(5, e); g.clip = lambda p: p[:, 1] - 1.700; return [g]
+    suelto('b_' + _n)(_b)
+def cascara(pal, typ=BRILLO, cara=(.108, .078, .125), yc=-.035, g=.013, corte=1.475): return G(pal, typ, [ell((0, Y + .040, .018), (.176, .170, .182), HEA), ell((0, Y - .055, .030), (.158, .105, .150), HEA)], k=.05, res=.0115, tris=1500, shell=g, cut=[box((0, Y + yc, -.170), cara, .045, HEA)], ck=.016, clip=lambda p: corte - p[:, 1])
+@suelto('s_casco')
+def _(): return [cascara(2), G(4, CUERO, [tor((0, 1.668, .018), .1795, .0135, .985, HEA)], res=.0095, tris=520),
+        G(4, CUERO, [box((s * .055, 1.688, -.176), (.050, .036, .020), .017, HEA, ry(-s * .32)) for s in (-1, 1)], k=.012, res=.008, tris=420), G(6, CRISTAL, [ell((s * .057, 1.688, -.194), (.036, .025, .014), HEA, ry(-s * .32)) for s in (-1, 1)], k=.001, res=.006, tris=260)]
+@suelto('s_integral')
+def _():
+    m = G(2, BRILLO, [box((0, Y - .085, -.128), (.080, .036, .058), .032, HEA), ell((0, Y - .075, -.02), (.135, .062, .150), HEA)], k=.03, res=.0105, tris=700, cut=[ell((0, Y - .03, -.02), (.118, .075, .128), HEA)], ck=.01)
+    return [cascara(2, corte=1.47), m, G(3, BRILLO, [box((0, Y + .150, -.165), (.105, .009, .085), .008, HEA, rx(-.22))], res=.0085, tris=320), G(4, CUERO, [box((s * .030, Y - .085, -.188), (.009, .020, .008), .004, HEA) for s in (-1, 1)], k=.001, res=.005, tris=200),
+            G(3, BRILLO, [tor((0, Y + .055, .018), .1775, .0085, .985, HEA)], res=.0085, tris=420, clip=lambda p: -.02 - p[:, 2]), G(6, CRISTAL, [ell((0, Y + .012, -.062), (.122, .060, .128), HEA)], k=.001, res=.009, tris=420, clip=lambda p: p[:, 2] + .125)]
+@suelto('s_vaquero')
+def _(): return sombrero(4, cinta=2)
+@suelto('s_pirata')
+def _(): return sombrero(4, r=.225, h=.085, alza=.11, cinta=8) + [G(3, BRILLO, [ell((0, 1.765, -.118), (.026, .024, .012), HEA), box((0, 1.742, -.121), (.014, .010, .008), .005, HEA)], k=.006, res=.005, tris=260, cut=[ell((s * .010, 1.766, -.131), (.007, .007, .007), HEA) for s in (-1, 1)], ck=.002)]
+@suelto('s_gorra')
+def _(): return gorra(2) + [G(3, BRILLO, [ell((0, 1.788, .012), (.014, .009, .014), HEA)], res=.005, tris=100)]
+@suelto('s_chistera')
+def _():
+    y = 1.700; ala = G(4, TELA, [box((0, y, .012), (.195, .010, .205), .009, HEA)], res=.0105, tris=700, clip=lambda p: np.sqrt(p[:, 0] ** 2 + ((p[:, 2] - .012) / 1.06) ** 2) - .192)
+    return [ala, G(4, TELA, [cap((0, y, .012), (0, y + .20, .012), .122, .134, HEA)], res=.012, tris=800, clip=lambda p: np.maximum(p[:, 1] - y - .215, y - p[:, 1])), G(2, TELA, [tor((0, y + .030, .012), .124, .012, 1.0, HEA), tor((0, y + .046, .012), .125, .012, 1.0, HEA)], k=.02, res=.009, tris=460)]
+@suelto('s_vikingo')
+def _():
+    y = 1.655; r = [G(9, METAL, [ell((0, y, .012), (.158, .150, .164), HEA)], res=.0115, tris=800, clip=lambda p: y + .005 - p[:, 1]), G(8, METAL, [tor((0, y + .010, .012), .156, .014, .975, HEA), cap((0, y + .02, -.145), (0, y + .135, -.04), .014, .012, HEA), cap((0, y + .135, -.04), (0, y + .08, .13), .012, .012, HEA), box((0, y - .030, -.156), (.012, .035, .009), .006, HEA)], k=.012, res=.0085, tris=620)]
+    cu = []
+    for s in (-1, 1):
+        q = [(s * .145, y + .055, .01), (s * .225, y + .085, 0), (s * .265, y + .155, -.005), (s * .258, y + .245, -.02)]; ra = (.040, .034, .024, .006); cu += [cap(q[i], q[i + 1], ra[i], ra[i + 1], HEA) for i in range(3)]
+    return r + [G(3, BRILLO, cu, k=.02, res=.0085, tris=760)]
+@suelto('s_corona')
+def _():
+    y = 1.725; pr = []
+    for i in range(8): a = i * np.pi / 4; c, n = np.sin(a), np.cos(a); pr += [cap((c * .122, y + .020, .012 + n * .122), (c * .138, y + .085, .012 + n * .138), .022, .006, HEA), ell((c * .139, y + .092, .012 + n * .139), (.012, .012, .012), HEA)]
+    aro = G(8, METAL, [tor((0, y, .012), .124, .012, 1.0, HEA), tor((0, y + .022, .012), .124, .012, 1.0, HEA)] + pr, k=.012, res=.0080, tris=1500)
+    return [aro, G(2, BRILLO, [ell((np.sin(a) * .137, y + .012, .012 + np.cos(a) * .137), (.013, .013, .013), HEA) for a in np.arange(0, 6.2, np.pi / 2) + np.pi / 4] + [ell((0, y + .012, -.126), (.016, .016, .012), HEA)], k=.0005, res=.0055, tris=420), G(2, TELA, [ell((0, y + .030, .012), (.112, .060, .112), HEA)], res=.0105, tris=420)]
+@suelto('s_fiesta')
+def _():
+    y = 1.720; R = rz(-.18); q = lambda h: np.array([.02, y, .0]) + R @ np.array([0, h, 0])
+    return [G(2, CUERO, [cap(q(-.01), q(.21), .092, .012, HEA)], res=.0095, tris=700, clip=lambda p: -((p - q(0)) @ (R @ np.array([0, 1., 0])))), G(3, TELA, [ell(q(.225) + np.array([.014 * np.cos(a) , .014 * np.sin(a * 1.7), .014 * np.sin(a)]), (.020, .020, .020), HEA) for a in np.arange(0, 6.2, .9)], k=.008, res=.0065, tris=420),
+            G(8, BRILLO, [ell(q(.05 + .05 * (i % 3)) + (R @ np.array([np.sin(i * 1.9), 0, np.cos(i * 1.9)])) * (.080 - .021 * (i % 3)), (.012, .012, .012), HEA) for i in range(10)], k=.0005, res=.0055, tris=520)]
+@suelto('s_sandia')
+def _(): return [G(11, SANDIA, [ell((0, Y + .030, .020), (.186, .178, .192), HEA)], res=.0115, tris=1500, shell=.018, cut=[box((0, Y - .035, -.170), (.100, .072, .125), .050, HEA)], ck=.012, clip=lambda p: 1.470 - p[:, 1]), G(5, CUERO, [cap((0, Y + .20, .02), (.02, Y + .245, .03), .012, .009, HEA)], res=.006, tris=120)]
+@suelto('s_pollo')
+def _(): return [G(3, TELA, [ell((0, Y + .060, .015), (.180, .185, .182), HEA), ell((0, Y - .09, .030), (.165, .10, .155), HEA)], k=.06, res=.0115, tris=1500, shell=.016, cut=[box((0, Y - .045, -.170), (.095, .062, .125), .045, HEA)], ck=.014, clip=lambda p: 1.455 - p[:, 1]),
+            G(2, TELA, [ell((0, Y + .250 - .02 * i * i + .02 * i, -.075 + .065 * i), (.020, .052, .040), HEA) for i in range(3)], k=.015, res=.0085, tris=420), G(10, BRILLO, [cap((0, Y + .070, -.155), (0, Y + .058, -.245), .042, .010, HEA)], res=.0075, tris=300),
+            G(3, BRILLO, [ell((s * .072, Y + .120, -.138), (.036, .038, .022), HEA) for s in (-1, 1)], k=.0005, res=.0065, tris=320), G(4, BRILLO, [ell((s * .070, Y + .118, -.157), (.015, .016, .010), HEA) for s in (-1, 1)], k=.0005, res=.0045, tris=220)]
+@suelto('f_sol')
+def _(): return gafas(4)
+@suelto('f_redondas')
+def _():
+    a = []
+    for s in (-1, 1): n = 16; q = [(s * .051 + .031 * np.cos(i * 2 * np.pi / n), 1.612 + .031 * np.sin(i * 2 * np.pi / n), -.139 + abs(s * .051 + .031 * np.cos(i * 2 * np.pi / n)) * .16) for i in range(n + 1)]; a += [cap(q[i], q[i + 1], .0045, .0045, HEA) for i in range(n)]
+    return [G(8, METAL, a + [cap((-.021, 1.618, -.140), (.021, 1.618, -.140), .004, .004, HEA)] + [cap((s * .082, 1.618, -.126), (s * .130, 1.616, .0), .0045, .0045, HEA) for s in (-1, 1)], k=.003, res=.0042, tris=1300)]
+@suelto('f_bigote')
+def _(): return [bigote(5, 1.25)]
+@suelto('f_barba')
+def _(): return [barba(5, 1.1), bigote(5, .9)]
+@suelto('f_antifaz')
+def _(): return [G(4, CUERO, [ell((0, 1.612, -.030), (.136, .043, .118), HEA)] + [cap((s * .09, 1.622, -.085), (s * .150, 1.655, -.045), .024, .006, HEA) for s in (-1, 1)], k=.03, res=.0068, tris=1100, cut=[ell((s * .050, 1.612, -.140), (.031, .025, .060), HEA) for s in (-1, 1)] + [ell((0, 1.580, -.150), (.020, .026, .05), HEA)], ck=.006)]
+@suelto('f_parche')
+def _(): return [G(4, CUERO, [ell((-.050, 1.612, -.128), (.036, .034, .014), HEA, rx(.05)), tor((0, 1.640, .012), .143, .005, .945, HEA)], k=.008, res=.0062, tris=620)]
+@suelto('f_payaso')
+def _(): return [G(2, BRILLO, [ell((0, 1.588, -.165), (.036, .036, .036), HEA)], res=.0065, tris=320)]
+@suelto('f_panuelo')
+def _(): return [G(2, TELA, [ell((0, 1.545, -.055), (.112, .072, .100), HEA), ell((0, 1.470, -.075), (.062, .062, .048), HEA)], k=.03, res=.0095, tris=700, clip=lambda p: p[:, 1] - 1.585)]
+@suelto('e_capa')
+def _():      # hangs from the shoulders; the shader makes it fly
+    z = lambda y, x: .118 + .150 * np.clip((1.36 - y) / .95, 0, 1) ** 1.3 - .35 * x * x * np.clip((y - .9) / .5, 0, 1) + .014 * np.sin(x * 34) * np.clip((1.30 - y) / .7, 0, 1); an = lambda y: .150 + .165 * np.clip((1.42 - y) / .95, 0, 1)
+    g = G(2, CAPA, [box((0, .92, .18), (.34, .52, .20), .01, CHE)], res=.0125, tris=1500, clip=lambda p: np.max([np.abs(p[:, 2] - z(p[:, 1], p[:, 0])) - .009, np.abs(p[:, 0]) - an(p[:, 1]), p[:, 1] - 1.415 + np.abs(p[:, 0]) * .12, .44 + .03 * np.cos(p[:, 0] * 30) - p[:, 1]], axis=0))
+    def pesos(p, W): k = np.clip((p[:, 1] - .95) / .35, 0, 1); W[:, CHE] = k; W[:, PEL] = 1 - k
+    g.pesos = pesos
+    return [g, G(2, TELA, [tor((0, 1.405, .004), .098, .026, 1.18, CHE)], res=.0105, tris=420), G(8, METAL, [ell((0, 1.392, -.112), (.024, .024, .010), CHE)], res=.0055, tris=160)]
+def correas(pal): return G(pal, CUERO, [cap((s * .095, 1.405, .06), (s * .105, 1.395, -.075), .016, .016, CHE) for s in (-1, 1)] + [cap((s * .105, 1.395, -.075), (s * .112, 1.21, -.112), .016, .015, CHE) for s in (-1, 1)] + [cap((s * .112, 1.21, -.112), (s * .155, 1.09, .02), .015, .015, CHE) for s in (-1, 1)], k=.01, res=.0095, tris=620)
+@suelto('e_cohete')
+def _(): return [correas(4), G(2, BRILLO, [cap((s * .082, 1.08, .180), (s * .082, 1.34, .180), .066, .066, CHE) for s in (-1, 1)] + [cap((s * .082, 1.36, .180), (s * .082, 1.465, .180), .060, .008, CHE) for s in (-1, 1)], k=.012, res=.0115, tris=1100), G(9, METAL, [cap((s * .082, 1.02, .180), (s * .082, .945, .180), .030, .056, CHE) for s in (-1, 1)] + [box((0, 1.22, .165), (.060, .060, .030), .010, CHE)], k=.004, res=.0095, tris=620, cut=[cap((s * .082, .90, .180), (s * .082, .985, .180), .050, .024, CHE) for s in (-1, 1)], ck=.004),
+        G(3, BRILLO, [tor((s * .082, 1.30, .180), .0655, .009, 1.0, CHE) for s in (-1, 1)] + [tor((s * .082, 1.10, .180), .0655, .009, 1.0, CHE) for s in (-1, 1)], k=.001, res=.0075, tris=620)]
+@suelto('e_alas')
+def _():
+    p = []
+    for s in (-1, 1):
+        h = [(s * .05, 1.27, .125), (s * .22, 1.44, .19), (s * .43, 1.50, .24)]; p += [cap(h[0], h[1], .028, .030, CHE), cap(h[1], h[2], .030, .018, CHE)]
+        for i in range(7): t = i / 6.; b = np.array(h[1]) * (1 - t) + np.array(h[2]) * t if i > 1 else np.array(h[0]) * (1 - i * .6) + np.array(h[1]) * i * .6; l = .16 + .20 * np.sin(1.0 + t * 1.6); d = np.array([s * (.10 + .62 * t), -1 + .45 * t, .10]); d /= np.linalg.norm(d); p.append(cap(b, b + d * l, .030, .014, CHE))
+    return [G(3, ALA, p, k=.016, res=.0105, tris=2200)]
+@suelto('e_mochila')
+def _(): return [correas(4), G(2, TELA, [box((0, 1.20, .185), (.125, .165, .078), .050, CHE), box((0, 1.13, .265), (.092, .070, .035), .025, CHE)], k=.012, res=.0125, tris=800), G(4, TELA, [cap((-.15, 1.415, .185), (.15, 1.415, .185), .046, .046, CHE)], res=.0105, tris=360), G(3, CUERO, [tor((s * .085, 1.415, .185), .001, .050, 1.0, CHE) for s in (-1, 1)] + [box((s * .055, 1.265, .262), (.010, .050, .008), .004, CHE) for s in (-1, 1)], k=.001, res=.0085, tris=320)]
+@suelto('e_extintor')
+def _(): return [correas(4), G(2, BRILLO, [cap((0, 1.03, .190), (0, 1.33, .190), .076, .076, CHE)], res=.0115, tris=700), G(3, BRILLO, [box((0, 1.19, .262), (.040, .052, .010), .006, CHE)], res=.0075, tris=160), G(4, METAL, [cap((0, 1.40, .190), (0, 1.445, .190), .026, .022, CHE), box((0, 1.463, .175), (.012, .009, .055), .006, CHE), box((0, 1.440, .165), (.010, .007, .045), .005, CHE), cap((.01, 1.42, .20), (.085, 1.36, .215), .012, .012, CHE), cap((.085, 1.36, .215), (.098, 1.13, .205), .012, .012, CHE), cap((.098, 1.13, .205), (.10, 1.06, .20), .014, .028, CHE)], k=.006, res=.0075, tris=620)]
 def civil(top, hair, legs=None, extra=(), arms='larga', bust=0, belly=0, w=1.0, shoes=None, hands=None, head=None): return (head or cabeza()) + (hands or manos()) + [torso(top, arms=arms, bust=bust, belly=belly, w=w), legs or piernas(2), shoes or botas(3, top=.13), *([hair] if hair else [])] + (brazos(0) if arms != 'larga' else []) + list(extra)
 @pers('vaquero')
 def _(): return civil(1, pelo(5, 'corto'), piernas(2, bell=.012), sombrero(4, cinta=6) + [bigote(5), panuelo(6), G(4, CUERO, [box((s * .092, 1.235, -.002), (.080, .150, .118), .055, CHE) for s in (-1, 1)], k=.012, res=.0125, tris=900, cut=[box((0, 1.2, -.13), (.045, .3, .1), .02, CHE)])] + cinto(3, pal2=7), shoes=botas(3, top=.30, tac=.012, punta=.02))
@@ -231,11 +330,23 @@ def _(): return civil(1, pelo(5, 'melena'), piernas(2), sombrero(3, r=.215, h=.0
 def _(): return civil(1, pelo(5, 'melena'), piernas(2), [G(4, TELA, [ell((-.030, 1.735, .030), (.165, .048, .165), HEA, rz(.22)), cap((-.045, 1.77, .03), (-.05, 1.80, .03), .010, .007, HEA)], k=.02, res=.0105, tris=640), panuelo(6)] + gafas(3), bust=.8, w=.95, head=cabeza(jaw=.92))
 @pers('tecnico')
 def _(): return civil(1, pelo(5, 'corto'), piernas(2, r=1.08), gorra(4, atras=True) + [barba(5, .1), G(3, CUERO, [ell((s * .140, 1.595, .010), (.026, .046, .042), HEA) for s in (-1, 1)] + [cap((-.140, 1.595, .01), (-.09, 1.525, -.135), .006, .006, HEA), ell((-.075, 1.520, -.145), (.014, .011, .011), HEA)], k=.008, res=.0075, tris=560)] + cinto(3), arms='corta', belly=.035, w=1.08)
+# the directors: palette as everybody (0 skin 1 top 2 legs 3 shoes 4 accessory 5 hair 6 detail)
+@pers('d_bombazo')
+def _(): return civil(1, pelo(5, 'calvo'), piernas(2, r=1.14), gorra(4) + gafas(3) + [barba(5, .8), bigote(5, 1.1), G(4, CUERO, [box((s * .108, 1.20, -.004), (.088, .185, .150), .055, CHE) for s in (-1, 1)], k=.012, res=.0125, tris=900, cut=[box((0, 1.2, -.17), (.055, .3, .1), .02, CHE)]), G(8, METAL, [tor((0, 1.355, -.040), .105, .008, 1.0, CHE, )], res=.007, tris=520, clip=lambda p: p[:, 2] + .02), G(8, METAL, [ell((0, 1.300, -.158), (.030, .030, .010), CHE)], res=.006, tris=160)] + cinto(3, w=1.16, z=1.36, pal2=8), belly=.075, w=1.20, head=cabeza(jaw=1.25, nariz=1.2, w=1.05), shoes=botas(3, top=.24, r=1.12))
+@pers('d_greta')
+def _(): return civil(1, pelo(5, 'melena'), piernas(2, r=.92), [G(1, TELA, [tor((0, 1.435, .004), .066, .026, 1.10, CHE), tor((0, 1.460, .004), .062, .022, 1.08, CHE)], k=.02, res=.010, tris=420), G(4, TELA, [box((s * .100, 1.05, .006), (.070, .36, .130), .050, CHE) for s in (-1, 1)] + [box((0, 1.05, .105), (.13, .36, .030), .03, CHE), cap((0, .85, .05), (0, .62, .06), .14, .17, PEL)], k=.03, res=.0145, tris=1100, cut=[box((0, .95, -.16), (.062, .55, .14), .02, CHE)])] + [G(4, METAL, g.prims, k=g.k, res=g.res, tris=g.tris) for g in C['f_redondas']()], bust=.45, w=.86, head=cabeza(jaw=.80, nariz=1.05, w=.96), shoes=botas(3, top=.30, tac=.014, punta=.015))
+@pers('d_simon')
+def _(): return civil(1, G(5, PELO, [ell((0, Y + .052, .022), (.138, .128, .140), HEA), ell((.055, Y + .135, -.060), (.085, .034, .075), HEA), ell((-.075, Y + .125, -.055), (.050, .030, .070), HEA)], k=.02, res=.0105, tris=1100, cut=[box((0, Y - .055, -.115), (.105, .100, .075), .04, HEA), cap((-.028, Y + .175, -.16), (-.028, Y + .19, .05), .007, .007, HEA)], ck=.012), piernas(2, r=.98), [bigote(5, .75), G(3, TELA, [ell((0, 1.335, -.070), (.050, .095, .047), CHE)], res=.0095, tris=260), G(6, TELA, [cap((s * .008, 1.402, -.108), (s * .046, 1.402, -.104), .010, .024, CHE) for s in (-1, 1)] + [box((0, 1.402, -.112), (.010, .011, .010), .005, CHE)], k=.004, res=.0062, tris=300), G(6, TELA, [box((-.095, 1.285, -.104), (.022, .014, .008), .004, CHE)], res=.006, tris=90)], w=.96, head=cabeza(jaw=.95, nariz=1.15, w=.98))
+@pers('d_rita')
+def _(): return civil(1, pelo(5, 'coleta'), piernas(2, r=1.02), [G(4, TELA, [tor((0, 1.668, .018), .1405, .017, .99, HEA), cap((.03, 1.665, .165), (.08, 1.54, .215), .016, .010, HEA), cap((.02, 1.665, .165), (.01, 1.50, .225), .016, .010, HEA)], k=.012, res=.0088, tris=700), G(3, TELA, [cap(armp(s, .37), armp(s, .50), .047, .042, ARM[s][1]) for s in (-1, 1)], k=.001, res=.010, tris=420)] + cinto(4) + [G(4, TELA, [cap((.05, .985, -.125), (.075, .84, -.150), .015, .012, PEL), cap((.04, .985, -.125), (.02, .85, -.150), .015, .012, PEL)], k=.01, res=.0085, tris=240)], arms='corta', bust=.75, w=.96, head=cabeza(jaw=.95, nariz=.9), shoes=botas(3, top=.14))
+@pers('d_paco')
+def _(): return civil(1, pelo(5, 'calvo'), piernas(2, r=1.02), gafas(4) + [bigote(5, 1.5), G(4, TELA, [tor((0, 1.672, .010), .143, .013, .98, HEA), box((0, 1.676, -.175), (.090, .007, .070), .006, HEA)], k=.012, res=.0088, tris=700), G(3, CUERO, [box((.075, 1.150, -.185), (.052, .040, .032), .010, CHE), cap((.075, 1.150, -.21), (.075, 1.150, -.245), .024, .026, CHE), cap((.03, 1.17, -.185), (-.09, 1.40, -.05), .006, .006, CHE), cap((.12, 1.17, -.17), (.10, 1.40, -.05), .006, .006, CHE)], k=.004, res=.0072, tris=620)], arms='corta', belly=.085, w=1.06, head=cabeza(jaw=1.10, nariz=1.4, w=1.02))
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     todo = sys.argv[1:] or list(C)
     import multiprocessing as mp
-    def job(n): mesh(C[n](), n)
+    base = C['cuerpo1'](); junto = [g for g in base if g.pal != 7 and not (g.typ == TELA and g.pal == 4)]
+    def job(n): mesh(C[n](), n, junto if n in SUELTO else ())
     ps = []
     for i in range(4):
         def many(k=i):

@@ -32,6 +32,8 @@ public final class Renderer {
     public int drawn, calls;
 
     private final HashMap<String, Piel> pieles = new HashMap<>();
+    /** Film grain, and how much it looks like an old video tape. */
+    public static final float GRANO = .022f; public float grano = GRANO, cinta;
     private int pObj, pObjSh, pChar, pCharSh, pSky, pMark, pPart, pWater, pAo, pAoB, pDown, pUp, pRays, pFinal, pFxaa;
     private final HashMap<Long, Integer> locs = new HashMap<>();
     private int inst, empty, quadInst, vMark, vPart, bMark, bPart, vWater, nWater, bWater;
@@ -176,6 +178,7 @@ public final class Renderer {
         targets();
         cam.update(w / (float) h);
         float cp = (float) Math.cos(env.sunPitch); sun.set((float) Math.sin(env.sunYaw) * cp, (float) Math.sin(env.sunPitch), (float) Math.cos(env.sunYaw) * cp).norm();
+        for (Piel.Dibujo d : chars) if (d.extra != null) viento(d);
         shadows();
         // scene
         g.bindFbo(GL.FBO, fScene); g.viewport(0, 0, sw, sh);
@@ -200,7 +203,7 @@ public final class Renderer {
         }
         // glass
         g.enable(GL.CULL_FACE); g.use(pObj); g.u1f(u(pObj, "uGlass"), 1f); objects(pObj, null, glass, 0f);
-        g.use(pChar); g.u1f(u(pChar, "uGlass"), 1f); for (Piel.Dibujo d : chars) if (!d.oculto && d.piel.count > d.piel.solid && inside(d.x, d.y, d.z, d.r)) character(d, true);
+        g.use(pChar); g.u1f(u(pChar, "uGlass"), 1f); for (Piel.Dibujo d : chars) if (!d.oculto && inside(d.x, d.y, d.z, d.r)) character(d, true);
         g.disable(GL.CULL_FACE);
         n = fx == null ? 0 : fx.fill(this);
         if (n > 0) { g.use(pPart); common(pPart); g.active(3); g.bindTexture(GL.TEX2D, texChispas); g.u1i(u(pPart, "uTex"), 3); g.u3f(u(pPart, "uR"), cam.right.x, cam.right.y, cam.right.z); g.u3f(u(pPart, "uU"), cam.up.x, cam.up.y, cam.up.z); stream(bPart); g.bindVao(vPart); g.drawArraysInst(GL.TRIANGLE_STRIP, 0, 4, n); }
@@ -268,10 +271,17 @@ public final class Renderer {
     FloatBuffer scratch(int n) { if (buf.capacity() < n * 16) buf = floats(n * 16); buf.clear(); return buf; }
 
     private void character(Piel.Dibujo d, boolean glassPart) {
+        boolean hay = !glassPart || d.piel.count > d.piel.solid; if (!hay && d.extra != null) for (Piel e : d.extra) hay |= e.count > e.solid; if (!hay) return;
         GL g = GL.gl; int p = pChar;
-        g.u4fv(u(p, "uB[0]"), 45, d.bones); g.u4fv(u(p, "uPal[0]"), 8, d.pal); g.u4f(u(p, "uFace"), d.face[0], d.face[1], d.face[2], d.face[3]); g.u4f(u(p, "uFace2"), d.face[4], d.face[5], d.face[6], d.face[7]);
+        g.u4fv(u(p, "uB[0]"), 45, d.bones); g.u4fv(u(p, "uPal[0]"), 12, d.pal); g.u3f(u(p, "uAire"), d.viento[0], d.viento[1], d.viento[2]); g.u4f(u(p, "uFace"), d.face[0], d.face[1], d.face[2], d.face[3]); g.u4f(u(p, "uFace2"), d.face[4], d.face[5], d.face[6], d.face[7]);
         g.u4fv(u(p, "uDmg[0]"), 4, d.dmg); g.u4f(u(p, "uTint"), d.tint[0], d.tint[1], d.tint[2], d.tint[3]); g.u1i(u(p, "uPat"), d.pattern);
-        g.bindVao(d.piel.vao); int o = glassPart ? d.piel.solid : 0, n = glassPart ? d.piel.count - d.piel.solid : d.piel.solid; g.drawElements(GL.TRIANGLES, n, GL.USHORT, o * 2); calls++;
+        parte(d.piel, glassPart); if (d.extra != null) for (Piel e : d.extra) parte(e, glassPart);
+    }
+    private void parte(Piel q, boolean glassPart) { int o = glassPart ? q.solid : 0, n = glassPart ? q.count - q.solid : q.solid; if (n <= 0) return; GL.gl.bindVao(q.vao); GL.gl.drawElements(GL.TRIANGLES, n, GL.USHORT, o * 2); calls++; }
+    /** Capes stay behind when their owner moves. */
+    private void viento(Piel.Dibujo d) {
+        float dt = time - d.at, x = d.x - d.ax, y = d.y - d.ay, z = d.z - d.az, l = (float) Math.sqrt(x * x + y * y + z * z); d.ax = d.x; d.ay = d.y; d.az = d.z; d.at = time; if (dt <= 0) return; if (dt > .25f || l > dt * 45) { d.viento[0] = d.viento[1] = d.viento[2] = 0; return; }
+        float k = .085f / dt, m = Math.min(1, .55f / (l * k + 1e-4f)), q = V.damp(9, dt); d.viento[0] += (-x * k * m - d.viento[0]) * q; d.viento[1] += (-y * k * m - d.viento[1]) * q; d.viento[2] += (-z * k * m - d.viento[2]) * q;
     }
 
     // ------------------------------------------------------------------------------------ shadows ----
@@ -292,7 +302,7 @@ public final class Renderer {
             frustum(m); planes[4 * 4 + 3] = planes[5 * 4 + 3] = 1e6f;
             g.use(pObjSh); g.uM4(u(pObjSh, "uVP"), 1, m); objects(pObjSh, statics, dyn, i == 0 ? 0.02f : 0.16f);
             g.use(pCharSh); g.uM4(u(pCharSh, "uVP"), 1, m);
-            for (Piel.Dibujo q : chars) if (inside(q.x, q.y, q.z, q.r)) { g.u4fv(u(pCharSh, "uB[0]"), 45, q.bones); g.bindVao(q.piel.vao); g.drawElements(GL.TRIANGLES, q.piel.solid, GL.USHORT, 0); }
+            for (Piel.Dibujo q : chars) if (inside(q.x, q.y, q.z, q.r)) { g.u4fv(u(pCharSh, "uB[0]"), 45, q.bones); g.u3f(u(pCharSh, "uAire"), q.viento[0], q.viento[1], q.viento[2]); g.u1f(u(pCharSh, "uTime"), time % 3600f); parte(q.piel, false); if (q.extra != null) for (Piel e : q.extra) parte(e, false); }
         }
         g.disable(GL.SCISSOR); g.disable(GL.POLYGON_OFFSET);
     }
@@ -321,7 +331,7 @@ public final class Renderer {
         if (rays) { in(pRays, "uDep", 4, tDepth); g.u3f(u(pRays, "uSp"), s.x, 1f - s.y, V.smooth(0.15f, 0.7f, fr)); g.drawArrays(GL.TRIANGLES, 0, 3); } else { g.clearColor(0, 0, 0, 1); g.clear(GL.COLOR_BIT); }
         Ambiente e = env; pass(fLdr, sw, sh, pFinal); int p = pFinal;
         in(p, "uTex", 4, tScene); in(p, "uBl", 5, tBl[0]); in(p, "uAo", 6, tAo); in(p, "uRy", 7, tRays); in(p, "uDep", 3, tDepth);
-        g.u4f(u(p, "uP"), e.exposure, e.bloom, aberration, e.vignette); g.u4f(u(p, "uG"), e.saturation, e.contrast, time % 10f, ao ? e.ao : 0f); g.u4f(u(p, "uD"), focus, 1.2f, blur, sh / 720f); g.u4f(u(p, "uGr"), fade[0], fade[1], fade[2], fade[3]);
+        g.u4f(u(p, "uP"), e.exposure, e.bloom, aberration, e.vignette); g.u4f(u(p, "uG"), e.saturation, e.contrast, time % 10f, ao ? e.ao : 0f); g.u4f(u(p, "uCi"), grano, cinta, time % 60f, 0); g.u4f(u(p, "uD"), focus, 1.2f, blur, sh / 720f); g.u4f(u(p, "uGr"), fade[0], fade[1], fade[2], fade[3]);
         g.u3f(u(p, "uLift"), e.lift[0], e.lift[1], e.lift[2]); g.u3f(u(p, "uGain"), e.gain[0], e.gain[1], e.gain[2]); float rk = e.rays * 0.10f; g.u3f(u(p, "uRc"), e.sun[0] * rk, e.sun[1] * rk, e.sun[2] * rk); g.u4f(u(p, "uPr"), m14, m10, ix, iy); g.u2f(u(p, "uPx"), 1f / sw, 1f / sh);
         g.drawArrays(GL.TRIANGLES, 0, 3);
         pass(target, w, h, pFxaa); in(pFxaa, "uTex", 4, tLdr); g.u2f(u(pFxaa, "uPx"), 1f / sw, 1f / sh); g.drawArrays(GL.TRIANGLES, 0, 3);

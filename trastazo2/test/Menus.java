@@ -1,0 +1,26 @@
+import java.io.File;
+import juego.*;
+import wallop.Entrada;
+import wallop.Plataforma;
+
+/** Pictures of the screens of the studio: Menus folder w h what... (ropa, directores, teclado, bloqueado, carteles). */
+public class Menus {
+    static Juego j; static String o; static int W, H;
+    static void pasa(float s) { Puente.ciego(j, true); for (float a = 0; a < s; a += 1 / 30f) j.cuadro(1 / 30f); Puente.ciego(j, false); j.cuadro(1 / 60f); }
+    static void toca(float x, float y) { j.in.echa(Entrada.ABAJO, 0, x * W, y * H); j.cuadro(1 / 60f); j.in.echa(Entrada.ARRIBA, 0, x * W, y * H); j.cuadro(1 / 60f); }
+    static void pulsa(String id) { if (!Puente.pulsa(j, id)) { System.out.println("MAL no hay boton " + id); System.exit(1); } j.cuadro(1 / 60f); j.cuadro(1 / 60f); }
+    static void foto(String n) { j.cuadro(1 / 60f); Sin.save(o + "/" + n + ".png"); }
+    public static void main(String[] a) throws Exception {
+        o = a[0]; W = Integer.parseInt(a[1]); H = Integer.parseInt(a[2]); Sin.open(W, H); final File casa = new File(System.getProperty("casa", "build/menus" + W + a[3])); casa.mkdirs(); final boolean toque = Boolean.getBoolean("toque"); Plataforma.p = new PlataformaPc() { public File home() { return casa; } public boolean touch() { return toque; } };
+        j = new Juego(); j.g.auto = false; j.g.calidad = 1; j.g.ultima("oeste"); j.tamano(W, H, Sin.fbo); j.inicia(); for (int i = 0; i < 6; i++) j.cuadro(1 / 30f);
+        for (int k = 3; k < a.length; k++) switch (a[k]) {
+            case "titulo": Puente.va(j, Juego.TITULO); pasa(1.5f); foto("titulo"); break;
+            case "ropa": Puente.todo(j); for (int i = 0; i < 8; i++) { Puente.vestuario(j, 0); pasa(.3f); pulsa("v" + i); if (i == 2) { pulsa("r2_4"); } if (i == 4) pulsa("r4_1"); if (i == 5) pulsa("r5_7"); pasa(1.2f); foto("ropa" + i); } break;
+            case "bloqueado": Puente.vestuario(j, 0); pasa(.3f); pulsa("v5"); pasa(1); pulsa("r5_9"); pasa(.3f); foto("bloqueado"); break;
+            case "teclado": Puente.vestuario(j, 0); pasa(.3f); pulsa("nom"); for (int i = 0; i < 12; i++) j.in.echa(Entrada.LETRA, 8, 0, 0); for (char c : "Paquita".toCharArray()) j.in.echa(Entrada.LETRA, c, 0, 0); j.cuadro(1 / 60f); foto("teclado"); pulsa("kok"); if (!j.g.look.nombre.equals("Paquita")) { System.out.println("MAL nombre " + j.g.look.nombre); System.exit(1); } break;
+            case "directores": j.peli = Peliculas.TODAS[0]; Puente.escenas(j, j.peli); pasa(.3f); foto("escenas"); Puente.directores(j); pasa(1.4f); foto("directores"); Puente.todo(j); String[] d = {"rita", "greta", "bruno", "simon", "paco"}; for (String x : d) { pulsa("d" + x); pasa(.9f); foto("dir_" + x); } pulsa("con"); if (j.estado != Juego.ESCENAS || !j.g.director("oeste").equals("paco")) { System.out.println("MAL director"); System.exit(1); } break;
+            default: throw new IllegalArgumentException(a[k]);
+        }
+        System.out.println("MENUS BIEN"); System.exit(0);
+    }
+}

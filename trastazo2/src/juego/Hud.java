@@ -86,7 +86,7 @@ final class Hud {
         V o = new V(); float base = u.h * .74f; for (int i = e.letreros.size() - 1; i >= 0; i--) {
             Espectaculo.Letrero l = e.letreros.get(i); if (l.ux == 0) { j.r.cam.project(l.p, o); l.ux = o.z < 0 ? .5f : V.clamp(o.x, .2f, .8f); l.uy = o.z < 0 ? .5f : V.clamp(o.y, .34f, .70f); }
             float n = l.grande ? 34 : 23, t = 1.7f - l.vida, y = Math.min(l.uy * u.h - t * 26, base - n), x = l.ux * u.w; base = y - n * .75f; if (y < 215) break; float z = t < .18f ? .5f + t / .18f * .7f : (t < .3f ? 1.2f - (t - .18f) / .12f * .2f : 1), a = Math.min(1, l.vida * 2.5f); String p = "  +" + l.pts; float w1 = u.ancho(Ui.TITULO, l.txt, n), w2 = u.ancho(Ui.TITULO, p, n * .8f), x0 = x - (w1 + w2) * .5f;
-            u.gira(x, y, -.03f, z); u.texto(Ui.TITULO, l.txt, x0, y, n, Ui.IZQ, l.grande ? AMAR : CREMA, a, TINTA, n * .11f); u.texto(Ui.TITULO, p, x0 + w1, y, n * .8f, Ui.IZQ, 0x6AE890, a, TINTA, n * .09f); u.quieto();
+            u.gira(x, y, -.03f, z); u.texto(Ui.TITULO, l.txt, x0, y, n, Ui.IZQ, l.grande ? AMAR : CREMA, a, TINTA, n * .11f); u.texto(Ui.TITULO, p, x0 + w1, y, n * .8f, Ui.IZQ, 0x6AE890, a, TINTA, n * .09f); if (l.gusta) u.icono("corazon", x0 + w1 + w2 + n * .55f, y, n * .8f, 0xFF5A6E, a, TINTA, 2); u.quieto();
         }
     }
     private void zonas(Ui u) {

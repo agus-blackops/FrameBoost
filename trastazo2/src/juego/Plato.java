@@ -16,6 +16,8 @@ public final class Plato implements World.Listener {
     public final Chispas fx = new Chispas();
     public final Espectaculo esp = new Espectaculo();
     public final Repeticion rep = new Repeticion();
+    /** Who is filming: sits next to the camera and pays more for what they like. */
+    public Directores.Director director = Directores.TODOS[0];
     public Ambiente env = new Ambiente();
     public Sonido son;
     public final Random az = new Random(11);
@@ -95,7 +97,7 @@ public final class Plato implements World.Listener {
         for (Cosa c : cosas) if (c.b.dynamic() && c.coche == null && c.b.speed() < .6f) { c.b.vx = c.b.vy = c.b.vz = c.b.wx = c.b.wy = c.b.wz = 0; }
     }
     public void sonar(String s) { if (son != null) son.toca(s, null, 1f, 1f); }
-    public void son(String s, V p, float vol, float tono) { if (son != null) son.toca(s, p, vol, tono); }
+    public void son(String s, V p, float vol, float tono) { rep.ruido(s, p, vol, tono); if (son != null) son.toca(s, p, vol, tono); }
     public void tiembla(float k) { tiembla = Math.min(1.2f, tiembla + k); }
 
     // ----------------------------------------------------------------------------- the simulation ----
@@ -176,7 +178,7 @@ public final class Plato implements World.Listener {
             a.golpes[h] += d; if (!a.jugador) { a.vida -= d * 2.2f; if (a.vida <= 0 && !a.ko) { a.ko = true; esp.fuera(a); } }
             if (d > 4.6f && !a.roto[h] && t - a.tHueso > .12f) { a.roto[h] = true; a.tHueso = t; esp.hueso(a, h, m.x, m.y, m.z); son("crac", V9.set(m.x, m.y, m.z), .9f, .9f + az.nextFloat() * .3f); }
             if (a.jugador && d > 2) { tiembla(Math.min(.6f, d * .07f)); esp.trastazo(d, m.x, m.y, m.z); }
-            if (d > 3 && t - a.tQuejido > .5f) { a.tQuejido = t; a.grito = .5f; son("ay", a.pos, .9f, a.ficha.voz); }
+            if (d > 3 && t - a.tQuejido > .5f) { a.tQuejido = t; a.grito = .5f; son("ay", a.pos, .9f, a.voz); }
             if (a.seco && d > 5.5f) sangra(a, m, side);
             return;
         }
@@ -185,7 +187,7 @@ public final class Plato implements World.Listener {
         float om = o.invM == 0 ? 0 : o.mass; if (oa != null) { if (oa.estado != Actor.MUNECO) return; om = 45; } if (om < 3f) return;
         float ov = (float) Math.sqrt(o.vx * o.vx + o.vy * o.vy + o.vz * o.vz); if (ov < 2.6f || sp < 3.0f) return; float f = Math.min(1.1f, om / 40f + .15f) * suave; if (sp * f < 2.6f) return;
         final float ix = o.vx * f * .8f, iy = Math.max(o.vy * f, 0) + 2.0f + sp * f * .16f, iz = o.vz * f * .8f; final float dano = sp * f * 3; final Object quien = o.user;
-        despues(new Runnable() { @Override public void run() { if (a.estado == Actor.MUNECO || a.estado == Actor.COCHE) return; a.golpea(ix, iy, iz, dano, quien); a.grito = .7f; son("ay", a.pos, .9f, a.ficha.voz); if (!a.jugador) esp.atropello(a, oc); } });
+        despues(new Runnable() { @Override public void run() { if (a.estado == Actor.MUNECO || a.estado == Actor.COCHE) return; a.golpea(ix, iy, iz, dano, quien); a.grito = .7f; son("ay", a.pos, .9f, a.voz); if (!a.jugador) esp.atropello(a, oc); } });
     }
     private void rebota(Actor a, Cosa tr, float up) { if (a.estado == Actor.PIE) { if (a.saltoCd > 0) return; a.cap.wake(); a.cap.vy = up; a.saltoCd = .25f; a.enSuelo = false; a.aire = .1f; a.altoMax = a.pos.y; } else if (a.estado == Actor.MUNECO) { V v = a.mu.velocity(new V()); if (v.y > 1) return; a.mu.push(0, up * .85f - v.y, 0); } son("muelle", a.pos, .9f, 1f); if (a.jugador) esp.suma("rebote", "¡Boing!", 40, a.pos); for (Trozo t : tr.t) if (t.y > .1f) t.y = .17f; }
     /** Stage blood: small red marks, only if it is switched on. */

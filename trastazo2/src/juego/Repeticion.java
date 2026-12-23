@@ -18,7 +18,47 @@ public final class Repeticion {
     public float reloj; private float ac; public boolean graba = true;
     public final ArrayList<float[]> centro = new ArrayList<>();          // time and where the star was
 
-    public void limpia(Plato p) { pistas.clear(); gente.clear(); efectos.clear(); centro.clear(); reloj = 0; ac = 0; viendo = false; for (Cosa c : p.cosas) c.pista = null; for (Actor a : p.actores) a.pista = null; p.fx.registro = new ArrayList<>(); }
+    public void limpia(Plato p) { pistas.clear(); gente.clear(); efectos.clear(); centro.clear(); reloj = 0; ac = 0; viendo = false; ruidos.clear(); mejores.clear(); picoT = -1; picoV = 0; for (Cosa c : p.cosas) c.pista = null; for (Actor a : p.actores) a.pista = null; p.fx.registro = new ArrayList<>(); }
+
+    // ---------------------------------------------------------------------- the good bits, for the film ----
+
+    /** Whether the best moments of this take are being kept (only when there is a script). */
+    public boolean monta; private float picoT = -1; private int picoV; final ArrayList<Toma.Corte> mejores = new ArrayList<>(); private final ArrayList<Toma.Ruido> ruidos = new ArrayList<>();
+    static final float ANTES = 4.4f, LUEGO = 2.6f;
+    void ruido(String s, V p, float vol, float tono) { if (!graba || !monta) return; Toma.Ruido r = new Toma.Ruido(); r.t = reloj; r.s = s; r.vol = vol; r.tono = tono; if (p != null) { r.lugar = true; r.x = p.x; r.y = p.y; r.z = p.z; } ruidos.add(r); }
+    /** Something worth v has just happened. */
+    void pico(float v) { if (graba && monta && v > picoV) { picoV = (int) v; picoT = reloj; } }
+    /** Seconds that are missing after the last good moment. */
+    float falta() { return picoT < 0 ? 0 : Math.max(0, LUEGO - (reloj - picoT)); }
+    private void cierra(Plato p) {
+        float a = Math.max(0, picoT - ANTES), b = Math.min(reloj, picoT + LUEGO), t = picoT; int v = picoV; picoT = -1; picoV = 0;
+        for (int i = mejores.size() - 1; i >= 0; i--) { Toma.Corte c = mejores.get(i); float fin = c.cuando + c.dur; if (a > fin - .3f || b < c.cuando + .3f) continue; if (v > c.valor) mejores.remove(i); else if (t - fin > 1.4f) a = fin; else return; }
+        Toma.Corte peor = null; if (mejores.size() >= 2) { for (Toma.Corte c : mejores) if (peor == null || c.valor < peor.valor) peor = c; if (v <= peor.valor) return; mejores.remove(peor); } Toma.Corte c = corta(p, a, b, t); c.valor = v; mejores.add(c);
+    }
+    /** The best moments of the take that has just finished, in order. */
+    ArrayList<Toma.Corte> acabada(Plato p) {
+        if (picoT >= 0) cierra(p); if (mejores.isEmpty() && reloj > .5f) mejores.add(corta(p, Math.max(0, reloj - 6), reloj, Math.max(0, reloj - 2)));
+        java.util.Collections.sort(mejores, new java.util.Comparator<Toma.Corte>() { @Override public int compare(Toma.Corte a, Toma.Corte b) { return Float.compare(a.cuando, b.cuando); } }); monta = false; return new ArrayList<>(mejores);
+    }
+    /** Copies what happened between a and b so that it can live on its own. */
+    private Toma.Corte corta(Plato p, float a, float b, float pico) {
+        Toma.Corte k = new Toma.Corte(); k.dur = b - a; k.pico = pico - a; k.cuando = a; java.util.IdentityHashMap<Cosa, Toma.Modelo> mod = new java.util.IdentityHashMap<>();
+        ArrayList<float[]> ce = new ArrayList<>(); for (float[] c : centro) if (c[0] > a - .05f && c[0] < b + .05f) ce.add(new float[]{c[0] - a, c[1], c[2], c[3]}); k.centro = ce.toArray(new float[0][]);
+        for (Pista q : pistas) {
+            if (q.n == 0 || q.nace > b || q.muere < a) continue; int n = Math.min(q.n, CAP), base = q.n > CAP ? q.n % CAP : 0, i0 = 0, i1 = n - 1; while (i0 + 1 < n && q.d[(base + i0 + 1) % CAP * 8] <= a) i0++; while (i1 > i0 && q.d[(base + i1 - 1) % CAP * 8] >= b) i1--;
+            Toma.Objeto o = new Toma.Objeto(); o.nace = q.nace <= a ? -1 : q.nace - a; o.muere = q.muere >= b ? 1e6f : q.muere - a; o.n = i1 - i0 + 1; o.d = new float[o.n * 8]; for (int i = 0; i < o.n; i++) { System.arraycopy(q.d, (base + i0 + i) % CAP * 8, o.d, i * 8, 8); o.d[i * 8] = Math.max(-9, o.d[i * 8] - a); }
+            Toma.Modelo m = mod.get(q.c); if (m == null) { m = new Toma.Modelo(); Cosa c = q.c; m.t = copia(c.t); if (c.luzRadio > 0) m.luz = new float[]{c.luzR, c.luzG, c.luzB, c.luzRadio, c.luzY}; if (c.canon != null) { m.tubo = copia(c.tubo); m.ty = c.canon.yaw; m.tp = c.canon.pitch; } if (c.coche != null) { m.ruedas = c.coche.n; m.radio = c.coche.radius; m.rueda = c.rueda.clone(); m.llanta = c.llanta.clone(); m.at = new float[m.ruedas * 3]; for (int i = 0; i < m.ruedas; i++) { m.at[i * 3] = c.coche.at[i].x; m.at[i * 3 + 1] = c.coche.at[i].y - c.susp[i]; m.at[i * 3 + 2] = c.coche.at[i].z; } } mod.put(c, m); }
+            o.m = m; Toma.rueda(o); k.objetos.add(o);
+        }
+        V s = new V(); int cerca = 0; for (int paso = 0; paso < 2; paso++) for (PistaA q : gente) {
+            int n = Math.min(q.n, CAP), base = q.n > CAP ? q.n % CAP : 0; if (n == 0) continue; boolean yo = q.a == p.yo; if (yo != (paso == 0)) continue; ArrayList<Integer> f = new ArrayList<>(); float lejos = 1e9f;
+            for (int i = 0; i < n; i++) { int h = (base + i) % CAP; float t = q.t[h]; if (t < a - .04f || t > b + .04f) continue; f.add(h); float[] m = q.m[h]; k.donde(t - a, s); float x = m[1] * .95f + m[3] - s.x, z = m[9] * .95f + m[11] - s.z; lejos = Math.min(lejos, x * x + z * z); }
+            if (f.isEmpty() || !yo && (lejos > 45 * 45 || cerca >= 18)) continue; if (!yo) cerca++; int salto = yo || lejos < 36 ? 1 : 2; ArrayList<Integer> g = new ArrayList<>(); for (int i = 0; i < f.size(); i++) if (i % salto == 0 || i == f.size() - 1) g.add(f.get(i));
+            Toma.Persona o = new Toma.Persona(); o.estrella = yo; Piel.Dibujo d = q.a.dib; o.piel = new String[1 + (d.extra == null ? 0 : d.extra.length)]; o.piel[0] = d.piel.name; for (int i = 1; i < o.piel.length; i++) o.piel[i] = d.extra[i - 1].name; o.pal = d.pal.clone(); o.dibujo = (int) d.pattern; o.t = new float[g.size()]; o.m = new float[g.size()][]; for (int i = 0; i < o.t.length; i++) { o.t[i] = q.t[g.get(i)] - a; o.m[i] = q.m[g.get(i)].clone(); } k.gente.add(o);
+        }
+        for (float[] e : efectos) if (e[0] >= a && e[0] <= b) { float[] x = e.clone(); x[0] -= a; k.efectos.add(x); } for (Toma.Ruido e : ruidos) if (e.t >= a && e.t <= b) { Toma.Ruido x = new Toma.Ruido(); x.t = e.t - a; x.s = e.s; x.x = e.x; x.y = e.y; x.z = e.z; x.vol = e.vol; x.tono = e.tono; x.lugar = e.lugar; k.ruidos.add(x); } return k;
+    }
+    private static Trozo[] copia(ArrayList<Trozo> t) { Trozo[] o = new Trozo[t.size()]; for (int i = 0; i < o.length; i++) o[i] = t.get(i).copy(); return o; }
 
     void graba(Plato p, float dt) {
         if (!graba) { if (p.fx.registro != null) p.fx.registro.clear(); return; }
@@ -31,6 +71,7 @@ public final class Repeticion {
         }
         for (Actor a : p.actores) { PistaA q = a.pista; if (q == null) { q = a.pista = new PistaA(); q.a = a; gente.add(q); } int k = q.n++ % CAP; float[] m = q.m[k]; if (m == null) m = q.m[k] = new float[204]; System.arraycopy(a.dib.bones, 0, m, 0, 180); System.arraycopy(a.dib.face, 0, m, 180, 8); System.arraycopy(a.dib.dmg, 0, m, 188, 16); q.t[k] = reloj; }
         if (p.yo != null) { V c = p.yo.centro(new V()); centro.add(new float[]{reloj, c.x, c.y, c.z}); if (centro.size() > CAP) centro.remove(0); }
+        if (picoT >= 0 && reloj - picoT >= LUEGO) cierra(p); while (!ruidos.isEmpty() && ruidos.get(0).t < reloj - MAX) ruidos.remove(0);
         if (pistas.size() > 900) for (int i = 0; i < pistas.size(); i++) if (pistas.get(i).muere < reloj - MAX) { pistas.remove(i--); }
     }
     private void muestra(Pista q, Cosa c, float t) { float[] d = hueco(q); int o = (q.n - 1) % CAP * 8; d[o] = t; d[o + 1] = c.b.px; d[o + 2] = c.b.py; d[o + 3] = c.b.pz; d[o + 4] = c.b.qx; d[o + 5] = c.b.qy; d[o + 6] = c.b.qz; d[o + 7] = c.b.qw; q.ult = t; }

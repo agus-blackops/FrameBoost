@@ -19,7 +19,7 @@ public class Actor {
     static final int PIE = 0, MUNECO = 1, LEVANTA = 2, COCHE = 3, CANON = 4, TREPA = 5;
     static final float ALTO = 1.02f;                // from the soles to the centre of the capsule
 
-    public final Plato pl; public final String tipo; public final Reparto.Ficha ficha;
+    public final Plato pl; public final String tipo; public final Reparto.Ficha ficha; public float voz;
     public final Body cap; public final Pose pose = new Pose(), meta = new Pose();
     public Muneco mu;
     public int estado = PIE;
@@ -50,10 +50,10 @@ public class Actor {
     float subeY; final V trepaA = new V(), trepaB = new V();
 
     public Actor(Plato p, String tipo, float x, float y, float z, float yaw) {
-        pl = p; this.tipo = tipo; ficha = Reparto.ficha(tipo); az = new Random(p.actores.size() * 77L + tipo.hashCode()); this.yaw = quiereYaw = yaw; pos.set(x, y, z);
+        pl = p; this.tipo = tipo; ficha = Reparto.ficha(tipo); voz = ficha.voz; az = new Random(p.actores.size() * 77L + tipo.hashCode()); this.yaw = quiereYaw = yaw; pos.set(x, y, z);
         cap = new Body().add(Shape.capsule(.27f, .40f).mat(0f, 0f, 300).bits(Atrezo.C_GENTE, ~Atrezo.C_ESCOMBRO).surf(Cosa.CARNE)).at(x, y + ALTO, z); cap.user = this; cap.lockRot = true; cap.linDamp = 0f; cap.build(70);
         p.w.add(cap); for (int i = 0; i < Esq.N; i++) deQ[i] = new Q();
-        dib.piel = p.r.piel(ficha.piel); System.arraycopy(ficha.color(az), 0, dib.pal, 0, 32); dib.pattern = ficha.dibujo; Gestos.quieto(pose.a, az.nextFloat() * 9, 1); pose.solve();
+        dib.piel = p.r.piel(ficha.piel); { float[] c = ficha.color(az); System.arraycopy(c, 0, dib.pal, 0, Math.min(c.length, dib.pal.length)); } dib.pattern = ficha.dibujo; Gestos.quieto(pose.a, az.nextFloat() * 9, 1); pose.solve();
         t = az.nextFloat() * 10; fase = az.nextFloat(); sonrisa = .3f;
     }
 
@@ -203,7 +203,7 @@ public class Actor {
         if (jugador && inmune > 0) return; if (de.jugador) culpa = 6; aturdido = Math.min(2.5f, aturdido + .5f); aguante -= k;
         if (aguante <= 0 || k > 1.2f && !jugador) { aguante = jugador ? 4.5f : 2 + az.nextInt(2); inmune = 2f; golpea(fx * 4.6f * k, 3.0f * k, fz * 4.6f * k, 12, de); if (de.jugador) pl.punos(this); }
         else { cap.wake(); cap.vx += fx * 3; cap.vz += fz * 3; pone("dolor", .4f); }
-        grito = .6f; pl.son("ay", pos, .8f, ficha.voz + az.nextFloat() * .1f);
+        grito = .6f; pl.son("ay", pos, .8f, voz + az.nextFloat() * .1f);
     }
     float aguante = 2, inmune;
 

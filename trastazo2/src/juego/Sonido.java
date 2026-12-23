@@ -22,7 +22,7 @@ public final class Sonido {
     }
     public void bucle(int i, String n, float vol, float tono) { float[] d = s.get(n); if (d != null) m.bucle(i, d, vol, tono); }
     public void musica(final String e) {
-        if (e.equals(quiere)) return; quiere = e; synchronized (temas) { short[] t = temas.get(e); if (t != null) { m.musica(t); return; } }
+        if (e.equals(quiere)) return; quiere = e; if (e.equals("nada")) { m.musica(null); return; } synchronized (temas) { short[] t = temas.get(e); if (t != null) { m.musica(t); return; } }
         Thread h = new Thread(new Runnable() { @Override public void run() { short[] t = Musica.tema(e); synchronized (temas) { if (temas.size() > 2) temas.clear(); temas.put(e, t); } if (e.equals(quiere)) m.musica(t); } }, "musica"); h.setDaemon(true); h.setPriority(Thread.MIN_PRIORITY); h.start();
     }
 }

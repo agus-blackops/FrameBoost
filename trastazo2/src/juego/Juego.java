@@ -17,7 +17,7 @@ import wallop.phys.World;
 
 /** The whole game: which screen is on, the take being filmed, the cameras and the controls. */
 public final class Juego {
-    public static final int CARGA = 0, TITULO = 1, PELIS = 2, ESCENAS = 3, CLAQUETA = 4, RODANDO = 5, PAUSA = 6, CORTEN = 7, REPE = 8, PARTE = 9, AJUSTES = 10, MONTANDO = 11, LIBRES = 12;
+    public static final int CARGA = 0, TITULO = 1, PELIS = 2, ESCENAS = 3, CLAQUETA = 4, RODANDO = 5, PAUSA = 6, CORTEN = 7, REPE = 8, PARTE = 9, AJUSTES = 10, MONTANDO = 11, LIBRES = 12, VESTUARIO = 13, DIRECTORES = 14, CARTEL = 15, CINE = 16, FICHA = 17;
     private static final float H = 1 / 60f;
     public final Entrada in = new Entrada(); public final Ui ui = new Ui(); public final Renderer r = new Renderer(); public final Sonido son = new Sonido(); public final Guardado g = new Guardado();
     public Plato pl; public int estado = CARGA; public float t, tEstado;
@@ -25,6 +25,11 @@ public final class Juego {
     public final Random az = new Random();
     private final Pantallas pan = new Pantallas(this); final Hud hud = new Hud(this);
     int w = 1280, h = 720, target; int volver = TITULO; boolean cargado; private int espera; public boolean salir;
+    /** What has to be done behind the loading screen, or null for building the set of the scene. */
+    private Runnable trabajo; private String set = "", fondo = "";
+    // the studio
+    Directores.Director mira; float giroV, giroM; private float zoomV = 1; int pestV; Estreno estreno; private Toma[] tomas; private ArrayList<String> titulos; private int cualTitulo; private boolean repinta; final Afiche afiche = new Afiche(this); final Proyector cine = new Proyector(this);
+    final boolean[] lata = new boolean[4]; int enlatadas; boolean guardada, otraMejor; Toma toma0; String aviso = ""; float tAviso;
     // the take
     float ac, escala = 1, conc = 1; boolean lento; public float reloj; final boolean[] hecha = new boolean[3]; final float[] tHecha = new float[3]; public boolean nuevoRecord; int taquilla, claquetasAntes; String frase = ""; float tTodo;
     // camera
@@ -42,7 +47,7 @@ public final class Juego {
     // ------------------------------------------------------------------------------ life of the app ----
 
     /** The graphics context is new: everything has to be created again. */
-    public void inicia() { ui.init(); pan.olvida(); r.ready = false; r.quality = g.calidad; espera = 0; if (!cargado) estado = CARGA; }
+    public void inicia() { ui.init(); pan.olvida(); afiche.olvida(); if (tomas != null) for (Toma q : tomas) for (Toma.Corte c : q.cortes) c.olvida(); repinta = estado == CARTEL; r.ready = false; r.quality = g.calidad; espera = 0; if (!cargado) estado = CARGA; }
     public void tamano(int w, int h, int target) { this.w = Math.max(16, w); this.h = Math.max(16, h); this.target = target; ui.size(this.w, this.h); r.w = this.w; r.h = this.h; r.target = target; }
     public void pausa() { if (estado == RODANDO) va(PAUSA); in.olvida(); g.guarda(); }
     /** Whether the mouse belongs to the camera. */
@@ -51,10 +56,11 @@ public final class Juego {
     public boolean atras() {
         switch (estado) {
             case TITULO: return true; case PELIS: va(TITULO); break; case LIBRES: va(TITULO); break; case ESCENAS: va(PELIS); break; case RODANDO: if (catalogo) catalogo = false; else va(PAUSA); break; case PAUSA: va(RODANDO); break; case AJUSTES: g.guarda(); va(volver); break;
-            case REPE: finRepe(); break; case PARTE: va(esc != null ? ESCENAS : TITULO); break; case CLAQUETA: accion(); break; default: } return false;
+            case REPE: finRepe(); break; case PARTE: va(esc != null ? ESCENAS : TITULO); break; case VESTUARIO: dejaVestuario(); break; case DIRECTORES: va(ESCENAS); break; case CARTEL: dejaEstreno(); break; case CINE: finCine(); break; case FICHA: va(ESCENAS); break; case CLAQUETA: accion(); break; default: } return false;
     }
-    void va(int e) { if (e == TITULO && (estado == PAUSA || estado == PARTE)) desmonta(); estado = e; tEstado = 0; son.m.tapado = e == PAUSA ? .85f : 0; if (e != RODANDO) callaMotores(); if (e == TITULO || e == PELIS || e == ESCENAS || e == LIBRES) son.musica("estudio"); }
+    void va(int e) { if (e == TITULO && (estado == PAUSA || estado == PARTE)) desmonta(); if (estado == DIRECTORES || estado == VESTUARIO) { viste(); pl.yo.quiereYaw = pl.entradaYaw + 3.1416f; } estado = e; tEstado = 0; if (e == ESCENAS) cuenta(); son.m.tapado = e == PAUSA ? .85f : 0; if (e != RODANDO) callaMotores(); if (e == TITULO || e == PELIS || e == ESCENAS || e == LIBRES || e == VESTUARIO || e == DIRECTORES || e == CARTEL || e == FICHA) son.musica("estudio"); }
     private void desmonta() { esc = null; monta(g.ultima()); posaTitulo(); }
+    void avisa(String s) { aviso = s; tAviso = 4.5f; }
 
     // -------------------------------------------------------------------------------------- frame ----
 
@@ -62,18 +68,23 @@ public final class Juego {
         dt = Math.min(dt, .1f); t += dt; tEstado += dt; in.toma(ui.s, dt); son.m.volumen = g.sonido * .9f; son.m.volMusica = g.musica * .75f;
         if (!r.ready || estado == MONTANDO) { carga(); return; }
         velocidad(dt); if (in.pulsa[Entrada.K_FPS]) g.fps = !g.fps;
-        if (in.pulsa[Entrada.K_PAUSA]) { son.toca("clic", null, 1, 1); if (atras()) salir = true; }
+        if (Toma.error != null) { Toma.error = null; avisa("No se ha podido guardar en el disco. ¿Queda sitio?"); } if (tAviso > 0) tAviso -= dt;
+        if (in.pulsa[Entrada.K_PAUSA] && pan.es.escribiendo()) pan.es.deja(); else if (in.pulsa[Entrada.K_PAUSA]) { son.toca("clic", null, 1, 1); if (atras()) salir = true; }
         switch (estado) {
             case CLAQUETA: simula(dt, false); camaraClaqueta(); if (tEstado > 4.2f || tEstado > .6f && (toque() || in.pulsa[Entrada.K_SALTO] || in.pulsa[Entrada.K_OK])) accion(); break;
             case RODANDO: hud.manda(dt); controla(dt); simula(dt, true); camara(dt); reglas(dt); break;
-            case CORTEN: { escala = .12f; avanza(dt); camara(dt); if (tEstado > 1.5f) { if (pl.esp.mejorT >= 0 && esc != null) repite(true); else va(PARTE); } break; }
+            // the action freezes for a moment and then settles: the film needs the end of the last fall
+            case CORTEN: { escala = tEstado < .6f || esc == null ? .12f : Math.min(1, .12f + (tEstado - .6f) * 1.8f); avanza(dt); camara(dt); boolean toque = tEstado > .9f && toque(); if (tEstado > 1.5f && (esc == null || pl.rep.falta() <= 0 || tEstado > 3.2f) || toque) { if (esc != null) enlata(); if (pl.esp.mejorT >= 0 && esc != null) repite(true); else va(PARTE); } break; }
             case REPE: repeticion(dt); break;
             case PARTE: escala = 1; avanza(dt); camaraParte(); break;
             case PAUSA: case AJUSTES: if (volver != TITULO && estado == AJUSTES || estado == PAUSA) { camara(0); pl.dibuja(0, 1); break; }
+            case VESTUARIO: case DIRECTORES: escala = 1; avanza(dt); camaraVestuario(dt); break;
+            case CARTEL: if (repinta) { repinta = false; afiche.pinta(estreno, tomas, peli); } escala = 1; avanza(dt); titulo(dt); camaraTitulo(); break;
+            case CINE: if (in.pulsa[Entrada.K_SALTO] || in.pulsa[Entrada.K_OK]) cine.pausa = !cine.pausa; if (in.pulsa[Entrada.K_DER]) cine.salta(); cine.cuadro(dt); if (cine.acabada) finCine(); break;
             default: escala = 1; avanza(dt); titulo(dt); camaraTitulo(); break;
         }
-        if (estado != REPE) { r.focus = 6; r.blur = estado == PARTE ? .5f : 0; }
-        r.time = pl.t; if (ciego) { r.cam.update(w / (float) h); return; } r.render(pl.fx); ui.begin(target); pan.dibuja(dt); if (g.fps) ui.texto(Ui.TEXTO, Math.round(1 / media) + " fps · " + Math.round(r.scale * 100) + "% · " + r.drawn, ui.w - 12, ui.h - 14, 15, Ui.DER, 0xFFFFFF, .8f, 0, 1.5f); ui.end();
+        if (estado != REPE && estado != CINE) { r.focus = 6; r.blur = estado == PARTE ? .5f : 0; }
+        r.time = pl.t; if (ciego) { r.cam.update(w / (float) h); return; } r.render(pl.fx); ui.begin(target); pan.dibuja(dt); if (tAviso > 0) { float a = Math.min(1, tAviso * 2), aw = Math.min(ui.w - 40, ui.ancho(Ui.TEXTO, aviso, 20) + 60); ui.caja(ui.w / 2 - aw / 2, 18, aw, 48, 14, Hud.ROJO, a); ui.texto(Ui.TEXTO, aviso, ui.w / 2, 43, Math.min(20, 20 * (aw - 40) / ui.ancho(Ui.TEXTO, aviso, 20)), Ui.CEN, Hud.CREMA, a); } if (g.fps) ui.texto(Ui.TEXTO, Math.round(1 / media) + " fps · " + Math.round(r.scale * 100) + "% · " + r.drawn, ui.w - 12, ui.h - 14, 15, Ui.DER, 0xFFFFFF, .8f, 0, 1.5f); ui.end();
     }
     /** For tests: everything but the drawing. */
     boolean ciego;
@@ -82,17 +93,17 @@ public final class Juego {
     private void carga() {
         ui.begin(target); ui.caja(0, 0, ui.w, ui.h, 0, 0x17141C, 1); pan.cargando(); ui.end(); if (++espera < 3) return; espera = 0;
         if (!r.ready) { r.init(); if (!cargado) { cargado = true; son.prepara(); son.cam = r.cam; monta(g.ultima()); posaTitulo(); va(TITULO); } return; }
-        Peliculas.Escena e = esc; monta(e == null ? peli.id : e.peli.id); if (e == null) { va(RODANDO); accionLibre(); } else empieza();
+        if (trabajo != null) { Runnable q = trabajo; trabajo = null; q.run(); return; } Peliculas.Escena e = esc; monta(e == null ? peli.id : e.peli.id); if (e == null) { va(RODANDO); accionLibre(); } else empieza();
     }
     /** Builds a set with the stuntman on it. */
     void monta(String id) {
-        if (pl != null) pl.w.clear(); r.fade[3] = 0; pl = new Plato(r, son); pl.sangre = g.sangre; Platos.monta(pl, id); if (esc != null) Peliculas.prepara(pl, esc.id); V e = pl.entrada; Actor y = new Actor(pl, "trasto", e.x, e.y, e.z, pl.entradaYaw); y.jugador = true; y.ko = false; pl.actores.add(y); pl.yo = y;
+        if (pl != null) pl.w.clear(); r.fade[3] = 0; set = id; fondo = ""; pl = new Plato(r, son); pl.sangre = g.sangre; pl.director = Directores.dame(g.director(id)); Platos.monta(pl, id); if (esc != null) Peliculas.prepara(pl, esc.id); V e = pl.entrada; Actor y = new Actor(pl, "trasto", e.x, e.y, e.z, pl.entradaYaw); y.jugador = true; y.ko = false; pl.actores.add(y); pl.yo = y; viste();
         pl.lista(); pl.esp.limpia(); pl.rep.limpia(pl); puestos.clear(); catalogo = false; ac = 0; escala = 1; lento = false; conc = 1; corte = true; cy = pl.entradaYaw; cp = .22f; usa = null; r.time = 0; pl.fx.amount = r.quality == 0 ? .5f : (r.quality == 1 ? .8f : 1f); foco.set(e.x, e.y + 1.4f, e.z);
     }
-    void rueda(Peliculas.Escena e) { esc = e; peli = e.peli; g.ultima(peli.id); estado = MONTANDO; tEstado = 0; espera = 0; }
+    void rueda(Peliculas.Escena e) { toma0 = null; guardada = false; esc = e; peli = e.peli; g.ultima(peli.id); estado = MONTANDO; tEstado = 0; espera = 0; }
     void libre(Peliculas.Pelicula p) { esc = null; peli = p; g.ultima(p.id); estado = MONTANDO; tEstado = 0; espera = 0; }
-    private void empieza() { toma = g.toma(esc.id); claquetasAntes = g.claquetas(esc.id); java.util.Arrays.fill(hecha, false); java.util.Arrays.fill(tHecha, 0); reloj = esc.tiempo; tTodo = 0; frase = Peliculas.ANIMO[az.nextInt(Peliculas.ANIMO.length)]; va(CLAQUETA); son.musica(pl.musica); pl.rep.graba = false; }
-    void accion() { if (estado != CLAQUETA) return; pl.rep.graba = true; pl.rep.limpia(pl); pl.esp.limpia(); va(RODANDO); corte = true; cy = pl.entradaYaw; cp = .22f; son.toca("claqueta", null, 1, 1); son.toca("accion", null, .8f, 1); }
+    private void empieza() { toma = g.toma(esc.id); claquetasAntes = g.claquetas(esc.id); java.util.Arrays.fill(hecha, false); java.util.Arrays.fill(tHecha, 0); reloj = esc.tiempo; tTodo = 0; frase = nombra(pl.director.animo(az)); va(CLAQUETA); son.musica(pl.musica); pl.rep.graba = false; }
+    void accion() { if (estado != CLAQUETA) return; pl.rep.graba = true; pl.rep.limpia(pl); pl.rep.monta = esc != null; pl.esp.limpia(); va(RODANDO); corte = true; cy = pl.entradaYaw; cp = .22f; son.toca("claqueta", null, 1, 1); son.toca("accion", null, .8f, 1); }
     private void accionLibre() { reloj = 0; java.util.Arrays.fill(hecha, false); son.musica(pl.musica); son.toca("claqueta", null, 1, 1); }
     void otraToma() { if (esc != null) rueda(esc); else libre(peli); }
 
@@ -142,7 +153,7 @@ public final class Juego {
     }
     void corten() {
         if (estado != RODANDO) return; if (esc == null) { if (pl.rep.reloj > 1) repite(false); return; } pl.paz = true; pl.esp.cobra(); for (int i = 0; esc != null && i < 3; i++) if (esc.metas[i].hecha(pl)) hecha[i] = true; int hu = (int) pl.esp.vale("huesos"); taquilla = Math.round(pl.esp.total * (1 + hu * .05f)); nuevoRecord = false;
-        if (esc != null) { for (int i = 0; i < 3; i++) if (hecha[i]) g.metaHecha(esc.id, i); nuevoRecord = g.record(esc.id, taquilla) && taquilla > 0; int c = 0; for (boolean b : hecha) if (b) c++; frase = Peliculas.fin(c, nuevoRecord, az); g.guarda(); }
+        if (esc != null) { for (int i = 0; i < 3; i++) if (hecha[i]) g.metaHecha(esc.id, i); nuevoRecord = g.record(esc.id, taquilla) && taquilla > 0; int c = 0; for (boolean b : hecha) if (b) c++; frase = nombra(pl.director.fin(c, az)); g.guarda(); }
         va(CORTEN); catalogo = false; son.toca("corten", null, .9f, 1); if (hecha[0]) son.toca("aplauso", null, .5f, 1);
     }
 
@@ -197,9 +208,63 @@ despeja(y, foco, c);
     // -------------------------------------------------------------------------------- title set ----
 
     private float tNumero; private int numero;
-    void posaTitulo() { tNumero = 5; numero = 0; pl.rep.graba = false; pl.yo.quiereYaw = pl.yo.yaw = pl.entradaYaw + 3.1416f; pl.yo.pone("saludo", 3); foco.set(pl.entrada.x, pl.entrada.y + 1.2f, pl.entrada.z); pl.esp.activo = false; r.blur = 0; }
+    void posaTitulo() { tNumero = 5; numero = 0; fondo = set; pl.rep.graba = false; pl.yo.quiereYaw = pl.yo.yaw = pl.entradaYaw + 3.1416f; pl.yo.pone("saludo", 3); foco.set(pl.entrada.x, pl.entrada.y + 1.2f, pl.entrada.z); pl.esp.activo = false; r.blur = 0; }
     private void titulo(float dt) { Actor y = pl.yo; pl.esp.letreros.clear(); y.quiere.set(0, 0, 0); if (y.estado != Actor.PIE) return; if (y.pos.dist(pl.entrada) > .4f && y.tEstado > .4f) { V d = new V(pl.entrada).sub(y.pos); d.y = 0; float l = d.len(); y.quiere.set(d.x / l * 3, 0, d.z / l * 3); y.quiereYaw = (float) Math.atan2(-d.x, -d.z); if (l < .5f || y.tEstado > 7) { y.quiere.set(0, 0, 0); } else return; } y.quiereYaw = pl.entradaYaw + 3.1416f; tNumero -= dt; if (tNumero > 0) return; tNumero = 4.5f; switch (numero++ % 4) { case 0: y.pone("ganar", 3.5f); break; case 1: { float s = (float) Math.sin(pl.entradaYaw + 1.3f), c = (float) Math.cos(pl.entradaYaw + 1.3f); y.cae(s * 3.5f, 6.4f, c * 3.5f, c * 7, 0, -s * 7); break; } case 2: y.pone("baile", 4); break; default: y.pone("saludo", 3); } }
     private void camaraTitulo() { V f = new V(pl.yo.centro(new V())); V e = pl.entrada; f.x = V.clamp(f.x, e.x - 1.5f, e.x + 1.5f); f.z = V.clamp(f.z, e.z - 1.5f, e.z + 1.5f); f.y = e.y + 1.15f + (V.clamp(f.y - e.y - 1.15f, -1, 3)) * .4f; foco.lerp(f, .05f); float a = pl.entradaYaw + .35f * (float) Math.sin(t * .13f); V o = new V((float) Math.sin(a + 0f) * 4.4f, .45f, (float) Math.cos(a) * 4.4f); r.cam.pos.set(foco).add(o.x, o.y, o.z); r.cam.fov = .92f; V rg = new V(); r.cam.lookAt(foco); r.cam.rot.rot(1, 0, 0, rg); r.cam.lookAt(new V(foco).mad(rg, -1.35f).add(0, .28f, 0)); }
+
+    // -------------------------------------------------------------------------- wardrobe and directors ----
+
+    private String nombra(String s) { return s.replace("%n", g.look.nombre); }
+    void viste() { Vestuario.viste(pl.yo.dib, r, g.look); pl.yo.voz = g.look.voz(); }
+    /** The set of a film with nobody working on it, for the titles, the wardrobe and the screenings. */
+    private void escenario(String id) { if (fondo.equals(id) && pl.yo.estado == Actor.PIE && pl.yo.pos.dist(pl.entrada) < .6f) return; if (esc != null || !fondo.equals(id)) { esc = null; monta(id); } else { pl.yo.quita(); pl.actores.remove(pl.yo); V e = pl.entrada; Actor y = new Actor(pl, "trasto", e.x, e.y, e.z, pl.entradaYaw); y.jugador = true; y.ko = false; pl.actores.add(0, y); pl.yo = y; viste(); } posaTitulo(); fondo = id; }
+    private void trabaja(Runnable q) { trabajo = q; estado = MONTANDO; tEstado = 0; espera = 0; }
+    /** From the title: the star stands still to be dressed. */
+    void vestuario() { escenario(fondo.isEmpty() ? g.ultima() : fondo); giroV = 0; giroM = 0; zoomV = 1; va(VESTUARIO); }
+    void dejaVestuario() { g.guarda(); va(TITULO); }
+    void directores() { trabaja(new Runnable() { @Override public void run() { escenario(peli.id); giroV = 0; giroM = 0; zoomV = 1; va(DIRECTORES); miraA(Directores.dame(g.director(peli.id))); } }); }
+    /** The one standing in front is now this director. */
+    void miraA(Directores.Director d) { mira = d; Reparto.Ficha f = Reparto.ficha(d.tipo); wallop.gfx.Piel.Dibujo b = pl.yo.dib; b.piel = r.piel(f.piel); b.extra = null; float[] c = f.color(new Random(7)); System.arraycopy(c, 0, b.pal, 0, Math.min(c.length, b.pal.length)); b.pattern = f.dibujo; pl.yo.pone("saludo", 2.2f); giroM = 0; }
+    /** Which side has to be seen for the tab that is open: the back for what is worn on the back. */
+    void enfoca(int p) { if (p == pestV) return; pestV = p; giroM = p == Vestuario.ESPALDA ? 2.6f : (Math.abs(V.angDiff(0, giroV)) > 1.6f ? .35f : giroV); }
+    private void camaraVestuario(float dt) {
+        Actor y = pl.yo; y.quiere.set(0, 0, 0); giroV += V.angDiff(giroV, giroM) * V.damp(7, dt); y.quiereYaw = y.yaw = pl.entradaYaw + 3.1416f + giroV; pl.esp.letreros.clear(); boolean cab = estado == VESTUARIO && pestV >= Vestuario.PELO && pestV <= Vestuario.CARA; zoomV += ((cab ? 0 : 1) - zoomV) * V.damp(5, dt); float k = V.smooth(0, 1, zoomV);
+        float d = 2.35f + 1.95f * k, x = estado == VESTUARIO ? Math.max(ui.w * .42f, ui.w - 780) : Math.max(ui.w * .40f, ui.w - 800); r.cam.fov = .62f; float a = pl.entradaYaw, s = (float) Math.sin(a), c = (float) Math.cos(a), off = (1 - x / ui.w) * (float) Math.tan(.31f) * w / h * d; V e = pl.entrada; foco.set(e.x + c * off, e.y + 1.50f - .52f * k, e.z - s * off); r.cam.pos.set(foco).add(s * d, .06f + .16f * k, c * d); r.cam.lookAt(foco);
+        float l = pl.env.noche() ? 5f : 1.5f; r.light(e.x + s * 2.2f + c * 1.5f, e.y + 2.3f, e.z + c * 2.2f - s * 1.5f, 6, l, l * .95f, l * .88f); r.light(e.x + s * 1.6f - c * 1.8f, e.y + 1.4f, e.z + c * 1.6f + s * 1.8f, 5, l * .30f, l * .36f, l * .48f);
+    }
+
+    // ----------------------------------------------------------------------------- the cans of film ----
+
+    private void cuenta() { enlatadas = 0; for (int i = 0; i < 4; i++) { lata[i] = g.lata(peli.escenas[i].id) > 0; if (lata[i]) enlatadas++; } if (!g.estrenada(peli.id)) { if (estreno != null && !estreno.peli.equals(peli.id)) estreno = null; } else if (estreno == null || !estreno.peli.equals(peli.id) || estreno.resenas.isEmpty()) estreno = Estreno.lee(peli.id); }
+    /** The take is over: its best moments go into a can, if they are better than what was in it. */
+    private void enlata() {
+        Toma q = new Toma(); q.cortes.addAll(pl.rep.acabada(pl)); if (q.cortes.isEmpty()) return; q.esc = esc.id; q.director = pl.director.id; q.actor = g.look.nombre; for (boolean b : hecha) if (b) q.claquetas++; q.puntos = taquilla; pl.esp.apunta(q.datos); cuenta(); int antes = enlatadas, v = g.lata(esc.id); toma0 = q; guardada = false; otraMejor = v > 0; if (v == 0 || q.valor() >= v) usaToma(); if (antes < 4 && enlatadas == 4) frase = nombra(pl.director.rodaje);
+    }
+    void usaToma() { if (toma0 == null) return; toma0.guarda(Toma.lata(toma0.esc)); g.lata(toma0.esc, Math.max(1, toma0.valor())); g.guarda(); guardada = true; toma0 = null; cuenta(); }
+
+    // --------------------------------------------------------------------------- premiere and cinema ----
+
+    /** All the scenes are in: name, poster and out to the cinemas. */
+    void alEstreno() {
+        trabaja(new Runnable() { @Override public void run() {
+            Toma[] q = Estreno.latas(peli); if (q == null) { for (Peliculas.Escena e : peli.escenas) if (!Toma.hay(e.id)) g.sinLata(e.id); g.guarda(); va(ESCENAS); avisa("Se ha estropeado un rollo. Hay que repetir esa escena."); return; }
+            escenario(peli.id); tomas = q; estreno = new Estreno(); estreno.peli = peli.id; estreno.director = g.director(peli.id); estreno.actor = g.look.nombre; titulos = Estreno.titulos(peli, q, estreno.director, estreno.actor); cualTitulo = 0; estreno.titulo = titulos.get(0); estreno.estilo = Afiche.estilo(estreno.director); afiche.busca(q); afiche.pinta(estreno, q, peli); son.toca("aplauso", null, .7f, 1); va(CARTEL); } });
+    }
+    void otroTitulo() { cualTitulo = (cualTitulo + 1) % titulos.size(); estreno.titulo = titulos.get(cualTitulo); repinta = true; }
+    void pintaCartel() { repinta = true; }
+    void dejaEstreno() { estreno = null; tomas = null; va(ESCENAS); }
+    /** To the cinemas: the four takes are copied, the press writes and the film starts. */
+    void estrena() {
+        if (repinta) return; final Estreno d = estreno, e = Estreno.juzga(peli, tomas, d.titulo, d.director, d.actor); e.foto = d.foto; e.estilo = d.estilo; final byte[] p = afiche.puntos; final String id = peli.id; boolean bien = true; for (int i = 0; i < 4; i++) bien &= Toma.copia(Toma.lata(peli.escenas[i].id), Toma.copia(id, i)); try { e.guarda(); } catch (java.io.IOException x) { bien = false; } if (!bien) { Toma.error = null; avisa("No se ha podido guardar en el disco. ¿Queda sitio?"); return; }
+        Toma.fondo(new Toma.Tarea() { @Override public void haz() throws java.io.IOException { Toma.escribe(Estreno.cartel(id), wallop.Png.escribe(p, Afiche.W, Afiche.H)); } }); pan.es.olvida(id); g.estrena(id, e.tomate); g.guarda(); estreno = e; proyecta(tomas);
+    }
+    private void proyecta(Toma[] q) { tomas = q; cine.pon(estreno, q); va(CINE); }
+    /** Shows a film that has been released. */
+    void ver(final Peliculas.Pelicula q) {
+        trabaja(new Runnable() { @Override public void run() { peli = q; Estreno e = Estreno.lee(q.id); Toma[] a = e == null ? null : Estreno.tomas(q); if (a == null) { va(ESCENAS); avisa("Falta un rollo de esta película. Vuelve a estrenarla."); return; } escenario(q.id); estreno = e; proyecta(a); } });
+    }
+    void ficha(Peliculas.Pelicula q) { if (estreno == null || !estreno.peli.equals(q.id)) estreno = Estreno.lee(q.id); if (estreno == null) { avisa("No se encuentran las reseñas. Vuelve a estrenarla."); return; } va(FICHA); }
+    void finCine() { cine.calla(); tomas = null; va(FICHA); foco.set(pl.entrada.x, pl.entrada.y + 1.2f, pl.entrada.z); son.toca("aplauso", null, .8f, 1); }
 
     // ------------------------------------------------------------------------------------ replay ----
 

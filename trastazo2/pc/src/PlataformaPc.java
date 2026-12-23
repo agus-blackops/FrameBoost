@@ -23,5 +23,10 @@ public class PlataformaPc extends Plataforma {
         String w = System.getenv("APPDATA"); File f = w != null ? new File(w, "Trastazo2") : new File(System.getProperty("user.home"), ".trastazo2");
         f.mkdirs(); return f;
     }
+    /** The pictures folder of the system, or the game's own if there is none. */
+    public String guardaImagen(String n, byte[] png) {
+        File c = null, u = new File(System.getProperty("user.home")); for (String s : new String[]{"Pictures", "Imágenes", "OneDrive/Pictures", "OneDrive/Imágenes"}) if (new File(u, s).isDirectory()) { c = new File(u, s); break; } c = new File(c == null ? home() : c, "Trastazo 2"); c.mkdirs(); File f = new File(c, n + ".png"); for (int i = 2; f.exists(); i++) f = new File(c, n + " (" + i + ").png");
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(png); return f.getPath(); } catch (IOException e) { return null; }
+    }
     public String device() { return System.getProperty("os.name") + " · Java " + System.getProperty("java.version"); }
 }

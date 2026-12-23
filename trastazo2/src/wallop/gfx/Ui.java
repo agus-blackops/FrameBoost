@@ -27,7 +27,9 @@ public final class Ui {
         tex = picture("ui/letras.png"); lee();
     }
     public int picture(String a) {
-        GL g = GL.gl; Plataforma.Imagen m = Plataforma.p.image(a); ByteBuffer d = ByteBuffer.allocateDirect(m.w * m.h * 4); for (int c : m.argb) d.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) (c >>> 24)); d.flip();
+        return picture(Plataforma.p.image(a)); }
+    public int picture(Plataforma.Imagen m) {
+        GL g = GL.gl; ByteBuffer d = ByteBuffer.allocateDirect(m.w * m.h * 4); for (int c : m.argb) d.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) (c >>> 24)); d.flip();
         int t = g.texture(); g.bindTexture(GL.TEX2D, t); g.image2D(GL.TEX2D, 0, GL.RGBA8, m.w, m.h, GL.RGBA, GL.UBYTE, d); g.mipmap(GL.TEX2D); g.param(GL.TEX2D, GL.MIN, GL.LINEAR_MIP); g.param(GL.TEX2D, GL.MAG, GL.LINEAR); g.param(GL.TEX2D, GL.WRAP_S, GL.CLAMP); g.param(GL.TEX2D, GL.WRAP_T, GL.CLAMP); return t;
     }
     private void lee() {
