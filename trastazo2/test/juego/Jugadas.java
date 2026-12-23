@@ -2,11 +2,12 @@ package juego;
 
 /** How the robot plays each scene. */
 public final class Jugadas {
+    private static int tiro;
     public static void juega(String id, Robot r, int n) {
         switch (id) {
             case "oe1": if (n == 1) r.traza = .15f; r.ir(-9.2f, 8, .4f, 4); if (n == 0) { r.trastazo(9, 8); } else { r.ir(-7.5f, 8, .3f, 3); r.salto(-4.0f, 8); } r.vuela(false, 3); break;
             case "oe2": r.pelea(5, 70); for (int i = 0; i < 14; i++) r.rompe(i % 3 == 2 ? "mesa" : (n == 1 ? "botella" : "silla"), 6); break;
-            case "oe3": if (r.coge("dinamita")) { r.ir(-7.5f, 21.5f, .5f, 5); Cosa d = r.cosa("deposito"); r.lanza(d.b.px, d.b.pz); r.espera(6); } r.pie(); if (r.coge("dinamita")) { Cosa q = r.cosa("rojo"); if (q != null) r.lanza(q.b.px, q.b.pz); r.espera(5); } break;
+            case "oe3": for (int i = 0; i < 2; i++) if (r.coge("dinamita")) { Cosa d = r.cosa("deposito"); if (d == null) { Cosa q = r.cosa("rojo"); if (q != null) { r.ir(q.b.px, q.b.pz, 5, 6); r.lanza(q.b.px, q.b.pz); r.espera(5); } break; } if (tiro == 0) r.ir(-7.5f, 21.5f, .5f, 5); else { float x = r.yo().pos.x - d.b.px, z = r.yo().pos.z - d.b.pz, l = (float) Math.hypot(x, z), D = 2.5f + tiro % 6; r.ir(d.b.px + x / l * D, d.b.pz + z / l * D, .4f, 6); } tiro++; r.lanza(d.b.px, d.b.pz); r.espera(5); r.pie(); } r.pie(); if (r.coge("dinamita")) { Cosa q = r.cosa("rojo"); if (q != null) r.lanza(q.b.px, q.b.pz); r.espera(5); } break;
             case "oe4": if (n == 1) { r.ir(-6, -24, .6f, 8); r.andamio(-3.9f, 0, -27.0f, 0, 5, 1.5f); r.ir(-1.6f, -30, .4f, 4); r.espera(.5f); } else if (r.usa("canon")) { r.canon(0, -30, n == 0 ? .524f : .054f); r.vuela(false, 5); } break;
             case "ne1": if (n == 1) r.traza = .25f; if (r.usa("coche")) { r.atras(1.6f); r.conduce(0, 6, 4, 9); r.conduce(0, -16, 2, 6); r.conduce(0, -40, 3, 6); r.espera(1); } break;
             case "ne2": if (r.andamio(-9.6f, .18f, 14.4f, 1.5708f, 5, 1.6f)) { r.sube(-13, 14.4f, 11.9f, 5); r.ir(-14, 11.5f, .8f, 6); r.espera(.5f); r.ir(-11.5f, 8.5f, .5f, 6); for (int i = 0; i < 4; i++) { r.ir(-9 + i * 3, 8.5f, .5f, 3); r.pulsa(wallop.Entrada.K_TRAS); r.espera(2); r.pie(); if (r.yo().pos.y < 8) break; } } for (int i = 0; i < 6; i++) r.rompe("cristal", 12); break;

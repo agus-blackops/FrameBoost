@@ -9,7 +9,7 @@ import wallop.math.*;
 
 /** Bakes pictures that the menus use from the real game: prop thumbnails and film posters. */
 public class Hornea {
-    public static void main(String[] a) throws Exception { if (a[0].equals("atrezo")) atrezo(); else if (a[0].equals("ropa")) ropa(); else if (a[0].equals("icono")) icono(); else if (a[0].equals("portada")) cartel(a[1], Integer.parseInt(a[2]), Integer.parseInt(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5]), new File(a[6])); else for (int i = 1; i < a.length; i++) cartel(a[i]); }
+    public static void main(String[] a) throws Exception { Rebote.espera = true; if (a[0].equals("atrezo")) atrezo(); else if (a[0].equals("ropa")) ropa(); else if (a[0].equals("icono")) icono(); else if (a[0].equals("portada")) cartel(a[1], Integer.parseInt(a[2]), Integer.parseInt(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5]), new File(a[6])); else for (int i = 1; i < a.length; i++) cartel(a[i]); }
     static void atrezo() throws Exception {
         int S = 256; Sin.open(S, S); Renderer r = new Renderer(); r.quality = 2; r.w = r.h = S; r.target = Sin.fbo; r.init(); BufferedImage o = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB); Graphics2D g = o.createGraphics(); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); int n = Atrezo.CATALOGO.length;
         for (int i = 0; i < n + Reparto.TODOS.length; i++) {

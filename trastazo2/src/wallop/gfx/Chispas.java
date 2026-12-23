@@ -77,7 +77,7 @@ public final class Chispas {
             int k = ord[j]; if (key[k] < 0.1f) continue;
             float t = 1f - life[k] / max[k], s = s0[k] + (s1[k] - s0[k]) * (float) Math.sqrt(t), al = a[k] * Math.min(1f, t * 14f + (add[k] > 0f ? 1f : 0.15f)) * (lit[k] > 0f ? (1f - t) * (1f - t * 0.3f) : Math.min(1f, (1f - t) * 2.5f));
             if (film[k] >= 0) {
-                int F = film[k]; float N = F >= F_AGUA ? 31 : 63, fr = F == F_LLAMA ? (rot[k] * 977f + 4000f + (max[k] - life[k]) * 32f) % 64f : t * N, op = F == F_LLAMA ? Math.min(1f, t * 5f) * Math.min(1f, (1f - t) * 3f) : Math.min(1f, t * 20f + .2f) * Math.min(1f, (1f - t) * 5f);
+                int F = film[k]; float N = F >= F_AGUA ? 31 : 63, fr = F == F_LLAMA ? (rot[k] * 977f + 4000f + (max[k] - life[k]) * 32f) % 64f : t * N, op = F == F_LLAMA ? Math.min(1f, t * 5f) * Math.min(1f, (1f - t) * 3f) : Math.min(1f, t * 20f + .2f) * Math.min(1f, (1f - t) * 5f) * (F == F_HUMO || F == F_HUMO2 ? 1f - .65f * t : 1f);
                 o.put(x[k]).put(y[k]).put(z[k]).put(s).put(vx[k]).put(vy[k]).put(vz[k]).put(espejo[k]).put(r[k]).put(g[k]).put(b[k]).put(a[k] * op).put(16 + F + Math.min(fr, F == F_LLAMA ? 63.99f : N)).put(rot[k]).put(lit[k]).put(add[k] * (F == F_LLAMA ? op : 1f)); continue;
             }
             o.put(x[k]).put(y[k]).put(z[k]).put(s).put(vx[k]).put(vy[k]).put(vz[k]).put(str[k]).put(r[k]).put(g[k]).put(b[k]).put(al).put(cell[k]).put(rot[k]).put(lit[k]).put(add[k]);
@@ -116,7 +116,7 @@ public final class Chispas {
     public void polvo(float px, float py, float pz, float k, float cr, float cg, float cb) {
         nota(0, px, py, pz, k, cr, cg, cb);
         int c = (int) (6 * k * amount) + 1;
-        for (int j = 0; j < c; j++) put(HUMO + q.nextInt(4), px + rnd(.2f * k), py + rnd(0f, .15f), pz + rnd(.2f * k), rnd(1.1f * k), rnd(.2f, .9f * k), rnd(1.1f * k), rnd(.6f, 1.5f), .12f * k, .55f * k + .2f).col(cr, cg, cb, .42f).fis(.1f, 2.2f, rnd(1f)).luz(1f, 0f, 0f);
+        for (int j = 0; j < c; j++) put(HUMO + q.nextInt(4), px + rnd(.2f * k), py + rnd(0f, .15f), pz + rnd(.2f * k), rnd(1.1f * k), rnd(.2f, .9f * k), rnd(1.1f * k), rnd(.5f, 1.3f), .12f * k, .60f * k + .2f).col(cr, cg, cb, Math.min(.30f, .11f + .14f * k)).fis(.1f, 2.2f, rnd(1f)).luz(1f, 0f, 0f);
     }
     public void chispas(float px, float py, float pz, float nx, float ny, float nz, int c, float sp) {
         nota(1, px, py, pz, nx, ny, nz, c, sp);

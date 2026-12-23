@@ -31,6 +31,22 @@ y Metacritic, ver la película, las reseñas, el nombre y el cartel.
   quien dirige). Los medios, críticos y directores son inventados. *Rotten Trastazos* y *Metacríptico* son parodias: no se usan
   los nombres ni los logotipos reales. Se cambian en las constantes de `Estreno.java`.
 
+## Wallop 2 (2.2)
+
+**Pedido por el usuario:** una segunda versión del motor. Se acordaron cuatro bloques: personajes, animaciones, luz rebotada, y humo,
+fuego y agua con más volumen. No busca parecer una película real: los muñecos tienen que seguir teniendo gracia.
+
+* **Personajes** (`tools/personajes.py`). Esculpidos por código, cada uno con una versión sencilla para cuando está lejos. Dedos,
+  párpados, boca y pliegues salen de los huesos y del gesto al dibujar, así que las tomas de la 2.1 siguen sirviendo.
+* **Andar** (`Gestos.andar`). La zancada sale de la velocidad: el pie que pisa va hacia atrás justo a la velocidad del cuerpo y
+  las piernas se doblan para llegar a él. `Actor.anima` funde los movimientos con muelles y `pies` los ajusta al suelo de verdad.
+  Todo esto es solo lo que se ve: el control y la física del jugador son los de antes.
+* **Luz rebotada** (`Rebote`). 60 × 12 × 60 sondas alrededor de la cámara; otro hilo lanza rayos contra una copia sencilla del
+  decorado y el resultado se lee en tres texturas 3D.
+* **Humo, fuego y agua** (`tools/fluidos.py`). Una simulación 3D se hornea en una lámina con 256 fotogramas que guarda hacia
+  dónde mira cada punto, el calor y la opacidad, y así cada nube coge el sol, las sombras y las farolas de donde está. El agua lee
+  la profundidad de la escena para el color, la orilla y la refracción; en calidad alta también refleja lo que se ve.
+
 ## Motor Wallop (Java, sin librerías de motor)
 
 | Parte | Qué hace |

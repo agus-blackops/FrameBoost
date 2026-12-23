@@ -26,6 +26,19 @@ aplicación y se instala al lado de la 1.2.
   superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3. También sirve en Windows con `Trastazo2.bat`.
 * **Para publicarlo:** textos, portadas, vídeo y APK firmado en [`publicar/`](publicar/PUBLICAR.md).
 
+## Novedades de la 2.2: motor Wallop 2
+
+* **Personajes:** cabezas nuevas con pómulos, párpados que se cierran, boca que se abre, dedos que agarran, pelo con mechones,
+  piel que deja pasar algo de luz y ropa con pliegues.
+* **Animaciones:** el pie que pisa se queda en su sitio, el cuerpo se inclina al arrancar y al frenar, tropieza con lo que
+  hay por el suelo, pisa bien los escalones y se levanta por fases (boca abajo o boca arriba). La gente te sigue con la mirada.
+* **Luz rebotada:** el color del suelo, las paredes y los letreros tiñe lo que tienen cerca, y la cámara se adapta al entrar
+  en sitios oscuros.
+* **Humo, fuego y agua:** salen de una simulación de fluidos en 3D hecha antes y reciben la luz de la escena. El agua deja ver
+  el fondo, refleja el decorado, hace espuma en la orilla y ondas donde cae algo.
+
+La partida, los trajes, las tomas y las películas de la 2.1 siguen sirviendo, y las películas se ven con el motor nuevo.
+
 ## Novedades de la 2.1
 
 * **Vestuario:** cuerpo, pelo, sombreros y cascos, gafas y barbas, capas y mochilas, doce trajes, colores, voz y el nombre
@@ -74,15 +87,15 @@ escenas otra vez. Las claquetas y los récords se conservan.
 F11 pone la pantalla completa y F3 enseña los fotogramas por segundo. También hay soporte para mando tipo Xbox (sin probar
 con uno real).
 
-## Motor Wallop
+## Motor Wallop 2
 
 Escrito para este juego, en Java, sin motores ni recursos de terceros (las letras Lilita One y Rubik son libres, licencia OFL).
 
 | Parte | Qué hace |
 |---|---|
 | Física | cuerpos rígidos 3D (cápsulas y poliedros convexos), subpasos, juntas con límites y músculos, vehículos, cosas que se rompen, islas que se duermen |
-| Gráficos | OpenGL ES 3 (Android) y OpenGL 3.3 (PC): materiales PBR, sombras en cascada, HDR, bloom, oclusión ambiental, agua, cielo por código, partículas, manchas en el suelo |
-| Animación | poses y ciclos por código; paso de animado a muñeco y vuelta |
+| Gráficos | OpenGL ES 3 (Android) y OpenGL 3.3 (PC): materiales PBR, sombras en cascada, luz rebotada con una malla de sondas que se calcula en segundo plano, HDR, bloom, oclusión ambiental, agua con fondo, reflejos y espuma, humo y fuego simulados, cielo por código, manchas en el suelo |
+| Animación | andar y correr calculados desde la pisada, inercia entre movimientos, pies que se adaptan al suelo, manos y caras; paso de animado a muñeco y vuelta |
 | Sonido | mezclador propio, 48 efectos sintetizados y seis músicas por secuenciador |
 
 Texturas, personajes, carteles, icono, efectos y música se generan con los programas de `tools/` y `test/`.
@@ -100,6 +113,8 @@ bash pc/windows.sh     # zip de Windows con Java incluido: jlink 21, mingw-w64 y
 ```
 bash test/run.sh FisicaTest      # física
 bash test/retos.sh               # un robot juega las veinte escenas y comprueba que se pueden completar
+bash test/run.sh Andar carpeta    # pasos y levantarse, y cuánto resbala el pie que pisa
+bash test/run.sh Humos carpeta oeste 4 1.8 22 0 .1 14 explosion 2 .2 .6   # fotos de explosiones, fuego y agua
 bash test/run.sh Mono 1 45       # un mono pulsa al azar durante 45 s: ni cierres, ni NaN, ni fugas
 bash test/windows.sh carpeta     # abre el zip de Windows con Wine y juega con ratón y teclado
 bash test/carteles.sh carpeta     # rueda, estrena, proyecta y puntúa las cinco películas, cada una con un director

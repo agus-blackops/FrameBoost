@@ -102,7 +102,7 @@ public class Actor {
         if (girar) yaw += V.angDiff(yaw, quiereYaw) * V.damp(enSuelo ? 13f : 5f, dt);
         float v = (float) Math.sqrt((c.vx - gx) * (c.vx - gx) + (c.vz - gz) * (c.vz - gz)); fase += v * dt / Gestos.ciclo(v); fase -= Math.floor(fase);
         if (enSuelo && v > 3.4f && tTrop <= 0 && mano == null) {           // something small in the way of its feet
-            World.Hit h = w.ray(c.px, c.py - ALTO + .16f, c.pz, c.vx / v, 0, c.vz / v, .32f + v * .05f, Atrezo.C_COSA | Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO, this); if (h != null && h.body.dynamic() && h.body.user != this && h.body.mass > .7f && h.body.mass < 140) { tropieza(5.2f, az.nextFloat() * 5 - 2.5f); tTrop = .8f; }
+            World.Hit h = w.ray(c.px, c.py - ALTO + .16f, c.pz, c.vx / v, 0, c.vz / v, .32f + v * .05f, Atrezo.C_COSA | Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO, this); if (h != null && h.body.dynamic() && h.body.user != this && h.body.mass > .7f && h.body.mass < 140) { tropieza(5.2f, azar() * 5 - 2.5f); tTrop = .8f; }
         }
         if (enSuelo && v > 1f) { float f = fase * 2 % 1f; if (f < faseAnt) pl.pisada(this, v, on); faseAnt = f; }
         if (!enSuelo && aire > .2f && c.vy < 2.5f && mano == null) agarraBorde(.75f);
@@ -113,7 +113,7 @@ public class Actor {
     private float faseAnt; private static final V V1 = new V(), V2 = new V(), V3 = new V();
 
     private void aterriza(float y) {
-        float h = altoMax - y; if (jugador && h > 1.6f && suelo != null && suelo.user instanceof Cosa && ((Cosa) suelo.user).blando) pl.esp.blando(this); if (h > .25f || aire > .3f) { agacha = Math.min(1f, .25f + h * .22f); if (h > .9f) tropieza(Math.min(5, 1.2f + h * 1.4f), az.nextFloat() * 3 - 1.5f); pl.aterrizaje(this, h, aire); }
+        float h = altoMax - y; if (jugador && h > 1.6f && suelo != null && suelo.user instanceof Cosa && ((Cosa) suelo.user).blando) pl.esp.blando(this); if (h > .25f || aire > .3f) { agacha = Math.min(1f, .25f + h * .22f); if (h > .9f) tropieza(Math.min(5, 1.2f + h * 1.4f), azar() * 3 - 1.5f); pl.aterrizaje(this, h, aire); }
     }
     float agacha; private boolean mojado;
 
@@ -161,8 +161,7 @@ public class Actor {
         // what the muscles want: a dive at first, windmilling on long falls, limp after the blow
         float f;
         if (ko) f = 0f;
-        else if (!toca && tMuneco < 9f) { if (encoge) Gestos.bola(meta.a); else if (!jugador && v.y < -3 && pl.w.ray(mu.b[0].px, mu.b[0].py, mu.b[0].pz, 0, -1, 0, -v.y * .32f + .3f, Atrezo.C_FIJO | Atrezo.C_COSA, this) != null) { Gestos.plancha(meta.a); Gestos.arm(meta.a, Pose.BI, 1.9f, .30f, 0, .9f, 0); Gestos.arm(meta.a, Pose.BD, 1.9f, .30f, 0, .9f, 0); meta.a[Pose.EP] = .25f; }          // hands first
-            else if (aire > 1.1f && v.y < -4f) Gestos.aspas(meta.a, t); else Gestos.plancha(meta.a); f = encoge ? .9f : .55f; }
+        else if (!toca && tMuneco < 9f) { if (encoge) Gestos.bola(meta.a); else if (aire > 1.1f && v.y < -4f) Gestos.aspas(meta.a, t); else Gestos.plancha(meta.a); f = encoge ? .9f : .55f; }
         else { Gestos.bola(meta.a); f = sp > 2f ? .10f : .02f; }
         meta.solve(); mu.aim(meta, f);
         if (!toca) {
@@ -252,6 +251,7 @@ public class Actor {
     /** Velocity a moment ago (leaning), and the body shaken by blows and stumbles. */
     private final V velS = new V(), tamb = new V(), tambV = new V(); private float tTrop, miraK, miraG, miraP;
     /** Something upsets its balance: f forwards, l to the right. Only for the eyes: it does not change where it goes. */
+    private static float azar() { return Plato.AZV.nextFloat(); }
     public void tropieza(float f, float l) { tambV.x += f; tambV.y += l; }
     /** Works out the posture to draw. k: how far between two physics steps. */
     void anima(float dt, float k) {
@@ -296,7 +296,7 @@ public class Actor {
         pose.skin(dib.bones); dib.x = pose.pos[0].x; dib.y = pose.pos[0].y; dib.z = pose.pos[0].z;
     }
     private static final Q Q1 = new Q();
-    float dLevanta() { return jugador ? .82f : 1.35f; }
+    float dLevanta() { return jugador ? .75f : 1.05f; }
     private void mueve(float[] a, int c, float w, float dt) {
         if (c != clave) { for (int i = 0; i < Pose.N; i++) { resto[i] = clave < 0 ? 0 : sale[i] - a[i]; restoV[i] = clave < 0 ? 0 : saleV[i] * .55f; } clave = c; }
         for (int i = 0; i < Pose.N; i++) {

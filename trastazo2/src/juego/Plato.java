@@ -21,6 +21,8 @@ public final class Plato implements World.Listener {
     public Ambiente env = new Ambiente();
     public Sonido son;
     public final Random az = new Random(11);
+    /** Dice for what is only seen or heard: it must not change what happens. */
+    static final Random AZV = new Random(5);
     public Actor yo;
     public final V entrada = new V(0, 0, 0); public float entradaYaw;
     public float t, tiembla, lento, destello;
@@ -261,7 +263,7 @@ public final class Plato implements World.Listener {
 
     // ----------------------------------------------------------------------------- things people do ----
 
-    void pisada(Actor a, float v, Body on) { int s = on.shapes.get(0).surface; son(s == Cosa.MADERA ? "paso_m" : (s == Cosa.METAL ? "paso_h" : (s == Cosa.ARENA || s == Cosa.TIERRA || s == Cosa.HIERBA ? "paso_a" : "paso")), a.pos, (a.jugador ? .32f : .16f) * Math.min(1, v / 5), .9f + az.nextFloat() * .2f); if (v > 4 && (s == Cosa.ARENA || s == Cosa.TIERRA)) { float[] c = polvo(s); fx.polvo(a.pos.x, a.pos.y + .05f, a.pos.z, .28f, c[0], c[1], c[2]); } }
+    void pisada(Actor a, float v, Body on) { int s = on.shapes.get(0).surface; son(s == Cosa.MADERA ? "paso_m" : (s == Cosa.METAL ? "paso_h" : (s == Cosa.ARENA || s == Cosa.TIERRA || s == Cosa.HIERBA ? "paso_a" : "paso")), a.pos, (a.jugador ? .32f : .16f) * Math.min(1, v / 5), .9f + AZV.nextFloat() * .2f); if (v > 4 && (s == Cosa.ARENA || s == Cosa.TIERRA)) { float[] c = polvo(s); fx.polvo(a.pos.x, a.pos.y + .05f, a.pos.z, .28f, c[0], c[1], c[2]); } }
     void aterrizaje(Actor a, float h, float aire) { if (h > .5f) { son("caida", a.pos, Math.min(1, .3f + h * .2f), 1f); fx.polvo(a.pos.x, a.pos.y + .05f, a.pos.z, .5f + h * .1f, .65f, .58f, .48f); } if (a.jugador) esp.salto(h, aire, a.pos); }
     void volteretas(Actor a, float n) { if (a.jugador) esp.giros(n, a.pos); }
     void enPie(Actor a) { if (a.jugador) esp.enPie(a); }

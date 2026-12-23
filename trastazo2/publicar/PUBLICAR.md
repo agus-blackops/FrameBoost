@@ -47,7 +47,7 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 1. Entra en <https://gamejolt.com/dashboard/games/add>.
 2. **Name:** `Trastazo 2` · **Genre:** Action · **Engine:** Other / propio.
 3. Pega la descripción y sube miniatura, cabecera, capturas y vídeo.
-4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.1.0` y sube los tres archivos.
+4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.2.0` y sube los tres archivos.
 5. **Maturity:** violencia de dibujos animados y sangre de mentira que se puede quitar en Ajustes. Contesta con eso al cuestionario.
 6. Publica cuando lo hayas probado.
 
@@ -121,9 +121,33 @@ The game is in Spanish. Made with the help of AI.
 If something breaks, tell me in the comments, with your phone or graphics card model.
 ```
 
-## Texto de la actualización 2.1
+## Texto de la actualización 2.2
 
-Para el *devlog* de Itch.io y la publicación de Game Jolt. Si ya habías publicado la 2.0, cambia los tres archivos por los nuevos.
+Para el *devlog* de Itch.io y la publicación de Game Jolt. Si ya habías publicado una versión, cambia los tres archivos por los nuevos.
+
+```
+Trastazo 2.2: motor Wallop 2
+
+- PERSONAJES: caras con párpados, boca y pómulos, manos que agarran, pelo con mechones y ropa con pliegues.
+- ANIMACIONES: pisan de verdad, se inclinan, tropiezan, suben escalones y se levantan por fases.
+- LUZ REBOTADA: los colores del decorado tiñen lo que tienen cerca.
+- HUMO, FUEGO Y AGUA nuevos, sacados de una simulación de fluidos.
+
+Tu partida, tu ropa y tus películas de la 2.1 sirven.
+```
+
+```
+Trastazo 2.2: Wallop 2 engine
+
+- CHARACTERS: faces with eyelids, mouths and cheekbones, hands that grip, locks of hair and creased clothes.
+- ANIMATION: feet that stay planted, leaning, tripping, climbing steps and getting up in stages.
+- BOUNCED LIGHT: the colours of the set tint whatever is near them.
+- NEW SMOKE, FIRE AND WATER, taken from a fluid simulation.
+
+Your 2.1 save, outfits and movies still work.
+```
+
+## Texto de la actualización 2.1
 
 ```
 Trastazo 2.1: ¡al cine!

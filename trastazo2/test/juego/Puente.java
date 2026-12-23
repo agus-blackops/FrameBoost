@@ -5,6 +5,7 @@ import wallop.math.V;
 /** Lets the tests reach inside the game. */
 public final class Puente {
     public static void rueda(Juego j, Peliculas.Escena e) { j.rueda(e); }
+    public static void azar(Juego j, long n) { j.pl.az.setSeed(n * 7919); int k = 0; for (Actor a : j.pl.actores) a.az.setSeed(n * 104729 + k++); }
     public static void empieza(Juego j, Peliculas.Escena e) { j.rueda(e); for (int i = 0; i < 40 && j.estado != Juego.CLAQUETA; i++) j.cuadro(1 / 30f); j.accion(); j.cuadro(1 / 60f); }
     public static void libre(Juego j, Peliculas.Pelicula p) { j.libre(p); }
     public static void ciego(Juego j, boolean c) { j.ciego = c; }
