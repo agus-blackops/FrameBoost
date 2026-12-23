@@ -39,7 +39,7 @@ public final class Renderer {
     private int pObj, pObjSh, pChar, pCharSh, pSky, pMark, pPart, pWater, pAo, pAoB, pDown, pUp, pRays, pFinal, pFxaa;
     private final HashMap<Long, Integer> locs = new HashMap<>();
     private int inst, empty, quadInst, vMark, vPart, bMark, bPart, vWater, nWater, bWater;
-    private int texA, texN, texChispas, texMarcas;
+    private int texA, texN, texChispas, texMarcas, texFluidos, tCol, tProf, fCopia;
     private FloatBuffer buf = floats(20 * 4096);
     // targets
     private int sw, sh, shSize, fShadow, tShadow, fScene, tScene, tDepth, fAo, tAo, fAo2, tAo2, fLdr, tLdr, fRays, tRays;
@@ -92,7 +92,7 @@ public final class Renderer {
         bMark = g.buffer(); vMark = quads(bMark); bPart = g.buffer(); vPart = quads(bPart);
         water();
         textures();
-        texChispas = picture("ui/chispas.png", true); texMarcas = picture("ui/marcas.png", true);
+        texChispas = picture("ui/chispas.png", true); texMarcas = picture("ui/marcas.png", true); texFluidos = picture("ui/fluidos.png", true, quality == 0);
         ready = true;
         check("init");
     }
@@ -102,11 +102,15 @@ public final class Renderer {
         g.bindVao(0); return v;
     }
     private void water() {
-        // rings of a grid that get coarser with the distance
-        GL g = GL.gl; int n = 64; float[] c = new float[n + 1];
-        for (int i = 0; i <= n; i++) { float t = i / (float) n * 2 - 1; c[i] = Math.signum(t) * (float) Math.pow(Math.abs(t), 2.4) * 640f; }
-        FloatBuffer f = floats(n * n * 12); for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) { f.put(c[i]).put(c[j]).put(c[i]).put(c[j + 1]).put(c[i + 1]).put(c[j + 1]).put(c[i]).put(c[j]).put(c[i + 1]).put(c[j + 1]).put(c[i + 1]).put(c[j]); }
-        f.flip(); nWater = n * n * 6; vWater = g.vao(); g.bindVao(vWater); bWater = g.buffer(); g.bindBuffer(GL.ARRAY, bWater); g.data(GL.ARRAY, f, GL.STATIC_DRAW); g.attrib(0, 2, GL.FLOAT, false, 8, 0); g.enableAttrib(0); g.bindVao(0);
+        // rings around the camera that get wider with the distance
+        GL g = GL.gl; int n = quality == 0 ? 56 : 112, m = quality == 0 ? 60 : 108; float[] c = new float[n + 1]; float q = (float) Math.pow(1100 / .35, 1.0 / (n - 1)); c[0] = 0; for (int i = 1; i <= n; i++) c[i] = .35f * (float) Math.pow(q, i - 1);
+        FloatBuffer f = floats(n * m * 12); for (int i = 0; i < n; i++) for (int j = 0; j < m; j++) { double a = j * 6.283185307 / m, b = ((j + 1) % m) * 6.283185307 / m; float ax = (float) Math.cos(a), ay = (float) Math.sin(a), bx = (float) Math.cos(b), by = (float) Math.sin(b), r = c[i], R = c[i + 1]; f.put(ax * r).put(ay * r).put(ax * R).put(ay * R).put(bx * R).put(by * R).put(ax * r).put(ay * r).put(bx * R).put(by * R).put(bx * r).put(by * r); }
+        f.flip(); nWater = n * m * 6; vWater = g.vao(); g.bindVao(vWater); bWater = g.buffer(); g.bindBuffer(GL.ARRAY, bWater); g.data(GL.ARRAY, f, GL.STATIC_DRAW); g.attrib(0, 2, GL.FLOAT, false, 8, 0); g.enableAttrib(0); g.bindVao(0);
+    }
+    private static Plataforma.Imagen mitad(Plataforma.Imagen a) {
+        Plataforma.Imagen m = new Plataforma.Imagen(); m.w = a.w / 2; m.h = a.h / 2; m.argb = new int[m.w * m.h];
+        for (int y = 0; y < m.h; y++) for (int x = 0; x < m.w; x++) { int o = 0, p = y * 2 * a.w + x * 2, q = a.argb[p], r = a.argb[p + 1], s = a.argb[p + a.w], t = a.argb[p + a.w + 1]; for (int k = 0; k < 32; k += 8) o |= ((q >>> k & 255) + (r >>> k & 255) + (s >>> k & 255) + (t >>> k & 255) + 2 >> 2) << k; m.argb[y * m.w + x] = o; }
+        return m;
     }
     private void textures() {
         GL g = GL.gl; int n = Mat.FILE.length, S = quality == 0 ? 256 : 512;
@@ -134,8 +138,10 @@ public final class Renderer {
         g.error(); return t;
     }
     /** Loads an image as a texture. */
-    public int picture(String asset, boolean mip) {
-        GL g = GL.gl; Plataforma.Imagen m = Plataforma.p.image(asset); ByteBuffer b = ByteBuffer.allocateDirect(m.w * m.h * 4);
+    public int picture(String asset, boolean mip) { return picture(asset, mip, false); }
+    /** mitad: at half its size, to save memory. */
+    public int picture(String asset, boolean mip, boolean mitad) {
+        GL g = GL.gl; Plataforma.Imagen m = Plataforma.p.image(asset); if (mitad) m = mitad(m); ByteBuffer b = ByteBuffer.allocateDirect(m.w * m.h * 4);
         for (int c : m.argb) b.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) (c >>> 24));
         b.flip(); int t = g.texture(); g.bindTexture(GL.TEX2D, t); g.image2D(GL.TEX2D, 0, GL.RGBA8, m.w, m.h, GL.RGBA, GL.UBYTE, b);
         if (mip) g.mipmap(GL.TEX2D);
@@ -172,6 +178,8 @@ public final class Renderer {
         tRays = tex(GL.RGBA8, Math.max(1, sw / 4), Math.max(1, sh / 4), GL.RGBA, GL.UBYTE, GL.LINEAR); fRays = fboOf(tRays, 0);
         tLdr = tex(GL.RGBA8, sw, sh, GL.RGBA, GL.UBYTE, GL.LINEAR); fLdr = fboOf(tLdr, 0);
         int x = sw, y = sh; for (int i = 0; i < 6; i++) { x = Math.max(1, x / 2); y = Math.max(1, y / 2); bw[i] = x; bh[i] = y; tBl[i] = tex(fc, x, y, ff, ft, GL.LINEAR); fBl[i] = fboOf(tBl[i], 0); }
+        if (fCopia != 0) { g.deleteFbo(fCopia); g.deleteTexture(tCol); g.deleteTexture(tProf); fCopia = 0; }
+        if (quality > 0) { tCol = tex(fc, sw, sh, ff, ft, GL.LINEAR); tProf = tex(GL.DEPTH24, sw, sh, GL.DEPTH, GL.UINT, GL.NEAREST); fCopia = fboOf(tCol, tProf); }
         check("targets");
     }
 
@@ -205,20 +213,29 @@ public final class Renderer {
         // marks on the floor and walls
         int n = fx == null ? 0 : fx.fillMarks(this);
         if (n > 0) { g.use(pMark); common(pMark); g.active(3); g.bindTexture(GL.TEX2D, texMarcas); g.u1i(u(pMark, "uTex"), 3); g.enable(GL.POLYGON_OFFSET); g.offset(-2f, -4f); stream(bMark); g.bindVao(vMark); g.drawArraysInst(GL.TRIANGLE_STRIP, 0, 4, n); g.disable(GL.POLYGON_OFFSET); }
-        if (env.water > -1e8f) {
-            g.use(pWater); common(pWater); g.u1i(u(pWater, "uTN"), 1); g.u4f(u(pWater, "uW"), env.water, 0, 0, 0); g.u4f(u(pWater, "uWC"), env.waterColor[0], env.waterColor[1], env.waterColor[2], env.waterColor[3]); g.depthMask(true); g.bindVao(vWater); g.drawArrays(GL.TRIANGLES, 0, nWater); g.depthMask(false);
+        // what has been drawn so far, for the water and the smoke to look at
+        n = fx == null ? 0 : fx.count(); boolean mar = env.water > -1e8f, copia = quality > 0 && (n > 0 || mar);
+        if (copia) { g.bindFbo(GL.READ_FBO, fScene); g.bindFbo(GL.DRAW_FBO, fCopia); g.blit(sw, sh, sw, sh, (mar ? GL.COLOR_BIT : 0) | GL.DEPTH_BIT, GL.NEAREST); g.bindFbo(GL.FBO, fScene); }
+        if (mar) {
+            g.use(pWater); common(pWater); fondo(pWater, copia); g.u4f(u(pWater, "uW"), env.water, env.olas, env.turbia, 0); g.u4f(u(pWater, "uWC"), env.waterColor[0], env.waterColor[1], env.waterColor[2], env.waterColor[3]); int rn = fx == null ? 0 : fx.ondas(ond); g.u1i(u(pWater, "uRn"), rn); if (rn > 0) g.u4fv(u(pWater, "uRi[0]"), 8, ond);
+            g.depthMask(true); g.bindVao(vWater); g.drawArrays(GL.TRIANGLES, 0, nWater); g.depthMask(false);
         }
         // glass
         g.enable(GL.CULL_FACE); g.use(pObj); g.u1f(u(pObj, "uGlass"), 1f); objects(pObj, null, glass, 0f);
         g.use(pChar); g.u1f(u(pChar, "uGlass"), 1f); for (Piel.Dibujo d : chars) if (!d.oculto && inside(d.x, d.y, d.z, d.r)) character(d, true);
         g.disable(GL.CULL_FACE);
         n = fx == null ? 0 : fx.fill(this);
-        if (n > 0) { g.use(pPart); common(pPart); g.active(3); g.bindTexture(GL.TEX2D, texChispas); g.u1i(u(pPart, "uTex"), 3); g.u3f(u(pPart, "uR"), cam.right.x, cam.right.y, cam.right.z); g.u3f(u(pPart, "uU"), cam.up.x, cam.up.y, cam.up.z); stream(bPart); g.bindVao(vPart); g.drawArraysInst(GL.TRIANGLE_STRIP, 0, 4, n); }
+        if (n > 0) { g.use(pPart); common(pPart); g.active(3); g.bindTexture(GL.TEX2D, texChispas); g.u1i(u(pPart, "uTex"), 3); g.active(8); g.bindTexture(GL.TEX2D, texFluidos); g.u1i(u(pPart, "uFl"), 8); fondo(pPart, copia); g.u3f(u(pPart, "uR"), cam.right.x, cam.right.y, cam.right.z); g.u3f(u(pPart, "uU"), cam.up.x, cam.up.y, cam.up.z); stream(bPart); g.bindVao(vPart); g.drawArraysInst(GL.TRIANGLE_STRIP, 0, 4, n); }
         g.disable(GL.BLEND); g.disable(GL.DEPTH_TEST);
         post();
         g.bindVao(0); g.depthMask(true);
     }
 
+    private final float[] ond = new float[32];
+    private void fondo(int p, boolean hay) {
+        GL g = GL.gl; g.u4f(u(p, "uPr"), cam.proj[14], cam.proj[10], 0, 0); g.u4f(u(p, "uQ"), hay ? quality : 0, 0, 1f / sw, 1f / sh); g.u1i(u(p, "uDep"), 4); g.u1i(u(p, "uCol"), 9);
+        g.active(4); g.bindTexture(GL.TEX2D, hay ? tProf : texMarcas); g.active(9); g.bindTexture(GL.TEX2D, hay ? tCol : texMarcas); g.active(0);
+    }
     private void common(int p) {
         GL g = GL.gl; Ambiente e = env;
         g.uM4(u(p, "uVP"), 1, cam.vp); g.u3f(u(p, "uCam"), cam.pos.x, cam.pos.y, cam.pos.z); g.u1f(u(p, "uTime"), time % 3600f);

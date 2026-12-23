@@ -16,26 +16,45 @@ public final class Gestos {
     public static void mix(float[] a, float[] b, float k) { for (int i = 0; i < N; i++) a[i] += (b[i] - a[i]) * k; }
 
     public static void quieto(float[] a, float t, float gana) {
-        zero(a); float b = sin(t * 1.9f), c = sin(t * .7f);
+        zero(a); float b = sin(t * 1.9f), c = sin(t * .7f), g = sin(t * .29f + sin(t * .13f) * 2), l = g * Math.abs(g) * gana;          // the weight goes slowly from one leg to the other
         a[EP] = .03f + .02f * b; a[ER] = .02f * c; a[HP] = -.02f + .015f * b; a[HY] = .12f * sin(t * .41f) * gana; a[CR] = .015f * c;
         arm(a, BI, .06f + .03f * b, .13f, 0, .28f, .05f); arm(a, BD, .04f - .02f * b, .13f, 0, .30f, .05f);
         leg(a, PI, .03f, .055f, .10f, .08f, .05f); leg(a, PD, -.03f, .055f, .10f, .05f, .08f);
+        a[CR] += .055f * l; a[ER] -= .07f * l; a[HR] += .02f * l; a[PI + 1] += .055f * l; a[PD + 1] -= .055f * l; int o = l > 0 ? PD : PI; l = Math.abs(l); a[o] += .10f * l; a[o + 3] += .22f * l; a[o + 4] += .12f * l;
     }
 
     /** Length of a full cycle (two steps) for a given speed. */
-    public static float ciclo(float v) { return v < 2.2f ? .75f + v * .55f : 1.96f + (v - 2.2f) * .42f; }
+    public static float ciclo(float v) { return v < 2.2f ? .55f + v * .50f : 1.65f + (v - 2.2f) * .52f; }
+    /** Part of the cycle that a foot spends on the floor. */
+    static float apoyo(float v) { return v < 1.6f ? .62f : v < 2.6f ? .62f - (v - 1.6f) * .16f : Math.max(.25f, .46f - (v - 2.6f) * .065f); }
+    static final float L1 = .41f, L2 = .40f;
+    /** Bends a leg to leave the ankle f metres ahead of the hip, d metres to the right and y over the floor. H: height of the hip; pie: which way the foot points (toe up is positive). */
+    public static void pierna(float[] a, int o, float H, float f, float d, float y, float pie) {
+        float h = Math.max(.05f, H - y), D = Math.min((float) Math.sqrt(f * f + h * h), (L1 + L2) * .998f), ck = (D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2), k = (float) Math.acos(ck < -1 ? -1 : ck > 1 ? 1 : ck), t = (float) (Math.atan2(f, h) + Math.atan2(L2 * Math.sin(k), L1 + L2 * Math.cos(k)));
+        a[o] = t + a[CP]; a[o + 1] = d / (H < .4f ? .4f : H) * (o == PI ? -1 : 1); a[o + 2] = .05f; a[o + 3] = k; a[o + 4] = pie - (t - k);
+    }
 
-    /** Walk to run. ph: phase in turns; v: speed. */
-    public static void andar(float[] a, float ph, float v) {
-        zero(a); float r = sm(1.8f, 5.2f, v), w = cl(v / .5f), p = ph * 6.2831855f, A = w * (.42f + .42f * r);
-        a[EP] = .05f + .22f * r; a[CP] = .03f + .10f * r; a[HP] = -.06f - .20f * r; a[CY] = .10f * sin(p) * w * (1 - r * .3f); a[EY] = -.22f * sin(p) * w; a[HY] = .12f * sin(p) * w; a[CR] = .05f * cos(p) * w; a[ER] = -.04f * cos(p) * w;
-        a[ALTO] = r * .07f * Math.max(0f, sin(2 * p + 1.0f)) - .015f;
+    /** Walk to run. ph: phase in turns (the left foot lands at 0, the right one at a half); v: speed. */
+    public static void andar(float[] a, float ph, float v) { andar(a, ph, v, 1, 0); }
+    /** cf, cs: which way it goes, seen from its body (forwards, to the right). The foot on the floor goes back exactly as fast as the body moves on. */
+    public static void andar(float[] a, float ph, float v, float cf, float cs) {
+        zero(a); float r = sm(1.9f, 4.4f, v), w = cl(v / .6f), p = ph * 6.2831855f, C = ciclo(v), B = apoyo(v), S = B * C, c = cos(p + .15f), s1 = sin(p);
+        a[MODO] = 1; a[CADERA] = V(-.026f - .018f * w * cos(2 * p - .75f), -.098f - .034f * cos(2 * p - 6.2831855f * B), r); a[CP] = .03f + .10f * r; a[EP] = .04f + .15f * r; a[HP] = -.85f * (a[CP] + a[EP]);
+        a[CY] = .13f * c * w * cf; a[EY] = -(.24f + .10f * r) * c * w * cf; a[HY] = .15f * c * w * cf; a[CR] = -.045f * s1 * w; a[ER] = .055f * s1 * w; a[HR] = -.01f * s1 * w;
+        float F0 = V(.5f * S - .03f, .38f * S + .02f, r), pm = (.72f + .28f * r) * w, qh = (.34f * (1 - r) + .06f * r) * w * Math.max(cf, 0), H = .90f + a[CADERA];
         for (int s = 0; s < 2; s++) {
-            float q = p + (s == 0 ? 0 : 3.1415927f), sw = sin(q), kf = Math.max(0f, cos(q + .35f));
-            leg(a, s == 0 ? PI : PD, A * sw + .06f + .22f * r * kf, .02f, .04f, w * (.10f + .10f * r) + kf * w * (.75f + .95f * r), .12f * r - .35f * r * Math.max(0f, -sin(q + .4f)) - .15f * w * cos(q));
-            float ar = -sw; arm(a, s == 0 ? BI : BD, ar * w * (.42f + .55f * r) + .05f, .12f + .05f * r, .05f, .28f + 1.15f * r + .22f * ar * w, 0);
+            float q = ph + s * .5f, f, y, pie; q -= (float) Math.floor(q); int o = s == 0 ? PI : PD;
+            if (q < B) { float t = q / B, h = qh * (1 - sm(0, .22f, t)), k = pm * sm(V(.50f, .30f, r), 1, t); f = F0 - S * t + talon(h) + punta(k); y = .09f * (cos(h) + cos(k) - 1) + .05f * sin(h) + .17f * sin(k); pie = h - k; }
+            else {
+                float u = (q - B) / (1 - B), f1 = F0 - S + punta(pm), y1 = .09f * cos(pm) + .17f * sin(pm), f0 = F0 + talon(qh), y0 = .09f * cos(qh) + .05f * sin(qh), m = -C * (1 - B) * .45f, u2 = u * u, u3 = u2 * u;
+                f = (2 * u3 - 3 * u2 + 1) * f1 + (u3 - 2 * u2 + u) * m + (3 * u2 - 2 * u3) * f0 + (u3 - u2) * m; y = V(y1, y0, sm(0, 1, u)) + (.05f + .23f * r) * w * 6.75f * u * (1 - u) * (1 - u); pie = V(-pm, qh, sm(.10f, .85f, u)) - .55f * r * sin(3.1416f * cl(u * 1.5f));
+            }
+            pierna(a, o, H, f * cf, f * cs - (s == 0 ? -1 : 1) * .045f * r, y, pie);
+            float ar = (s == 0 ? -1 : 1) * cos(p + .05f) * w; arm(a, s == 0 ? BI : BD, ar * (.36f + .52f * r) * (.4f + .6f * Math.abs(cf)) + .04f + .04f * r, .10f + .05f * r, .10f * r + .12f * Math.max(ar, 0) * r, .22f + .12f * w + 1.12f * r + .30f * ar * (.4f + .6f * r), .04f);
         }
     }
+    private static float talon(float q) { return .05f * cos(q) - .09f * sin(q) - .05f; }
+    private static float punta(float p) { return .17f - .17f * cos(p) + .09f * sin(p); }
 
     /** Running away with the hands up. */
     public static void susto(float[] a, float ph, float v, float t) {
@@ -90,12 +109,22 @@ public final class Gestos {
     public static void megafono(float[] a, float t) { quieto(a, t, 0); arm(a, BD, 1.45f, .25f, .3f, 1.75f, 0); arm(a, BI, 1.0f + .5f * sin(t * 2.3f), .25f, 0, .5f + .4f * sin(t * 3.1f), 0); a[EP] = .05f + .06f * sin(t * 2.3f); a[HY] = .25f * sin(t * .9f); }
     public static void guardia(float[] a, float t) { quieto(a, t, 0); a[EP] = .16f; a[EY] = -.3f; a[HY] = .3f; a[ALTO] = .015f * sin(t * 6); arm(a, BI, 1.05f + .06f * sin(t * 6), .05f, 0, 1.75f, 0); arm(a, BD, .8f - .06f * sin(t * 6), .15f, 0, 2.0f, 0); leg(a, PI, .32f, .10f, .1f, .35f, .05f); leg(a, PD, -.22f, .10f, .2f, .3f, .3f); }
     public static void sentado(float[] a, float t) { zero(a); a[EP] = .08f + .02f * sin(t * 1.8f); a[HY] = .3f * sin(t * .5f); arm(a, BI, .55f, .1f, 0, .9f, 0); arm(a, BD, .55f, .1f, 0, .9f, 0); leg(a, PI, 1.5f, .1f, .05f, 1.5f, 0); leg(a, PD, 1.5f, .1f, .05f, 1.45f, 0); }
-    /** Getting up from the floor, face down (or up): t in 0..1, the root already standing over the hips. */
+    /** Getting up from the floor, face down (push up, one knee, stand) or face up (sit, roll over the feet, stand): t in 0..1, the root already standing over the hips. */
     public static void levantarse(float[] a, float t, boolean boca) {
-        float[] s = LE; quieto(a, 0, 0); zero(s); float k = 1 - sm(.55f, 1f, t);
-        if (boca) { s[EP] = .8f; s[CP] = .75f; s[HP] = -.7f; arm(s, BI, 1.5f, .25f, 0, .35f, 0); arm(s, BD, 1.5f, .25f, 0, .35f, 0); leg(s, PI, 1.9f, .15f, 0, 2.1f, .5f); leg(s, PD, .75f, .15f, 0, 1.9f, -.2f); }
-        else { s[EP] = .75f; s[CP] = .1f; s[HP] = .1f; arm(s, BI, .4f, .5f, 0, .4f, 0); arm(s, BD, -.6f, .35f, 0, .2f, 0); leg(s, PI, 1.9f, .15f, 0, 2.15f, .4f); leg(s, PD, 1.6f, .2f, 0, 2.2f, .5f); }
-        mix(a, s, k);
+        float[][] k = boca ? BOCA : ESPALDA; float x = cl(t) * 4; int i = Math.min(3, (int) x); float u = x - i, u2 = u * u, u3 = u2 * u; float[] p0 = k[Math.max(0, i - 1)], p1 = k[i], p2 = k[i + 1], p3 = k[Math.min(4, i + 2)];
+        for (int j = 0; j < N; j++) a[j] = .5f * (2 * p1[j] + (p2[j] - p0[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u2 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * u3); a[MODO] = 1;
     }
-    private static final float[] LE = new float[N];
+    private static float[] clave(float h, float cp, float ep, float hp, float giro) { float[] a = new float[N]; a[MODO] = 1; a[CADERA] = h - .90f; a[CP] = cp; a[EP] = ep; a[HP] = hp; a[EY] = giro; a[CR] = giro * .3f; return a; }
+    private static final float[][] BOCA = new float[5][], ESPALDA = new float[5][];
+    static {
+        float[] a = BOCA[0] = clave(.15f, 1.42f, 0, -.5f, 0); arm(a, BI, -.1f, .95f, 0, 2.1f, 0); arm(a, BD, -.1f, .95f, 0, 2.1f, 0); leg(a, PI, -.03f, .08f, .1f, .08f, -1.1f); leg(a, PD, .15f, .12f, .1f, .5f, -1.1f);
+        a = BOCA[1] = clave(.47f, .95f, .12f, -.55f, 0); arm(a, BI, 1.25f, .15f, 0, .35f, 0); arm(a, BD, 1.20f, .15f, 0, .40f, 0); pierna(a, PI, .47f, -.24f, 0, .12f, -1.2f); pierna(a, PD, .47f, -.32f, .02f, .12f, -1.2f);
+        a = BOCA[2] = clave(.52f, .32f, .45f, -.45f, .18f); arm(a, BI, 1.05f, .10f, 0, .80f, 0); arm(a, BD, .75f, .30f, 0, .35f, 0); pierna(a, PI, .52f, .30f, -.03f, .09f, 0); pierna(a, PD, .52f, -.30f, .03f, .15f, -1.0f);
+        a = BOCA[3] = clave(.72f, .36f, .42f, -.45f, .08f); arm(a, BI, .60f, .15f, 0, .70f, 0); arm(a, BD, .20f, .28f, 0, .60f, 0); pierna(a, PI, .72f, .15f, -.02f, .09f, 0); pierna(a, PD, .72f, -.20f, .02f, .13f, -.45f);
+        a = BOCA[4] = new float[N]; quieto(a, 0, 0); a[MODO] = 1; a[CADERA] = -.012f; ESPALDA[4] = a;
+        a = ESPALDA[0] = clave(.14f, -1.42f, .05f, .25f, 0); arm(a, BI, -.05f, .75f, 0, .5f, 0); arm(a, BD, .05f, .65f, 0, .6f, 0); leg(a, PI, .10f, .10f, .1f, .15f, -.4f); leg(a, PD, .35f, .12f, .1f, .8f, -.2f);
+        a = ESPALDA[1] = clave(.15f, -.50f, .78f, .10f, .15f); arm(a, BI, .95f, .10f, 0, .75f, 0); arm(a, BD, -.75f, .38f, 0, .15f, -.4f); pierna(a, PI, .15f, .40f, -.04f, .09f, 0); pierna(a, PD, .15f, .47f, .05f, .09f, .1f);
+        a = ESPALDA[2] = clave(.35f, .30f, .52f, -.40f, .22f); arm(a, BI, .95f, .20f, 0, .50f, 0); arm(a, BD, .55f, .35f, 0, .15f, 0); pierna(a, PI, .35f, .13f, -.05f, .09f, 0); pierna(a, PD, .35f, -.06f, .05f, .15f, -.55f);
+        a = ESPALDA[3] = clave(.67f, .42f, .42f, -.45f, .08f); arm(a, BI, .55f, .22f, 0, .65f, 0); arm(a, BD, .30f, .28f, 0, .60f, 0); pierna(a, PI, .67f, .08f, -.03f, .09f, 0); pierna(a, PD, .67f, -.10f, .03f, .10f, -.15f);
+    }
 }

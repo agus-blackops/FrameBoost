@@ -159,7 +159,7 @@ public final class Platos {
 
     private static void castillo(Plato p) {
         p.limite = 46; p.musica = "castillo"; Ambiente e = p.env; e.sunYaw = .65f; e.sunPitch = .72f; e.sun = new float[]{3.7f, 3.25f, 2.55f}; e.zenith = new float[]{.12f, .27f, .60f}; e.horizon = new float[]{.44f, .53f, .62f}; e.ground = new float[]{.13f, .17f, .08f}; e.fog = new float[]{.46f, .55f, .64f}; e.fogDensity = .0052f; e.clouds = .58f; e.exposure = .62f; e.saturation = 1.10f; e.rays = .6f;
-        p.entrada.set(0, 0, 33); p.entradaYaw = 0; e.water = -.55f; e.waterColor = new float[]{.03f, .13f, .11f, .88f}; int st = 0xD0CCC4;
+        p.entrada.set(0, 0, 33); p.entradaYaw = 0; e.water = -.55f; e.waterColor = new float[]{.03f, .13f, .11f, .88f}; e.olas = .012f; e.turbia = 1.1f; int st = 0xD0CCC4;
         // ground with a moat in front of the gate
         p.pieza(CAJA, 0, -2, -28, 130, 2, 47.2f, Mat.HIERBA, HIERBA, true).col(.85f, .95f, .8f).bis(0); p.pieza(CAJA, 0, -2, 95.4f, 130, 2, 70, Mat.HIERBA, HIERBA, true).col(.85f, .95f, .8f).bis(0); p.pieza(CAJA, 0, -4.6f, 22.3f, 130, 2, 4, Mat.TIERRA, TIERRA, true); for (int i = 0; i < 44; i++) for (int s = -1; s <= 1; s += 2) p.pieza(PENA, -44 + i * 2.05f, -.42f, 22.3f + s * 3.0f, 0, i, 0, 1.1f, .55f, .5f, Mat.ROCA, 0, false).col(.7f, .72f, .7f);
         p.pieza(CAJA, 0, -1.97f, 0, 4, 2, 18.8f, Mat.TIERRA, TIERRA, true).bis(.02f).col(0xB8A890); p.pieza(CAJA, 0, -1.97f, 38, 2.4f, 2, 12, Mat.TIERRA, TIERRA, true).bis(.02f).col(0xB8A890); p.caja(0, .0f, 22.3f, 2.2f, .14f, 3.8f, Mat.TABLA, MADERA).tam(1.1f); for (int i = 0; i < 4; i++) for (int s = -1; s <= 1; s += 2) p.pieza(CILINDRO, s * 2.1f, .6f, 19.4f + i * 1.9f, 0, 0, 0, .07f, .6f, .07f, Mat.MADERA, MADERA, true);

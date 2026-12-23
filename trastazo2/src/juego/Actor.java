@@ -101,6 +101,9 @@ public class Actor {
         pos.set(c.px, c.py - ALTO, c.pz); vel.set(c.vx, c.vy, c.vz);
         if (girar) yaw += V.angDiff(yaw, quiereYaw) * V.damp(enSuelo ? 13f : 5f, dt);
         float v = (float) Math.sqrt((c.vx - gx) * (c.vx - gx) + (c.vz - gz) * (c.vz - gz)); fase += v * dt / Gestos.ciclo(v); fase -= Math.floor(fase);
+        if (enSuelo && v > 3.4f && tTrop <= 0 && mano == null) {           // something small in the way of its feet
+            World.Hit h = w.ray(c.px, c.py - ALTO + .16f, c.pz, c.vx / v, 0, c.vz / v, .32f + v * .05f, Atrezo.C_COSA | Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO, this); if (h != null && h.body.dynamic() && h.body.user != this && h.body.mass > .7f && h.body.mass < 140) { tropieza(5.2f, az.nextFloat() * 5 - 2.5f); tTrop = .8f; }
+        }
         if (enSuelo && v > 1f) { float f = fase * 2 % 1f; if (f < faseAnt) pl.pisada(this, v, on); faseAnt = f; }
         if (!enSuelo && aire > .2f && c.vy < 2.5f && mano == null) agarraBorde(.75f);
         if (pos.y < pl.w.water - 1.05f) caeAgua();
@@ -110,7 +113,7 @@ public class Actor {
     private float faseAnt; private static final V V1 = new V(), V2 = new V(), V3 = new V();
 
     private void aterriza(float y) {
-        float h = altoMax - y; if (jugador && h > 1.6f && suelo != null && suelo.user instanceof Cosa && ((Cosa) suelo.user).blando) pl.esp.blando(this); if (h > .25f || aire > .3f) { agacha = Math.min(1f, .25f + h * .22f); pl.aterrizaje(this, h, aire); }
+        float h = altoMax - y; if (jugador && h > 1.6f && suelo != null && suelo.user instanceof Cosa && ((Cosa) suelo.user).blando) pl.esp.blando(this); if (h > .25f || aire > .3f) { agacha = Math.min(1f, .25f + h * .22f); if (h > .9f) tropieza(Math.min(5, 1.2f + h * 1.4f), az.nextFloat() * 3 - 1.5f); pl.aterrizaje(this, h, aire); }
     }
     float agacha; private boolean mojado;
 
@@ -158,7 +161,8 @@ public class Actor {
         // what the muscles want: a dive at first, windmilling on long falls, limp after the blow
         float f;
         if (ko) f = 0f;
-        else if (!toca && tMuneco < 9f) { if (encoge) Gestos.bola(meta.a); else if (aire > 1.1f && v.y < -4f) Gestos.aspas(meta.a, t); else Gestos.plancha(meta.a); f = encoge ? .9f : .55f; }
+        else if (!toca && tMuneco < 9f) { if (encoge) Gestos.bola(meta.a); else if (!jugador && v.y < -3 && pl.w.ray(mu.b[0].px, mu.b[0].py, mu.b[0].pz, 0, -1, 0, -v.y * .32f + .3f, Atrezo.C_FIJO | Atrezo.C_COSA, this) != null) { Gestos.plancha(meta.a); Gestos.arm(meta.a, Pose.BI, 1.9f, .30f, 0, .9f, 0); Gestos.arm(meta.a, Pose.BD, 1.9f, .30f, 0, .9f, 0); meta.a[Pose.EP] = .25f; }          // hands first
+            else if (aire > 1.1f && v.y < -4f) Gestos.aspas(meta.a, t); else Gestos.plancha(meta.a); f = encoge ? .9f : .55f; }
         else { Gestos.bola(meta.a); f = sp > 2f ? .10f : .02f; }
         meta.solve(); mu.aim(meta, f);
         if (!toca) {
@@ -181,7 +185,7 @@ public class Actor {
         mu.stop(); mu = null; pos.set(h.x, h.y, h.z); cap.at(h.x, h.y + ALTO, h.z); cap.setVel(0, 0, 0); cap.asleep = false; pl.w.add(cap); vel.set(0, 0, 0);
         estado = LEVANTA; tEstado = 0; quieto = 0; altoMax = pos.y; aire = 0; aturdido *= .5f; pl.enPie(this);
     }
-    private void levantar(float dt) { float d = jugador ? .75f : 1.05f; mezcla = Math.min(1f, tEstado / .28f); quiere.set(0, 0, 0); cap.vx = cap.vz = 0; Body c = cap; c.gravity = 0; c.vy = 0; pos.set(c.px, c.py - ALTO, c.pz); if (tEstado > d) { estado = PIE; tEstado = 0; enSuelo = true; } }
+    private void levantar(float dt) { float d = dLevanta(); mezcla = Math.min(1f, tEstado / .28f); quiere.set(0, 0, 0); cap.vx = cap.vz = 0; Body c = cap; c.gravity = 0; c.vy = 0; pos.set(c.px, c.py - ALTO, c.pz); if (tEstado > d) { estado = PIE; tEstado = 0; enSuelo = true; } }
 
     // --------------------------------------------------------------------------- hands and fists ----
 
@@ -202,7 +206,7 @@ public class Actor {
     public void recibe(Actor de, float fx, float fz, float k) {
         if (jugador && inmune > 0) return; if (de.jugador) culpa = 6; aturdido = Math.min(2.5f, aturdido + .5f); aguante -= k;
         if (aguante <= 0 || k > 1.2f && !jugador) { aguante = jugador ? 4.5f : 2 + az.nextInt(2); inmune = 2f; golpea(fx * 4.6f * k, 3.0f * k, fz * 4.6f * k, 12, de); if (de.jugador) pl.punos(this); }
-        else { cap.wake(); cap.vx += fx * 3; cap.vz += fz * 3; pone("dolor", .4f); }
+        else { cap.wake(); cap.vx += fx * 3; cap.vz += fz * 3; pone("dolor", .4f); float ox = (float) -Math.sin(yaw), oz = (float) -Math.cos(yaw); tropieza((fx * ox + fz * oz) * 7, (fx * -oz + fz * ox) * 7); }
         grito = .6f; pl.son("ay", pos, .8f, voz + az.nextFloat() * .1f);
     }
     float aguante = 2, inmune;
@@ -243,35 +247,91 @@ public class Actor {
     public V centro(V o) { if (estado == MUNECO) return mu.center(o); return o.set(pos.x, pos.y + 1.0f, pos.z); }
 
     private static final float[] A = new float[Pose.N];
+    /** From one movement to the next: what was left of the old one dies away like a spring, joint by joint. */
+    private final float[] resto = new float[Pose.N], restoV = new float[Pose.N], sale = new float[Pose.N], saleV = new float[Pose.N]; private int clave = -1;
+    /** Velocity a moment ago (leaning), and the body shaken by blows and stumbles. */
+    private final V velS = new V(), tamb = new V(), tambV = new V(); private float tTrop, miraK, miraG, miraP;
+    /** Something upsets its balance: f forwards, l to the right. Only for the eyes: it does not change where it goes. */
+    public void tropieza(float f, float l) { tambV.x += f; tambV.y += l; }
     /** Works out the posture to draw. k: how far between two physics steps. */
     void anima(float dt, float k) {
         if (tGesto > 0) { tGesto -= dt; if (tGesto <= 0) gesto = "quieto"; }
-        if (agacha > 0) agacha = Math.max(0, agacha - dt * 3.2f);
-        cara(dt);
-        if (estado == MUNECO) { mu.read(pose, k); pose.skin(dib.bones); dib.x = pose.pos[0].x; dib.y = pose.pos[0].y; dib.z = pose.pos[0].z; return; }
-        float v = (float) Math.sqrt(vel.x * vel.x + vel.z * vel.z), rate = 14f; float[] a = A;
-        if (estado == COCHE) { Gestos.conducir(a, coche == null ? 0 : coche.coche.steerNow * 1.8f); rate = 20; }
-        else if (estado == CANON) { Gestos.canon(a); rate = 30; }
-        else if (estado == TREPA) { float p = tEstado / .55f; Gestos.agachado(a, 1f); Gestos.zero(a); Gestos.agachado(a, V.smooth(.35f, .75f, p)); a[Pose.BI] = a[Pose.BD] = 2.6f - 2.4f * V.smooth(.1f, .8f, p); a[Pose.BI + 3] = a[Pose.BD + 3] = .8f; a[Pose.PI] = 1.4f * V.smooth(.2f, .6f, p); a[Pose.PI + 3] = 1.8f * V.smooth(.2f, .6f, p); rate = 24; }
-        else if (estado == LEVANTA) { Gestos.levantarse(a, tEstado / (jugador ? .75f : 1.05f), bocaAbajo); rate = 40; }
-        else if (!enSuelo && aire > .09f) { Gestos.salto(a, vel.y, t); rate = 12; }
-        else if (v > .35f) { if (miedo > 0) Gestos.susto(a, fase, v, t); else Gestos.andar(a, fase, v); rate = 18; }
-        else reposo(a);
+        if (agacha > 0) agacha = Math.max(0, agacha - dt * 2.7f);
+        dib.principal = jugador; cara(dt); float ma = estado == COCHE ? .85f : estado == TREPA ? .7f : mano != null ? .5f : -1; dib.agarra[0] = ma; dib.agarra[1] = ma < 0 && estado == PIE && gesto.equals("megafono") ? .85f : ma;
+        if (estado == MUNECO) { mu.read(pose, k); clave = -1; plantado = false; velS.set(vel); pose.skin(dib.bones); dib.x = pose.pos[0].x; dib.y = pose.pos[0].y; dib.z = pose.pos[0].z; return; }
+        float v = (float) Math.sqrt(vel.x * vel.x + vel.z * vel.z), w = 11f; float[] a = A; float fx = (float) -Math.sin(yaw), fz = (float) -Math.cos(yaw); int c = estado * 100000; boolean parado = false;
+        if (estado == COCHE) { Gestos.conducir(a, coche == null ? 0 : coche.coche.steerNow * 1.8f); w = 16; }
+        else if (estado == CANON) { Gestos.canon(a); w = 24; }
+        else if (estado == TREPA) { float p = tEstado / .55f; Gestos.zero(a); Gestos.agachado(a, V.smooth(.35f, .75f, p)); a[Pose.BI] = a[Pose.BD] = 2.6f - 2.4f * V.smooth(.1f, .8f, p); a[Pose.BI + 3] = a[Pose.BD + 3] = .8f; a[Pose.PI] = 1.4f * V.smooth(.2f, .6f, p); a[Pose.PI + 3] = 1.8f * V.smooth(.2f, .6f, p); w = 20; }
+        else if (estado == LEVANTA) { Gestos.levantarse(a, tEstado / dLevanta(), bocaAbajo); w = 20; }
+        else if (!enSuelo && aire > .09f) { Gestos.salto(a, vel.y, t); w = 13; c += 1; }
+        else if (v > .35f) { float vs = V.clamp((float) Math.sqrt(velS.x * velS.x + velS.z * velS.z), v * .6f, v * 1.15f); if (miedo > 0) { Gestos.susto(a, fase, vs, t); c += 2; } else { Gestos.andar(a, fase, vs, (vel.x * fx + vel.z * fz) / v, (vel.x * -fz + vel.z * fx) / v); c += 3; } w = 15; }
+        else { reposo(a); c += 10 + (gesto.hashCode() & 0xFFFF); w = 8.5f; parado = !gesto.equals("ganar") && !gesto.equals("baile"); }
         if (estado == PIE) {
-            if (agacha > 0) Gestos.agachado(a, agacha * (v > 1 ? .5f : 1f));
-            if (mano != null || tLanza >= 0) { if (tLanza >= 0) Gestos.lanzar(a, tLanza); else Gestos.llevar(a, Math.min(1, tEstado * 8), miraY * .3f); }
-            if (golpe >= 0) { Gestos.golpe(a, golpe, tGolpe); rate = 34; }
+            if (agacha > 0) { Gestos.agachado(a, agacha * (v > 1 ? .5f : 1f)); w = Math.max(w, 26); }
+            if (mano != null || tLanza >= 0) { if (tLanza >= 0) Gestos.lanzar(a, tLanza); else Gestos.llevar(a, Math.min(1, tEstado * 8), miraY * .3f); c += 70000; }
+            if (golpe >= 0) { Gestos.golpe(a, golpe, tGolpe); w = 26; if (golpe == 2) parado = false; }
         }
-        pose.towards(a, V.damp(rate, dt)); pose.solve();
-        Body c = cap; if (estado == PIE || estado == LEVANTA) pose.root.set(c.ox + (c.px - c.ox) * k, c.oy + (c.py - c.oy) * k - ALTO, c.oz + (c.pz - c.oz) * k); else pose.root.set(pos);
-        pose.rot.axis(0, 1, 0, yaw); if (estado == PIE && enSuelo && v > 2 && girar) { float lean = V.clamp(V.angDiff(yaw, quiereYaw) * v * .035f, -.22f, .22f); pose.rot.mul(pose.rot, new Q().axis(0, 0, 1, lean)); }
-        if (estado == COCHE && coche != null) { Q q = coche.b.rotAt(k, new Q()); V p = coche.b.posAt(k, new V()); V o = q.rot(-.38f, coche.id.equals("rover") ? .36f : .24f, .36f, new V()).add(p); for (int i = 0; i < 1; i++) pose.placeAt(o, new Q().mul(q, pose.local[0])); }
+        mueve(a, c, w, dt); boolean pie = estado == PIE; float[] q = pose.a;
+        // leans into what it is about to do, and shakes with the blows
+        float pk = V.damp(7, dt); velS.x += (vel.x - velS.x) * pk; velS.z += (vel.z - velS.z) * pk; float ax = vel.x - velS.x, az2 = vel.z - velS.z, inc = 0, lado = 0;
+        if (pie && enSuelo) { inc = V.clamp((ax * fx + az2 * fz) * .062f, -.26f, .32f); lado = V.clamp((ax * -fz + az2 * fx) * .055f, -.22f, .22f); }
+        for (float r = dt; r > 1e-5f; r -= 1 / 60f) { float h = Math.min(r, 1 / 60f); tambV.x += (-105 * tamb.x - 8.5f * tambV.x) * h; tambV.y += (-105 * tamb.y - 8.5f * tambV.y) * h; tamb.x += tambV.x * h; tamb.y += tambV.y * h; } if (tTrop > 0) tTrop -= dt;
+        if (pie) {
+            float tx = V.clamp(tamb.x, -.7f, .8f), ty = V.clamp(tamb.y, -.6f, .6f), m = Math.min(1, (float) Math.sqrt(tamb.x * tamb.x + tamb.y * tamb.y + (tambV.x * tambV.x + tambV.y * tambV.y) * .006f) * 1.5f), cp = inc * .45f + tx * .30f;
+            q[Pose.CP] += cp; q[Pose.PI] += cp; q[Pose.PD] += cp; q[Pose.EP] += inc * .45f + tx * .65f; q[Pose.HP] -= inc * .6f + tx * .75f; q[Pose.ER] -= ty * .7f; q[Pose.HR] += ty * .45f; q[Pose.CR] -= ty * .2f;
+            if (m > .06f && mano == null && golpe < 0) for (int s = 0; s < 2; s++) { int o = s == 0 ? Pose.BI : Pose.BD; q[o] += m * (.35f + .9f * (float) Math.sin(t * 13 + s * 2.6f)); q[o + 1] += m * .95f; q[o + 3] += (.75f - q[o + 3]) * m * .6f; }
+        }
+        mira(dt, pie && miedo <= 0 && golpe < 0 && !gesto.equals("megafono") && (parado || v > .35f && v < 2.2f), q);
+        pose.solve();
+        Body b = cap; if (pie || estado == LEVANTA) pose.root.set(b.ox + (b.px - b.ox) * k, b.oy + (b.py - b.oy) * k - ALTO, b.oz + (b.pz - b.oz) * k); else pose.root.set(pos);
+        pose.rot.axis(0, 1, 0, yaw); if (lado != 0) pose.rot.mul(pose.rot, Q1.axis(0, 0, 1, -lado));
+        if (estado == COCHE && coche != null) { Q r = coche.b.rotAt(k, new Q()); V p = coche.b.posAt(k, new V()); V o = r.rot(-.38f, coche.id.equals("rover") ? .36f : .24f, .36f, new V()).add(p); pose.placeAt(o, new Q().mul(r, pose.local[0])); }
         else if (estado == CANON) { pose.placeAt(canonP, canonQ); }
         else { pose.place(enSuelo || estado == LEVANTA || estado == TREPA); }
         if (mezcla < 1f && estado == LEVANTA) {           // from the floor to the first posture of getting up
-            float m = V.smooth(0, 1, mezcla); Q w = new Q(pose.world[0]); V p = new V(pose.pos[0]); Q h = new Q(deQ[0]).nlerp(w, m); V hp = new V(deP).lerp(p, m); for (int i = 1; i < Esq.N; i++) { Q l = new Q(deQ[i]).nlerp(pose.local[i], m); pose.local[i].set(l); } pose.placeAt(hp, h);
+            float m = V.smooth(0, 1, mezcla); Q wq = new Q(pose.world[0]); V p = new V(pose.pos[0]); Q h = new Q(deQ[0]).nlerp(wq, m); V hp = new V(deP).lerp(p, m); for (int i = 1; i < Esq.N; i++) { Q l = new Q(deQ[i]).nlerp(pose.local[i], m); pose.local[i].set(l); } pose.placeAt(hp, h);
         }
+        pies(dt, parado && v < .35f, pie && enSuelo);
         pose.skin(dib.bones); dib.x = pose.pos[0].x; dib.y = pose.pos[0].y; dib.z = pose.pos[0].z;
+    }
+    private static final Q Q1 = new Q();
+    float dLevanta() { return jugador ? .82f : 1.35f; }
+    private void mueve(float[] a, int c, float w, float dt) {
+        if (c != clave) { for (int i = 0; i < Pose.N; i++) { resto[i] = clave < 0 ? 0 : sale[i] - a[i]; restoV[i] = clave < 0 ? 0 : saleV[i] * .55f; } clave = c; }
+        for (int i = 0; i < Pose.N; i++) {
+            float r = i >= Pose.BI && i < Pose.PI ? w * .78f : i >= Pose.HP && i <= Pose.HR ? w * .85f : w, e = (float) Math.exp(-r * dt), n = restoV[i] + r * resto[i]; float x = (resto[i] + n * dt) * e; restoV[i] = (restoV[i] - n * r * dt) * e; resto[i] = x;      // critically damped
+            float y = a[i] + x; if (dt > 1e-5f) saleV[i] = V.clamp((y - sale[i]) / dt, -14, 14); sale[i] = y; pose.a[i] = y;
+        }
+    }
+    /** People follow the stuntman with their eyes and heads. */
+    private void mira(float dt, boolean puede, float[] q) {
+        Actor y = pl.yo; float qk = 0, g = 0, p = 0;
+        if (puede && y != null && y != this) { float dx = y.pos.x - pos.x, dy = y.pos.y - pos.y, dz = y.pos.z - pos.z, d = (float) Math.sqrt(dx * dx + dz * dz); g = V.angDiff(yaw, (float) Math.atan2(-dx, -dz)); if (d < 8 && Math.abs(g) < 2.0f && Math.sin(t * .45f) > -.75f) { qk = 1; p = V.clamp((float) Math.atan2(dy, d + .3f), -.6f, .6f); } else g = 0; }
+        float m = V.damp(4.5f, dt); miraK += (qk - miraK) * m; if (qk > 0) { miraG += (V.clamp(g, -1.25f, 1.25f) - miraG) * m; miraP += (p - miraP) * m; } if (miraK < .01f) return;
+        q[Pose.HY] += (miraG * .72f - q[Pose.HY]) * miraK; q[Pose.EY] += miraG * .22f * miraK; q[Pose.HP] -= miraP * .7f * miraK; dib.face[6] += (V.clamp(-(g - miraG * .94f) * .02f, -.012f, .012f) - dib.face[6]) * miraK; dib.face[7] += (V.clamp(miraP * .3f * .02f, -.006f, .006f) - dib.face[7]) * miraK;
+    }
+    private boolean plantado; private float hunde; private final float[] sube = new float[2], paso = {-1, -1}; private final V[] pisa = {new V(), new V()}, desde = {new V(), new V()}, ult = {new V(), new V()}, nor = {new V(0, 1, 0), new V(0, 1, 0)}; private static final V T = new V();
+    /** Feet on uneven floor. When it stops they stay where they are, and it takes a step if they end up badly placed. */
+    private void pies(float dt, boolean parado, boolean suelo) {
+        V cam = pl.r.cam.pos; if (!suelo || !jugador && cam.dist(pos) > 22) { plantado = false; sube[0] = sube[1] = hunde = 0; return; }
+        float ry = pose.root.y, qk = V.damp(16, dt); int mask = ~(Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO | Atrezo.C_GENTE);
+        for (int s = 0; s < 2; s++) {
+            V a = pose.pos[s == 0 ? Esq.PIE_I : Esq.PIE_D]; V p = parado && plantado ? pisa[s] : a; World.Hit h = pl.w.ray(p.x, ry + .50f, p.z, 0, -1, 0, .86f, mask, this); float g = h == null || h.ny < .6f ? 0 : V.clamp(h.y - ry, -.32f, .32f); if (Math.abs(g) < .012f) g = 0; sube[s] += (g - sube[s]) * qk;
+            T.set(0, 1, 0); if (h != null && h.ny > .7f) T.set(h.nx, h.ny, h.nz); nor[s].lerp(T, qk).norm();
+        }
+        hunde += (Math.min(0, Math.min(sube[0], sube[1])) - hunde) * qk; if (hunde < -.002f) for (int i = 0; i < Esq.N; i++) pose.pos[i].y += hunde;
+        if (parado && !plantado) { plantado = true; for (int s = 0; s < 2; s++) { pisa[s].set(ult[s]); paso[s] = -1; } } else if (!parado) plantado = false;
+        for (int s = 0; s < 2; s++) {
+            V a = pose.pos[s == 0 ? Esq.PIE_I : Esq.PIE_D]; T.set(a.x, a.y - hunde + sube[s], a.z);
+            if (parado) {
+                float dx = a.x - pisa[s].x, dz = a.z - pisa[s].z, e = (float) Math.sqrt(dx * dx + dz * dz); if (e > .9f) { pisa[s].set(a); paso[s] = -1; }
+                if (paso[s] < 0 && paso[1 - s] < 0 && e > .11f && e >= Math.hypot(pose.pos[s == 0 ? Esq.PIE_D : Esq.PIE_I].x - pisa[1 - s].x, pose.pos[s == 0 ? Esq.PIE_D : Esq.PIE_I].z - pisa[1 - s].z) - .02f) { paso[s] = 0; desde[s].set(pisa[s]); }
+                if (paso[s] >= 0) { paso[s] += dt / .24f; float u = V.smooth(0, 1, paso[s]); pisa[s].x = desde[s].x + (a.x - desde[s].x) * u; pisa[s].z = desde[s].z + (a.z - desde[s].z) * u; T.y += .07f * (float) Math.sin(3.1416f * Math.min(1, paso[s])); if (paso[s] >= 1) paso[s] = -1; }
+                T.x = pisa[s].x; T.z = pisa[s].z;
+            }
+            if (T.dist(a) > .004f || nor[s].y < .995f) pose.pierna(s, T, nor[s].y < .995f ? nor[s] : null); ult[s].set(pose.pos[s == 0 ? Esq.PIE_I : Esq.PIE_D]);
+        }
     }
     public final V canonP = new V(); public final Q canonQ = new Q();
     void reposo(float[] a) {
