@@ -13,7 +13,7 @@ import wallop.phys.Vehicle;
 /** The prop department: how each thing is built. */
 public final class Atrezo {
     private Atrezo() { }
-    static final int C_FIJO = 1, C_GENTE = 2, C_MUNECO = 4, C_COSA = 8, C_COCHE = 16, C_ESCOMBRO = 32;
+    static final int C_FIJO = 1, C_GENTE = 2, C_MUNECO = 4, C_COSA = 8, C_COCHE = 16, C_ESCOMBRO = 32, C_GORDO = 64;       // C_GORDO: big enough to hide the star from the camera
 
     /** Catalogue for the free set: id, name, group. */
     public static final String[][] CATALOGO = {

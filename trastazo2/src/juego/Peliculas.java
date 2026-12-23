@@ -19,7 +19,7 @@ public final class Peliculas {
 
     public static final Pelicula[] TODAS = {
         new Pelicula("oeste", "Duelo en Barranco Seco", "Película del Oeste", "Un pueblo. Un forastero. Muchísimos muebles.", 0xE8902A, 0x5A2410,
-            new Escena("oe1", "El balcón", "Trasto sale del salón. Por el balcón. Sin puerta.", 120, m("Cae desde más de 4 metros", "altura", 4), m("Atraviesa un cristal", "atraviesa", 1), m("Aterriza sobre algo blando", "blando", 1)),
+            new Escena("oe1", "El balcón", "Trasto sale del salón. Por el balcón. Sin puerta.", 120, m("Cae desde más de 3 metros", "altura", 3), m("Atraviesa un cristal", "atraviesa", 1), m("Aterriza sobre algo blando", "blando", 1)),
             new Escena("oe2", "Pelea en el salón", "Cuatro bandidos, dos mesas de póquer y ningún diálogo.", 150, m("Reparte 5 tortazos", "golpes", 5), m("Destroza 10 muebles", "rotos", 10), m("Consigue 2.500 puntos", "total", 2500)),
             new Escena("oe3", "Se acabó el agua", "El depósito del pueblo tiene los minutos contados.", 150, m("Derriba el depósito de agua", "roto:deposito", 1), m("Provoca 3 explosiones", "explosiones", 3), m("Encadena un combo de x6", "combo", 6)),
             new Escena("oe4", "Doblan las campanas", "El plan: llegar al campanario. El método: un cañón.", 180, m("Llega al campanario", "zona:campana", 1), m("Dispárate con el cañón", "canon", 1), m("Vuela más de 3 segundos", "aire", 3))),
@@ -52,7 +52,7 @@ public final class Peliculas {
     public static void prepara(Plato p, String e) {
         switch (e) {
             case "oe1": p.entrada.set(-13.0f, 3.62f, 8); p.entradaYaw = -1.5708f; for (int i = 0; i < 12; i++) p.pon("heno", -4.4f + (i / 3) * .9f, .04f, 6.7f + (i % 3) * 1.27f, 1.5708f); for (int i = 0; i < 2; i++) p.pon("heno", -3.1f, .78f, 7.4f + i * 1.27f, 1.5708f); p.pon("colchon", -5.0f, .04f, 5.0f, .2f); p.pon("colchon", -5.0f, .04f, 11.2f, .1f); break;
-            case "oe2": p.entrada.set(-6.0f, .24f, 8); p.entradaYaw = 1.5708f; for (int i = 0; i < 5; i++) malo(p, "bandido", -11.5f - i * .9f, .24f, 5.2f + i * 1.5f); break;
+            case "oe2": p.entrada.set(-2.4f, .04f, 8); p.entradaYaw = 1.5708f; for (int i = 0; i < 5; i++) malo(p, "bandido", -11.5f - i * .9f, .24f, 5.2f + i * 1.5f); break;
             case "oe3": p.entrada.set(-4, .04f, 27); p.entradaYaw = .5f; p.pon("rojo", -9.4f, 0, 23.4f, 0); p.pon("rojo", -6.4f, 0, 20.4f, 0); p.pon("dinamita", -5.4f, 0, 24.5f, 0); p.pon("dinamita", -5.0f, 0, 24.9f, 1); p.pon("rojo", -3.6f, .04f, 22.2f, 0); break;
             case "oe4": p.pon("canon", 0, .04f, -6.5f, 0).canon.fuerza = 25; p.entrada.set(0, .04f, 2); p.pon("colchon", 1.5f, .04f, -23, 0); break;
             case "ne1": p.entrada.set(.8f, 0, 21); break;
@@ -69,7 +69,7 @@ public final class Peliculas {
             case "lu4": p.entrada.set(4, 0, -12); break;
             case "pi1": p.entrada.set(-2, 1.6f, 4); break;
             case "pi2": p.entrada.set(-2, 3.65f, -8); p.entradaYaw = 0; for (int i = 0; i < 6; i++) malo(p, i % 3 == 0 ? "pirata2" : "pirata", -4.4f + (i % 3) * 2.2f, 3.65f, -14.5f - (i / 3) * 2.4f); break;
-            case "pi3": p.entrada.set(2, 1.3f, 27); for (int i = 0; i < 3; i++) p.pon("polvora", 5.4f + i * .8f, 1.3f, 21.4f, 0); p.pon("polvora", -8, 1.3f, 24.6f, 0); p.pon("polvora", 13, 1.3f, 34, 0); p.pon("dinamita", 3.2f, 1.3f, 23, 0); p.pon("dinamita", 3.6f, 1.3f, 22.8f, 0); break;
+            case "pi3": p.entrada.set(2, 1.3f, 27); for (int i = 0; i < 3; i++) p.pon("polvora", 5.4f + i * .8f, 1.3f, 21.4f, 0); p.pon("polvora", -8, 1.3f, 24.6f, 0); p.pon("polvora", 13, 1.3f, 34, 0); p.pon("dinamita", 3.2f, 1.3f, 23, 0); p.pon("dinamita", 3.6f, 1.3f, 22.8f, 0); p.pon("cofre", 6.2f, 1.3f, 22.6f, .5f); p.pon("cofre", -3.6f, 1.3f, 26.0f, -.4f); break;
             case "pi4": p.entrada.set(-2, 3.65f, -9.5f); p.entradaYaw = 0; break;
             default:
         }

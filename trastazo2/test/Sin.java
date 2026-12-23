@@ -21,7 +21,7 @@ public class Sin {
             PointerBuffer c = s.mallocPointer(1); IntBuffer n = s.mallocInt(1); eglChooseConfig(d, s.ints(EGL_SURFACE_TYPE, 0, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_NONE), c, n);
             long x = eglCreateContext(d, c.get(0), EGL_NO_CONTEXT, s.ints(EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE)); if (!eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, x)) throw new RuntimeException("current");
         }
-        GLES.createCapabilities(); GL.gl = new GLEs(); fbo = GLES30.glGenFramebuffers(); int t = GLES30.glGenTextures();
+        GLES.createCapabilities(); GL.gl = Boolean.getBoolean("android") ? com.frameboost.trastazo2.Abre.gl() : new GLEs(); fbo = GLES30.glGenFramebuffers(); int t = GLES30.glGenTextures();
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t); GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, W, H, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, (ByteBuffer) null);
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, t, 0);
     }

@@ -49,16 +49,18 @@ public final class Espectaculo {
     void volado(Actor a, boolean mia) { if (mia) suma("figurantes", "¡" + a.ficha.nombre + " volando!", 130, a.pos); }
     void atropello(Actor a, Cosa c) { if (a.culpa > 0) suma("figurantes", c != null && c.coche != null ? "¡Atropello de mentira!" : "¡Figurante al suelo!", 120, a.pos); }
     void fuera(Actor a) { if (a.culpa > 0) { suma("ko", "¡Fuera de combate!", 150, a.pos); } }
-    void salto(float h, float aire, V p) { maximo("altura", h); if (h > 3f) suma("caidas", "Salto de " + Math.round(h) + " m", (int) (h * 14), p); }
+    /** Rounded down, so that "4 m" is never less than four. */
+    private static String metros(float h) { return h < 10 ? (int) h + "," + (int) (h * 10) % 10 + " m" : (int) h + " m"; }
+    void salto(float h, float aire, V p) { maximo("altura", h); if (h > 3f) suma("caidas", "Salto de " + metros(h), (int) (h * 14), p); }
     void giros(float n, V p) { int k = (int) (n + .2f); if (k < 1) return; mas("giros", k); maximo("girosMax", k); suma("volteretas", k == 1 ? "¡Voltereta!" : "¡" + k + " volteretas!", 110 * k, p); }
-    void chapuzon(float h, V p) { maximo("altura", h); if (h > 2.5f) suma("chapuzon", "¡Chapuzón de " + Math.round(h) + " m!", (int) (h * 20), p); }
+    void chapuzon(float h, V p) { maximo("altura", h); if (h > 2.5f) suma("chapuzon", "¡Chapuzón de " + metros(h) + "!", (int) (h * 20), p); }
     private float tBlando = -9;
     void blando(Actor a) { if (pl.t - tBlando < 1.5f) return; tBlando = pl.t; suma("blando", "¡Aterrizaje mullido!", 60, a.pos); }
     private float tHueso;
     void hueso(Actor a, int h, float x, float y, float z) { if (!a.jugador) return; mas("huesos", 1); String n = HUESOS[h]; if (!parte.contains(n)) parte.add(n); suma("hueso", "¡Crac! " + n, 80, new V(x, y, z)); }
     void trastazo(float d, float x, float y, float z) { maximo("trastazo", d); if (d > 5 && pl.t - tHueso > .3f) { tHueso = pl.t; suma("trastazos", d > 11 ? "¡¡TRASTAZO!!" : "¡Trastazo!", (int) (d * 14), new V(x, y, z)); } }
     /** Back on his feet: how far he fell counts now. */
-    void enPie(Actor a) { float h = a.alturaCaida - a.pos.y; if (h > 2.5f) { maximo("altura", h); suma("caidas", "Caída de " + Math.round(h) + " m", (int) (h * 22), a.pos); } if (a.tMuneco > 1.2f) suma("enPie", "¡Estoy bien!", 25, a.pos); }
+    void enPie(Actor a) { float h = a.alturaCaida - a.pos.y; if (h > 2.5f) { maximo("altura", h); suma("caidas", "Caída de " + metros(h), (int) (h * 22), a.pos); } if (a.tMuneco > 1.2f) suma("enPie", "¡Estoy bien!", 25, a.pos); }
     static final String[] HUESOS = new String[Esq.N];
     static { String[] n = {"la rabadilla", "seis costillas", "la cabezonería", "el húmero izquierdo", "la muñeca izquierda", "", "el húmero derecho", "la muñeca derecha", "", "el fémur izquierdo", "la espinilla izquierda", "el dedo gordo izquierdo", "el fémur derecho", "la espinilla derecha", "el dedo gordo derecho"}; System.arraycopy(n, 0, HUESOS, 0, n.length); }
 }

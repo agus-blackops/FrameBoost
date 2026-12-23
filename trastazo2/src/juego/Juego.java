@@ -37,7 +37,7 @@ public final class Juego {
     // speed of the machine
     float media = 1 / 60f, tAjuste = 3, cuadros;
 
-    public Juego() { r.quality = g.calidad; }
+    public Juego() { r.quality = g.calidad; if (g.auto && Plataforma.p.touch()) r.scale = .75f; }      // phones start light and go up if they can
 
     // ------------------------------------------------------------------------------ life of the app ----
 
@@ -141,7 +141,7 @@ public final class Juego {
         if (reloj <= 0 && pl.yo.estado != Actor.MUNECO || reloj < -6 || tTodo > 1.6f) corten();
     }
     void corten() {
-        if (estado != RODANDO) return; pl.esp.cobra(); for (int i = 0; esc != null && i < 3; i++) if (esc.metas[i].hecha(pl)) hecha[i] = true; int hu = (int) pl.esp.vale("huesos"); taquilla = Math.round(pl.esp.total * (1 + hu * .05f)); nuevoRecord = false;
+        if (estado != RODANDO) return; if (esc == null) { if (pl.rep.reloj > 1) repite(false); return; } pl.paz = true; pl.esp.cobra(); for (int i = 0; esc != null && i < 3; i++) if (esc.metas[i].hecha(pl)) hecha[i] = true; int hu = (int) pl.esp.vale("huesos"); taquilla = Math.round(pl.esp.total * (1 + hu * .05f)); nuevoRecord = false;
         if (esc != null) { for (int i = 0; i < 3; i++) if (hecha[i]) g.metaHecha(esc.id, i); nuevoRecord = g.record(esc.id, taquilla) && taquilla > 0; int c = 0; for (boolean b : hecha) if (b) c++; frase = Peliculas.fin(c, nuevoRecord, az); g.guarda(); }
         va(CORTEN); catalogo = false; son.toca("corten", null, .9f, 1); if (hecha[0]) son.toca("aplauso", null, .5f, 1);
     }
@@ -171,6 +171,11 @@ public final class Juego {
 
     private final V sujeto = new V();
     void mira(float dx, float dy) { float k = .0052f * g.sensible; cy -= dx * k; cp = V.clamp(cp + dy * k * (g.invierte ? -1 : 1), -.75f, 1.38f); if (Math.abs(dx) + Math.abs(dy) > .3f) tMira = 0; }
+    /** Whoever stands right between the camera and the stuntman is left out of the picture. */
+    private void despeja(Actor y, V f, V c) {
+        V q = new V(); float dx = c.x - f.x, dz = c.z - f.z, h = (float) Math.sqrt(dx * dx + dz * dz) + 1e-4f; dx /= h; dz /= h;
+        for (int i = 0; i < pl.actores.size(); i++) { Actor a = pl.actores.get(i); if (a == y) continue; a.centro(q); float px = q.x - f.x, pz = q.z - f.z, m = px * dx + pz * dz, e = Math.abs(px * dz - pz * dx); a.dib.oculto = m > .75f && m < h + .7f && e < .50f && Math.abs(q.y - (f.y + (c.y - f.y) * m / h)) < 1.25f; }
+    }
     private void camara(float dt) {
         Actor y = pl.yo; float want = 4.5f, alto = .45f; y.centro(sujeto); if (y.estado == Actor.PIE || y.estado == Actor.LEVANTA || y.estado == Actor.TREPA) { Body b = y.cap; float k = ac / H; sujeto.set(b.ox + (b.px - b.ox) * k, b.oy + (b.py - b.oy) * k, b.oz + (b.pz - b.oz) * k); if (y.estado == Actor.TREPA) sujeto.set(y.pos.x, y.pos.y + 1, y.pos.z); } else if (y.estado == Actor.COCHE && y.coche != null) { y.coche.b.posAt(ac / H, sujeto); want = 7.6f; alto = 1.35f; } else if (y.estado == Actor.CANON && y.coche != null) { want = 6.2f; alto = 1.0f; } else if (y.estado == Actor.MUNECO) { want = 5.2f; alto = .30f; }
         tMira += dt; float v = (float) Math.sqrt(y.vel.x * y.vel.x + y.vel.z * y.vel.z);
@@ -178,15 +183,16 @@ public final class Juego {
         float ty = sujeto.y + alto; if (corte) { foco.set(sujeto.x, ty, sujeto.z); dist = want; corte = false; } else { float kh = V.damp(y.estado == Actor.PIE ? 22 : 16, dt), kv = V.damp(y.estado == Actor.PIE && y.enSuelo ? 9 : 14, dt); foco.x += (sujeto.x - foco.x) * kh; foco.z += (sujeto.z - foco.z) * kh; foco.y += (ty - foco.y) * kv; }
         // pull in when there is a wall behind
         float cc = (float) Math.cos(cp), dx = (float) Math.sin(cy) * cc, dy = (float) Math.sin(cp), dz = (float) Math.cos(cy) * cc, d = want; float ox = foco.x, oy = foco.y, oz = foco.z; V rg = new V((float) Math.cos(cy), 0, (float) -Math.sin(cy));
-        for (int i = 0; i < 5; i++) { float a = i == 1 ? .22f : (i == 2 ? -.22f : 0), b = i == 3 ? .2f : (i == 4 ? -.2f : 0); World.Hit h = pl.w.ray(ox + rg.x * a, oy + b, oz + rg.z * a, dx, dy, dz, want + .3f, Atrezo.C_FIJO, y); if (h != null) d = Math.min(d, Math.max(.45f, h.t - .28f)); }
+        for (int i = 0; i < 5; i++) { float a = i == 1 ? .22f : (i == 2 ? -.22f : 0), b = i == 3 ? .2f : (i == 4 ? -.2f : 0); World.Hit h = pl.w.ray(ox + rg.x * a, oy + b, oz + rg.z * a, dx, dy, dz, want + .3f, Atrezo.C_FIJO | Atrezo.C_GORDO, y); if (h != null) d = Math.min(d, Math.max(.45f, h.t - .28f)); }
         dist = d < dist ? d : dist + (d - dist) * V.damp(3.5f, dt); V c = r.cam.pos.set(ox + dx * dist, oy + dy * dist, oz + dz * dist); if (pl.w.water > -1e8f) c.y = Math.max(c.y, pl.w.water + .25f);
         float sh = pl.tiembla * pl.tiembla * .22f; c.x += (float) Math.sin(t * 61) * sh; c.y += (float) Math.sin(t * 73 + 1) * sh; V look = new V(foco.x, foco.y + .1f, foco.z); if (dist < 1.2f) look.add(-dx * 3, -dy * 3, -dz * 3); r.cam.lookAt(look); if (sh > 0) { r.cam.rot.mul(r.cam.rot, new Q().axis(0, 0, 1, (float) Math.sin(t * 47) * sh * .25f)); }
         float q = 1.05f + V.clamp((y.vel.len() - 7) * .012f, 0, .24f) - (lento ? .10f : 0); fov += (q - fov) * V.damp(4, dt); r.cam.fov = fov; y.dib.oculto = dist < .8f && y.estado != Actor.COCHE;
+despeja(y, foco, c);
     }
     private void camaraClaqueta() { float k = V.smooth(0, 1, Math.min(1, tEstado / 4.0f)); V e = pl.entrada; float ya = pl.entradaYaw, a = ya + 1.3f * (1 - k), d = 15 * (1 - k) + 4.5f * k, al = 7 * (1 - k) + 1.2f * k; V f = new V(e.x, e.y + 1.4f, e.z); foco.set(f); cy = ya; r.cam.fov = 1.05f; plano(f, a, d, al); r.cam.lookAt(f); }
     /** Puts the camera around a point, nearer if something is in the way. */
-    private void plano(V f, float a, float d, float al) { V p = new V((float) Math.sin(a) * d, al, (float) Math.cos(a) * d); float l = p.len(); World.Hit h = pl.w.ray(f.x, f.y, f.z, p.x / l, p.y / l, p.z / l, l + .3f, Atrezo.C_FIJO, pl.yo); if (h != null) p.mul(Math.max(.8f, h.t - .35f) / l); r.cam.pos.set(f).add(p.x, p.y, p.z); if (pl.w.water > -1e8f) r.cam.pos.y = Math.max(r.cam.pos.y, pl.w.water + .3f); }
-    private void camaraParte() { V f = pl.yo.centro(new V()).add(0, .15f, 0); foco.lerp(f, .2f); plano(foco, pl.yo.yaw + 3.14159f + .5f + .12f * (float) Math.sin(t * .4f), 3.4f, .35f); V l = new V(foco), rg = new V(); r.cam.rot.look(new V(foco).sub(r.cam.pos)); r.cam.rot.rot(1, 0, 0, rg); l.mad(rg, -1.05f); r.cam.lookAt(l); r.cam.fov = .95f; r.focus = r.cam.pos.dist(f); if (pl.yo.estado == Actor.PIE) pl.yo.pone(hecha[0] ? "ganar" : "quieto", 1f); pl.yo.quiere.set(0, 0, 0); }
+    private void plano(V f, float a, float d, float al) { V p = new V((float) Math.sin(a) * d, al, (float) Math.cos(a) * d); float l = p.len(); World.Hit h = pl.w.ray(f.x, f.y, f.z, p.x / l, p.y / l, p.z / l, l + .3f, Atrezo.C_FIJO | Atrezo.C_GORDO, pl.yo); if (h != null) p.mul(Math.max(.8f, h.t - .35f) / l); r.cam.pos.set(f).add(p.x, p.y, p.z); if (pl.w.water > -1e8f) r.cam.pos.y = Math.max(r.cam.pos.y, pl.w.water + .3f); }
+    private void camaraParte() { V f = pl.yo.centro(new V()).add(0, .15f, 0); foco.lerp(f, .2f); plano(foco, pl.yo.yaw + 3.14159f + .5f + .12f * (float) Math.sin(t * .4f), 3.4f, .35f); V l = new V(foco), rg = new V(); r.cam.rot.look(new V(foco).sub(r.cam.pos)); r.cam.rot.rot(1, 0, 0, rg); l.mad(rg, -1.05f); r.cam.lookAt(l); r.cam.fov = .95f; r.focus = r.cam.pos.dist(f); if (pl.yo.estado == Actor.PIE) pl.yo.pone(hecha[0] ? "ganar" : "quieto", 1f); pl.yo.quiere.set(0, 0, 0);  despeja(pl.yo, foco, r.cam.pos); }
 
     // -------------------------------------------------------------------------------- title set ----
 
@@ -206,7 +212,7 @@ public final class Juego {
         if (tipoPlano == 3 || tipoPlano == 4) { V o = new V(camA).sub(pl.rep.donde(rt - k * rv * .0f, new V())); float d = tipoPlano == 3 ? 2.6f : 4.2f, a = (float) Math.atan2(camA.x - foco.x, camA.z - foco.z) + k * .35f; plano(foco, a, d, tipoPlano == 3 ? .3f : 1.4f); } else { c.set(camA); c.y += tipoPlano == 2 ? -k * .5f : k * .06f; }
         r.cam.lookAt(foco); r.focus = c.dist(foco); r.blur = .85f; r.aberration = .25f; for (Actor a : pl.actores) a.dib.oculto = false;
     }
-    void finRepe() { r.blur = 0; r.aberration = 0; pl.fx.clear(); corte = true; if (repeAuto) va(PARTE); else { va(volver == PARTE ? PARTE : PAUSA); if (esc == null || volver != PARTE) pl.rep.graba = true; } }
+    void finRepe() { pl.rep.acaba(); r.blur = 0; r.aberration = 0; pl.fx.clear(); corte = true; if (repeAuto) va(PARTE); else { va(volver == PARTE ? PARTE : (volver == RODANDO ? RODANDO : PAUSA)); if (esc == null || volver != PARTE) pl.rep.graba = true; } }
 
     // ------------------------------------------------------------------------ keeps it running smooth ----
 

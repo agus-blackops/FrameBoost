@@ -84,7 +84,7 @@ public final class Plato implements World.Listener {
     }
     private static float alto(Hull h) { float m = 0; for (int i = 1; i < h.v.length; i += 3) m = Math.max(m, -h.v[i]); return m; }
     /** Puts it exactly there, with the rotation it has. */
-    public Cosa mete(Cosa c, float x, float y, float z) { c.b.at(x, y, z); c.b.user = c; for (Shape s : c.b.shapes) if (s.surface == 0) s.surface = c.sup; w.add(c.b); if (c.coche != null) w.vehicles.add(c.coche); cosas.add(c); return c; }
+    public Cosa mete(Cosa c, float x, float y, float z) { c.b.at(x, y, z); c.b.user = c; for (Shape s : c.b.shapes) { if (s.surface == 0) s.surface = c.sup; if (c.coche == null && s.type == Shape.HULL && s.hull.volume > .25f) s.cat |= Atrezo.C_GORDO; } w.add(c.b); if (c.coche != null) w.vehicles.add(c.coche); cosas.add(c); return c; }
     public Cosa cristal(float x, float y, float z, float yaw, float hx, float hy) { Cosa c = Atrezo.cristal(hx, hy, .018f, 0xBFE6EE, .13f); c.b.type = Body.STATIC; c.fijo = true; c.b.fragile = c.aguante; V p = lugar(x, y, z); c.b.turn(new Q().axis(0, 1, 0, oa + yaw)); c.b.build(); return mete(c, p.x, p.y, p.z); }
     public Actor gente(String tipo, float x, float y, float z, float yaw) { V p = lugar(x, y, z); Actor a = new Figurante(this, tipo, p.x, p.y, p.z, oa + yaw); actores.add(a); return a; }
 
@@ -190,6 +190,8 @@ public final class Plato implements World.Listener {
     private void rebota(Actor a, Cosa tr, float up) { if (a.estado == Actor.PIE) { if (a.saltoCd > 0) return; a.cap.wake(); a.cap.vy = up; a.saltoCd = .25f; a.enSuelo = false; a.aire = .1f; a.altoMax = a.pos.y; } else if (a.estado == Actor.MUNECO) { V v = a.mu.velocity(new V()); if (v.y > 1) return; a.mu.push(0, up * .85f - v.y, 0); } son("muelle", a.pos, .9f, 1f); if (a.jugador) esp.suma("rebote", "¡Boing!", 40, a.pos); for (Trozo t : tr.t) if (t.y > .1f) t.y = .17f; }
     /** Stage blood: small red marks, only if it is switched on. */
     public boolean sangre = true;
+    /** The take is over: nobody fights any more. */
+    public boolean paz;
     private void sangra(Actor a, World.Impact m, int side) {
         if (!sangre || a.tipo.equals("marciano") || a.tipo.equals("caballero")) return; float nx = side > 0 ? -m.nx : m.nx, ny = side > 0 ? -m.ny : m.ny, nz = side > 0 ? -m.nz : m.nz; Body o = side > 0 ? m.b.body : m.a.body;
         for (int i = 0; i < 9; i++) fx.put(Chispas.GOTA, m.x, m.y, m.z, fx.rnd(2f) + nx, fx.rnd(1f, 3f), fx.rnd(2f) + nz, fx.rnd(.4f, .8f), .03f, .02f).col(.45f, .015f, .01f, 1f).fis(-13, .4f, 0).luz(.7f, 0, .02f);

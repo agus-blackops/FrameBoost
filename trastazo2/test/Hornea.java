@@ -9,7 +9,7 @@ import wallop.math.*;
 
 /** Bakes pictures that the menus use from the real game: prop thumbnails and film posters. */
 public class Hornea {
-    public static void main(String[] a) throws Exception { if (a[0].equals("atrezo")) atrezo(); else for (int i = 1; i < a.length; i++) cartel(a[i]); }
+    public static void main(String[] a) throws Exception { if (a[0].equals("atrezo")) atrezo(); else if (a[0].equals("icono")) icono(); else for (int i = 1; i < a.length; i++) cartel(a[i]); }
     static void atrezo() throws Exception {
         int S = 256; Sin.open(S, S); Renderer r = new Renderer(); r.quality = 2; r.w = r.h = S; r.target = Sin.fbo; r.init(); BufferedImage o = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB); Graphics2D g = o.createGraphics(); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); int n = Atrezo.CATALOGO.length;
         for (int i = 0; i < n + Reparto.TODOS.length; i++) {
@@ -19,6 +19,15 @@ public class Hornea {
             p.lista(); p.dibuja(1 / 30f, 1); r.cam.fov = .82f; r.cam.near = .02f; float pi = i < n ? .42f : .06f; r.cam.pos.set(c.x + d * (float) (Math.sin(.35) * Math.cos(pi)), c.y + d * (float) Math.sin(pi), c.z + d * (float) (Math.cos(.35) * Math.cos(pi))); r.cam.lookAt(c); r.render(null); r.render(null); Image m = Sin.grab().getScaledInstance(126, 126, Image.SCALE_AREA_AVERAGING); int x = i % 8 * 128 + 1, y = i / 8 * 128 + 1; g.setClip(new RoundRectangle2D.Float(x, y, 126, 126, 26, 26)); g.drawImage(m, x, y, null); p.w.clear();
         }
         g.dispose(); javax.imageio.ImageIO.write(o, "png", new File("assets/ui/atrezo.png")); System.out.println("atrezo " + (n + Reparto.TODOS.length));
+    }
+    /** The star on a black and on a white wall, with and without them, for tools/icono.py to cut out. */
+    static void icono() throws Exception {
+        int S = 1024; Sin.open(S, S); Renderer r = new Renderer(); r.quality = 2; r.w = r.h = S; r.target = Sin.fbo; r.init(); Reparto.Ficha fi = Reparto.ficha("trasto");
+        for (int i = 0; i < 4; i++) {
+            Plato p = new Plato(r, null); Ambiente e = p.env; e.clouds = 0; e.zenith = new float[]{.42f, .42f, .52f}; e.horizon = new float[]{.42f, .40f, .46f}; e.ground = new float[]{.40f, .34f, .30f}; e.fogDensity = 0; e.sunYaw = .75f; e.sunPitch = .65f; e.sun = new float[]{4.2f, 3.9f, 3.5f}; e.halo = 0; e.exposure = .85f; e.vignette = 0; e.bloom = 0; e.saturation = 1.12f; float b = i < 2 ? 0 : 1; p.caja(0, 0, -7, 30, 30, .5f, Mat.LISO, 1).col(b, b, b).bis(0); p.lista(); p.dibuja(1 / 30f, 1);
+            if (i % 2 == 0) { float[] g = new float[wallop.anim.Pose.N]; wallop.anim.Gestos.aspas(g, 1.13f); wallop.anim.Pose q = new wallop.anim.Pose(); System.arraycopy(g, 0, q.a, 0, g.length); q.solve(); q.placeAt(new V(0, 0, 0), new Q().euler(-.30f, 3.1416f + .30f, .22f)); Piel.Dibujo t = new Piel.Dibujo(); t.piel = r.piel(fi.piel); t.pal = Reparto.colores(fi, 3); t.pattern = fi.dibujo; q.skin(t.bones); t.r = 3; float[] fa = {0, .95f, .5f, .2f, .9f, 1, 0, 0}; System.arraycopy(fa, 0, t.face, 0, 8); r.chars.add(t); }
+            r.cam.fov = .62f; r.cam.pos.set(.35f, .30f, 2.5f); r.cam.lookAt(new V(.02f, .42f, 0)); r.time = p.t; r.render(null); r.render(null); Sin.save("build/icono" + i + ".png"); p.w.clear();
+        }
     }
     /** The star in mid-air in front of each set, upright like a poster. */
     static void cartel(String id) throws Exception {

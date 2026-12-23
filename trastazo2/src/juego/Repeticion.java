@@ -13,12 +13,12 @@ public final class Repeticion {
     /** Path of a prop: time, position, rotation. */
     public static final class Pista { Cosa c; float[] d = new float[64]; int n, ini; float nace, muere = 1e9f, ult = -9; }
     /** Path of a person: bones and face. */
-    public static final class PistaA { Actor a; float[][] m = new float[CAP][]; float[] t = new float[CAP]; int n; }
+    public static final class PistaA { Actor a; final float[] fin = new float[16]; float[][] m = new float[CAP][]; float[] t = new float[CAP]; int n; }
     private final ArrayList<Pista> pistas = new ArrayList<>(); private final ArrayList<PistaA> gente = new ArrayList<>(); private final ArrayList<float[]> efectos = new ArrayList<>();
     public float reloj; private float ac; public boolean graba = true;
     public final ArrayList<float[]> centro = new ArrayList<>();          // time and where the star was
 
-    public void limpia(Plato p) { pistas.clear(); gente.clear(); efectos.clear(); centro.clear(); reloj = 0; ac = 0; for (Cosa c : p.cosas) c.pista = null; for (Actor a : p.actores) a.pista = null; p.fx.registro = new ArrayList<>(); }
+    public void limpia(Plato p) { pistas.clear(); gente.clear(); efectos.clear(); centro.clear(); reloj = 0; ac = 0; viendo = false; for (Cosa c : p.cosas) c.pista = null; for (Actor a : p.actores) a.pista = null; p.fx.registro = new ArrayList<>(); }
 
     void graba(Plato p, float dt) {
         if (!graba) { if (p.fx.registro != null) p.fx.registro.clear(); return; }
@@ -29,7 +29,7 @@ public final class Repeticion {
             if (q == null) { q = c.pista = new Pista(); q.c = c; q.nace = reloj <= .1f ? -1 : reloj - dt; pistas.add(q); muestra(q, c, reloj); continue; }
             if (c.b.asleep || c.b.type == 0) continue; if (reloj - q.ult > PASO * 3) copia(q, reloj - PASO); muestra(q, c, reloj);
         }
-        for (Actor a : p.actores) { PistaA q = a.pista; if (q == null) { q = a.pista = new PistaA(); q.a = a; gente.add(q); } int k = q.n++ % CAP; float[] m = q.m[k]; if (m == null) m = q.m[k] = new float[188]; System.arraycopy(a.dib.bones, 0, m, 0, 180); System.arraycopy(a.dib.face, 0, m, 180, 8); q.t[k] = reloj; }
+        for (Actor a : p.actores) { PistaA q = a.pista; if (q == null) { q = a.pista = new PistaA(); q.a = a; gente.add(q); } int k = q.n++ % CAP; float[] m = q.m[k]; if (m == null) m = q.m[k] = new float[204]; System.arraycopy(a.dib.bones, 0, m, 0, 180); System.arraycopy(a.dib.face, 0, m, 180, 8); System.arraycopy(a.dib.dmg, 0, m, 188, 16); q.t[k] = reloj; }
         if (p.yo != null) { V c = p.yo.centro(new V()); centro.add(new float[]{reloj, c.x, c.y, c.z}); if (centro.size() > CAP) centro.remove(0); }
         if (pistas.size() > 900) for (int i = 0; i < pistas.size(); i++) if (pistas.get(i).muere < reloj - MAX) { pistas.remove(i--); }
     }
@@ -40,8 +40,10 @@ public final class Repeticion {
     public float desde() { return Math.max(0, reloj - MAX + 1); }
     public V donde(float t, V o) { if (centro.isEmpty()) return o.set(0, 1, 0); int i = 0; while (i + 1 < centro.size() && centro.get(i + 1)[0] < t) i++; float[] a = centro.get(i), b = centro.get(Math.min(i + 1, centro.size() - 1)); float k = b[0] > a[0] ? V.clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0; return o.set(a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k); }
 
-    private float ultEf = -1;
-    public void empieza(Plato p, float t) { ultEf = t; p.fx.clear(); }
+    private float ultEf = -1; private boolean viendo;
+    public void empieza(Plato p, float t) { ultEf = t; p.fx.clear(); if (!viendo) for (PistaA q : gente) System.arraycopy(q.a.dib.dmg, 0, q.fin, 0, 16); viendo = true; }
+    /** Everybody gets back the dirt and bruises of now. */
+    public void acaba() { if (viendo) for (PistaA q : gente) System.arraycopy(q.fin, 0, q.a.dib.dmg, 0, 16); viendo = false; }
     /** Draws the take as it was at time t (after repeating the effects since the last call). */
     public void dibuja(Plato p, float t, Renderer r) {
         ArrayList<float[]> reg = p.fx.registro; p.fx.registro = null; for (float[] e : efectos) if (e[0] > ultEf && e[0] <= t) p.fx.repite(e, 1); p.fx.registro = reg; ultEf = t;
@@ -54,7 +56,7 @@ public final class Repeticion {
         }
         for (PistaA q : gente) {
             int n = Math.min(q.n, CAP), lo = 0, hi = n - 1, base = q.n > CAP ? q.n % CAP : 0; if (n == 0) continue; while (lo < hi) { int m = (lo + hi + 1) / 2; if (q.t[(base + m) % CAP] <= t) lo = m; else hi = m - 1; }
-            int i = (base + lo) % CAP, j = (base + Math.min(lo + 1, n - 1)) % CAP; float k = q.t[j] > q.t[i] ? V.clamp((t - q.t[i]) / (q.t[j] - q.t[i]), 0, 1) : 0; Piel.Dibujo b = q.a.dib; for (int c = 0; c < 180; c++) b.bones[c] = q.m[i][c] + (q.m[j][c] - q.m[i][c]) * k; for (int c = 0; c < 8; c++) b.face[c] = q.m[i][180 + c]; float[] m = b.bones; b.x = m[1] * .95f + m[3]; b.y = m[5] * .95f + m[7]; b.z = m[9] * .95f + m[11]; r.chars.add(b);
+            int i = (base + lo) % CAP, j = (base + Math.min(lo + 1, n - 1)) % CAP; float k = q.t[j] > q.t[i] ? V.clamp((t - q.t[i]) / (q.t[j] - q.t[i]), 0, 1) : 0; Piel.Dibujo b = q.a.dib; for (int c = 0; c < 180; c++) b.bones[c] = q.m[i][c] + (q.m[j][c] - q.m[i][c]) * k; for (int c = 0; c < 8; c++) b.face[c] = q.m[i][180 + c]; System.arraycopy(q.m[i], 188, b.dmg, 0, 16); float[] m = b.bones; b.x = m[1] * .95f + m[3]; b.y = m[5] * .95f + m[7]; b.z = m[9] * .95f + m[11]; r.chars.add(b);
         }
         for (Plato.Vivo v : p.vivos) v.dibuja(r.dyn, r.glass); p.luces();
     }

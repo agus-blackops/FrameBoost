@@ -26,7 +26,7 @@ public final class Figurante extends Actor {
 
     private void piensa(float dt) {
         Actor y = pl.yo; float d = y == null ? 99 : y.centro(V1).distXZ(pos), v = 0; float tx = destino.x, tz = destino.z; if (gesto.equals("dolor") && tGesto > 0) { quiere.set(0, 0, 0); return; }
-        boolean pelea = (enemigo || enfado > 0) && y != null && d < 26 && y.estado != COCHE && y.estado != CANON && miedo <= 0;
+        boolean pelea = !pl.paz && (enemigo || enfado > 0) && y != null && d < 26 && y.estado != COCHE && y.estado != CANON && miedo <= 0;
         if (pelea) {
             V p = y.centro(V1); tx = p.x; tz = p.z; float dy = Math.abs(p.y - pos.y - 1); boolean turno = turno(d); if (y.estado == MUNECO || y.estado == LEVANTA) { v = d > 3.6f ? 2.2f : 0; if (d <= 3.6f) { gesto = "ganar"; if (d < 2.3f) { tx = 2 * pos.x - p.x; tz = 2 * pos.z - p.z; v = 1.6f; } } golpeCd = Math.max(golpeCd, .7f); }
             else if (!turno && d < 3.2f) { gesto = "guardia"; v = 0; if (d < 2.5f) { tx = 2 * pos.x - p.x; tz = 2 * pos.z - p.z; v = 1.5f; } else quiereYaw = (float) Math.atan2(pos.x - p.x, pos.z - p.z); }

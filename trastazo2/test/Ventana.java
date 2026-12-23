@@ -1,0 +1,17 @@
+import java.awt.*;
+import java.awt.event.*;
+import java.io.File;
+
+/** Drives the real PC window from outside, like a person would: mouse and keys through X (test/ventana.sh). */
+public class Ventana {
+    static Robot r; static String dir;
+    static void foto(String n) throws Exception { javax.imageio.ImageIO.write(r.createScreenCapture(new Rectangle(Toolkit.getDefaultToolkit().getScreenSize())), "png", new File(dir, n + ".png")); }
+    static void clic(int x, int y, int b) throws Exception { r.mouseMove(x, y); Thread.sleep(500); r.mousePress(b); Thread.sleep(350); r.mouseRelease(b); Thread.sleep(500); }
+    static void tecla(int k, int ms) throws Exception { r.keyPress(k); Thread.sleep(ms); r.keyRelease(k); Thread.sleep(300); }
+    public static void main(String[] a) throws Exception {
+        dir = a[0]; r = new Robot(); int L = InputEvent.BUTTON1_DOWN_MASK, R = InputEvent.BUTTON3_DOWN_MASK; Dimension d = Toolkit.getDefaultToolkit().getScreenSize(); int x = (d.width - 1280) / 2, y = Math.max(30, (d.height - 720) / 2);
+        Thread.sleep(9000); foto("v1"); clic(x + 225, y + 310, L); Thread.sleep(2000); foto("v2"); clic(x + 145, y + 350, L); Thread.sleep(2500); foto("v3");
+        clic(x + 700, y + 180, L); Thread.sleep(4500); foto("v4"); tecla(KeyEvent.VK_SPACE, 400); Thread.sleep(3500); foto("v5"); r.keyPress(KeyEvent.VK_W); Thread.sleep(2500); for (int i = 0; i < 6; i++) { Point p = MouseInfo.getPointerInfo().getLocation(); r.mouseMove(p.x + 60, p.y); Thread.sleep(120); } r.keyRelease(KeyEvent.VK_W); foto("v6");
+        tecla(KeyEvent.VK_Q, 300); Thread.sleep(1500); foto("v7"); tecla(KeyEvent.VK_ESCAPE, 300); Thread.sleep(1500); foto("v8"); tecla(KeyEvent.VK_F11, 200); Thread.sleep(2500); foto("v9"); tecla(KeyEvent.VK_ESCAPE, 300); Thread.sleep(1000); tecla(KeyEvent.VK_R, 300); Thread.sleep(5000); foto("v10");
+    }
+}

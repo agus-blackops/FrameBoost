@@ -1,0 +1,32 @@
+TRASTAZO 2 - VERSION PC
+=======================
+
+Windows 10 u 11 (64 bits), Linux o macOS. Hace falta:
+  - Java 8 o superior, gratis: https://adoptium.net
+  - Una tarjeta grafica con OpenGL 3.3 (casi cualquiera desde 2010)
+
+Windows: doble clic en Trastazo2.bat
+Linux / macOS: ./trastazo2.sh
+
+CONTROLES
+  W A S D / flechas ..... correr, conducir, girar en el aire
+  Raton ................. mover la camara
+  Espacio ............... saltar, trepar (en el aire: encogerse; en coche: freno de mano)
+  Q (o clic central) .... TRASTAZO: soltar el cuerpo / levantarse
+  Clic izquierdo o J .... pegar, o lanzar lo que llevas
+  Clic derecho o K ...... coger y soltar cosas
+  E ..................... subir a un coche o a un canon, bajar
+  Mayus ................. camara lenta
+  R ..................... terminar la escena (en Plato libre: ver la repeticion)
+  Tab ................... catalogo de atrezo (solo en Plato libre)
+  Esc ................... pausa / volver
+  F11 o Alt+Intro ....... pantalla completa
+  F3 .................... fotogramas por segundo
+
+MANDO (tipo Xbox)
+  Palo izquierdo mover, palo derecho camara, A saltar, B trastazo, X pegar, Y usar,
+  RB coger, LB camara lenta, Start pausa, Back terminar la escena.
+  Los menus se manejan con el raton.
+
+La partida se guarda en %APPDATA%\Trastazo2 (Windows) o ~/.trastazo2 (Linux y macOS).
+Si va lento: Ajustes > Calidad grafica > Baja, y activa la resolucion automatica.

@@ -72,9 +72,11 @@ public final class Musica {
         return mezcla(eco, ecoT);
     }
     /** Echo and a short room, then levels. */
+    /** Less bass and more brilliance, so that it can be heard on the loudspeaker of a phone. The filters go round the loop twice so that it joins up. */
+    private void tono(float[] x) { float a = 1 - (float) Math.exp(-6.2832 * 190 / HZ), b = 1 - (float) Math.exp(-6.2832 * 2200 / HZ), lo = 0, md = 0; for (int k = 0; k < 2; k++) for (int i = 0; i < total; i++) { lo += (x[i] - lo) * a; md += (x[i] - md) * b; if (k == 1) x[i] = x[i] - lo * .62f + (x[i] - md) * .9f; else if (i < total - 4000) i = Math.max(i, total - 4000); } }
     private short[] mezcla(float eco, int ecoT) {
         int d = paso * ecoT; float[] a = L.clone(), b = R.clone(); for (int k = 0; k < 3; k++) { float g = (float) Math.pow(eco, k + 1); int o = d * (k + 1); for (int i = 0; i < total; i++) { int j = i + o; while (j >= total) j -= total; L[j] += (k % 2 == 0 ? b[i] : a[i]) * g; R[j] += (k % 2 == 0 ? a[i] : b[i]) * g; } }
         int[] t = {1557, 1617, 1491, 1422, 1277}; float[][] q = new float[t.length][]; float[] lp = new float[t.length]; int[] p = new int[t.length]; for (int i = 0; i < t.length; i++) q[i] = new float[t[i]]; float[] w = new float[total]; for (int pass = 0; pass < 2; pass++) for (int i = 0; i < total; i++) { float in = (a[i] + b[i]) * .5f, s = 0; for (int k = 0; k < t.length; k++) { float y = q[k][p[k]]; lp[k] += (y - lp[k]) * .6f; q[k][p[k]] = in * .2f + lp[k] * .80f; if (++p[k] == t[k]) p[k] = 0; s += y; } if (pass == 1) w[i] = s; }
-        float m = 0; for (int i = 0; i < total; i++) { L[i] += w[i] * .32f; R[i] += w[(i + 311) % total] * .32f; m = Math.max(m, Math.max(Math.abs(L[i]), Math.abs(R[i]))); } float g = 1.25f / m; short[] o = new short[total * 2]; for (int i = 0; i < total; i++) { o[i * 2] = (short) (Math.tanh(L[i] * g) * 27000); o[i * 2 + 1] = (short) (Math.tanh(R[i] * g) * 27000); } return o;
+        float m = 0; for (int i = 0; i < total; i++) { L[i] += w[i] * .32f; R[i] += w[(i + 311) % total] * .32f; } tono(L); tono(R); for (int i = 0; i < total; i++) m = Math.max(m, Math.max(Math.abs(L[i]), Math.abs(R[i]))); float g = 1.25f / m; short[] o = new short[total * 2]; for (int i = 0; i < total; i++) { o[i * 2] = (short) (Math.tanh(L[i] * g) * 27000); o[i * 2 + 1] = (short) (Math.tanh(R[i] * g) * 27000); } return o;
     }
 }
