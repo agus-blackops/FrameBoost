@@ -14,7 +14,8 @@ public final class PcMain {
     private final Juego j; private final long v; private final int[] a = new int[1], b = new int[1]; private boolean presa, fuera; private double ux, uy; private boolean completa; private int wx, wy, ww = 1280, wh = 720;
     private final int[] mando = new int[17]; private final GLFWGamepadState gp = GLFWGamepadState.create(); private final boolean[] palo = new boolean[4];
 
-    public static void main(String[] args) {
+    public static void main(String[] args) { javax.imageio.ImageIO.setUseCache(false);   // pictures are read in memory, without a temporary file each
+       
         File casa = null;
         try { Plataforma.p = new PlataformaPc(); casa = Plataforma.p.home(); new PcMain(args).corre(); System.exit(0); }
         catch (Throwable e) {

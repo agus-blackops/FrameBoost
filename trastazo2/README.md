@@ -16,8 +16,11 @@ aplicación y se instala al lado de la 1.2.
 ## Descargar
 
 * **Android 13 o superior:** [`dist/trastazo2.apk`](dist/trastazo2.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
-* **Windows 10/11, Linux y macOS:** [`dist/trastazo2-pc.zip`](dist/trastazo2-pc.zip). Descomprime y abre `Trastazo2.bat`
-  (en Linux y macOS, `./trastazo2.sh`). Necesita Java 8 o superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3.
+* **Windows 10/11 (64 bits):** [`dist/trastazo2-windows.zip`](dist/trastazo2-windows.zip). Descomprime y abre `Trastazo2.exe`;
+  lleva su propio Java, no hay que instalar nada. Necesita OpenGL 3.3.
+* **Linux y macOS:** [`dist/trastazo2-pc.zip`](dist/trastazo2-pc.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
+  superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3. También sirve en Windows con `Trastazo2.bat`.
+* **Para publicarlo:** textos, portadas, vídeo y APK firmado en [`publicar/`](publicar/PUBLICAR.md).
 
 ## Qué trae
 
@@ -69,6 +72,7 @@ Texturas, personajes, carteles, icono, efectos y música se generan con los prog
 ```
 bash build.sh          # APK: aapt, dx, zipalign y apksigner (paquetes de Ubuntu)
 bash pc/build.sh       # zip de PC: JDK y LWJGL (tools/fetch-libs.sh lo descarga)
+bash pc/windows.sh     # zip de Windows con Java incluido: jlink 21, mingw-w64 y zstd (después de pc/build.sh)
 ```
 
 ## Pruebas
@@ -77,6 +81,7 @@ bash pc/build.sh       # zip de PC: JDK y LWJGL (tools/fetch-libs.sh lo descarga
 bash test/run.sh FisicaTest      # física
 bash test/retos.sh               # un robot juega las veinte escenas y comprueba que se pueden completar
 bash test/run.sh Mono 1 45       # un mono pulsa al azar durante 45 s: ni cierres, ni NaN, ni fugas
+bash test/windows.sh carpeta     # abre el zip de Windows con Wine y juega con ratón y teclado
 bash test/run.sh Oido            # nivel, silencios y saturación de cada sonido
 bash test/ventana.sh carpeta     # abre la versión de PC empaquetada y juega con ratón y teclado reales
 ```
@@ -84,4 +89,4 @@ bash test/ventana.sh carpeta     # abre la versión de PC empaquetada y juega co
 **Lo que no está probado:** un móvil de verdad y una tarjeta gráfica de verdad. Todo se ha comprobado con una GPU por
 software (Mesa llvmpipe). La parte de Android que habla con OpenGL se ejecuta en las pruebas y da la misma imagen que la
 de PC, pero los toques, el sonido y la velocidad en un teléfono están sin medir. Si la app falla al abrirse, enseña el
-error con un botón para copiarlo. Tampoco se ha abierto en Windows ni en macOS.
+error con un botón para copiarlo. La versión de Windows solo se ha probado con Wine (menús, una escena y la repetición), no en un Windows de verdad. En macOS no se ha abierto.

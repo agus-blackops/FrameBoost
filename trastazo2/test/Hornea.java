@@ -9,7 +9,7 @@ import wallop.math.*;
 
 /** Bakes pictures that the menus use from the real game: prop thumbnails and film posters. */
 public class Hornea {
-    public static void main(String[] a) throws Exception { if (a[0].equals("atrezo")) atrezo(); else if (a[0].equals("icono")) icono(); else for (int i = 1; i < a.length; i++) cartel(a[i]); }
+    public static void main(String[] a) throws Exception { if (a[0].equals("atrezo")) atrezo(); else if (a[0].equals("icono")) icono(); else if (a[0].equals("portada")) cartel(a[1], Integer.parseInt(a[2]), Integer.parseInt(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5]), new File(a[6])); else for (int i = 1; i < a.length; i++) cartel(a[i]); }
     static void atrezo() throws Exception {
         int S = 256; Sin.open(S, S); Renderer r = new Renderer(); r.quality = 2; r.w = r.h = S; r.target = Sin.fbo; r.init(); BufferedImage o = new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB); Graphics2D g = o.createGraphics(); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); int n = Atrezo.CATALOGO.length;
         for (int i = 0; i < n + Reparto.TODOS.length; i++) {
@@ -30,8 +30,10 @@ public class Hornea {
         }
     }
     /** The star in mid-air in front of each set, upright like a poster. */
-    static void cartel(String id) throws Exception {
-        int W = 512, H = 768; Sin.open(W, H); Renderer r = new Renderer(); r.quality = 2; r.w = W; r.h = H; r.target = Sin.fbo; r.init(); Plato p = new Plato(r, null); Platos.monta(p, id); p.lista(); V cam, mira, boom; float[] g = new float[wallop.anim.Pose.N]; float pi, ya, ro, d = 2.75f, bx = 0, by = -.1f, k = 1.2f; int n = 13;
+    static void cartel(String id) throws Exception { cartel(id, 512, 768, 0, 2.75f, new File("assets/ui/cartel_" + id + ".jpg")); }
+    /** The same for any size, with the star bx metres to the right and lejos metres away (store pages). */
+    static void cartel(String id, int W, int H, float lado, float lejos, File sale) throws Exception {
+        Sin.open(W, H); Renderer r = new Renderer(); r.quality = 2; r.w = W; r.h = H; r.target = Sin.fbo; r.init(); Plato p = new Plato(r, null); Platos.monta(p, id); p.lista(); V cam, mira, boom; float[] g = new float[wallop.anim.Pose.N]; float pi, ya, ro, d = lejos, bx = lado, by = -.1f, k = 1.2f; int n = 13;
         switch (id) {
             case "oeste": cam = new V(3.4f, 1.0f, 21); mira = new V(-1.6f, 5.2f, -4); boom = new V(-3.4f, 1.2f, 3); wallop.anim.Gestos.aspas(g, 1.13f); pi = -.35f; ya = .25f; ro = .30f; break;
             case "neon": cam = new V(-1.4f, .8f, 15); mira = new V(1.4f, 5.4f, -10); boom = new V(2.6f, 1.4f, -6); wallop.anim.Gestos.aspas(g, 2.2f); pi = -.55f; ya = -.35f; ro = -.5f; k = 1.4f; break;
@@ -41,7 +43,7 @@ public class Hornea {
         for (int i = 0; i < 20; i++) p.dibuja(1 / 30f, 1); p.explota(boom.x, boom.y, boom.z, k, false); for (int i = 0; i < n; i++) { p.paso(1 / 60f); p.dibuja(1 / 60f, 1); }
         r.cam.fov = 1.02f; r.cam.pos.set(cam); r.cam.lookAt(mira); r.cam.update(W / (float) H); V f = r.cam.fwd, c = new V(cam).mad(f, d).mad(r.cam.right, bx).mad(r.cam.up, by - .35f); float yc = (float) Math.atan2(cam.x - c.x, cam.z - c.z) + 3.1416f; wallop.anim.Pose q = new wallop.anim.Pose(); System.arraycopy(g, 0, q.a, 0, g.length); q.solve(); q.placeAt(c, new Q().euler(pi, yc + ya, ro)); Piel.Dibujo t = new Piel.Dibujo(); Reparto.Ficha fi = Reparto.ficha("trasto"); t.piel = r.piel(fi.piel); t.pal = Reparto.colores(fi, 3); t.pattern = fi.dibujo; q.skin(t.bones); t.x = c.x; t.y = c.y; t.z = c.z; float[] fa = {0, .95f, .5f, .2f, .9f, 1, 0, 0}; System.arraycopy(fa, 0, t.face, 0, 8);
         p.dibuja(1 / 60f, 1); r.chars.add(t); V luz = new V(cam).mad(r.cam.right, -1.2f).mad(r.cam.up, .8f); float lz = id.equals("neon") ? 5 : (id.equals("luna") ? 3 : 1.2f); r.light(luz.x, luz.y, luz.z, 6, lz, lz * .92f, lz * .84f); r.focus = d; r.blur = .30f; r.time = p.t; r.env.vignette = .42f; r.env.saturation *= 1.08f; r.render(p.fx); r.render(p.fx);
-        BufferedImage im = Sin.grab(); javax.imageio.ImageWriter w = javax.imageio.ImageIO.getImageWritersByFormatName("jpg").next(); javax.imageio.ImageWriteParam u = w.getDefaultWriteParam(); u.setCompressionMode(2); u.setCompressionQuality(.9f); try (javax.imageio.stream.FileImageOutputStream o = new javax.imageio.stream.FileImageOutputStream(borra(new File("assets/ui/cartel_" + id + ".jpg")))) { w.setOutput(o); w.write(null, new javax.imageio.IIOImage(im, null, null), u); } System.out.println("cartel " + id);
+        BufferedImage im = Sin.grab(); javax.imageio.ImageWriter w = javax.imageio.ImageIO.getImageWritersByFormatName("jpg").next(); javax.imageio.ImageWriteParam u = w.getDefaultWriteParam(); u.setCompressionMode(2); u.setCompressionQuality(.9f); try (javax.imageio.stream.FileImageOutputStream o = new javax.imageio.stream.FileImageOutputStream(borra(sale))) { w.setOutput(o); w.write(null, new javax.imageio.IIOImage(im, null, null), u); } System.out.println("cartel " + id);
     }
     static File borra(File f) { f.delete(); return f; }
 }

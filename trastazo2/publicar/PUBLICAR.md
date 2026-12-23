@@ -1,0 +1,127 @@
+# Publicar Trastazo 2 en Itch.io y Game Jolt
+
+Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú puede llamarse de otra forma.
+
+## Archivos que se suben
+
+| Archivo | Para | Marca la casilla |
+|---|---|---|
+| `dist/trastazo2-windows.zip` | Windows 10/11, con Java incluido | Windows |
+| `publicar/trastazo2-android.apk` | Android 13 o superior | Android |
+| `dist/trastazo2-pc.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
+
+**No subas `dist/trastazo2.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
+
+## Imágenes
+
+| Archivo | Dónde va |
+|---|---|
+| `itch-portada-630x500.png` | Itch.io: *Cover image* |
+| `gamejolt-miniatura-1920x1080.jpg` | Game Jolt: *Thumbnail* |
+| `gamejolt-cabecera-2000x500.jpg` | Game Jolt: *Header* |
+| `trastazo2.gif` | Las dos: dentro de la descripción o con las capturas |
+| `trastazo2-trailer.mp4` | Súbelo a YouTube y pega el enlace |
+| `../capturas/*.jpg` | Capturas. Orden: anuncio, balcon, luna, castillo, pirata, neon, repe, libre |
+
+## Itch.io
+
+1. Entra en <https://itch.io/game/new>.
+2. **Title:** `Trastazo 2` · **Project URL:** `trastazo-2` · **Classification:** Games · **Kind of project:** Downloadable · **Release status:** Released (o *In development* hasta que lo pruebes en tu móvil).
+3. **Pricing:** *$0 or donate* o *No payments*.
+4. Sube los tres archivos y marca su sistema.
+5. **Genre:** Action. **Tags:** `ragdoll`, `physics`, `3d`, `stunts`, `funny`, `sandbox`, `destruction`, `arcade`, `singleplayer`, `spanish`.
+6. **Generative AI disclosure:** **Yes**, y marca código, textos, gráficos y sonido. El juego se ha hecho con IA y ocultarlo puede traerte problemas.
+7. **Languages:** Spanish. **Inputs:** Keyboard, Mouse, Touchscreen.
+8. Pega la descripción, guarda como **Draft**, bájate el juego desde tu propia página, pruébalo y después pon **Public**.
+
+## Game Jolt
+
+1. Entra en <https://gamejolt.com/dashboard/games/add>.
+2. **Name:** `Trastazo 2` · **Genre:** Action · **Engine:** Other / propio.
+3. Pega la descripción y sube miniatura, cabecera, capturas y vídeo.
+4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.0.0` y sube los tres archivos.
+5. **Maturity:** violencia de dibujos animados y sangre de mentira que se puede quitar en Ajustes. Contesta con eso al cuestionario.
+6. Publica cuando lo hayas probado.
+
+## Frase corta
+
+> Eres Trasto, especialista de cine. Tú te caes. Ellos graban.
+
+> You are Trasto, a movie stuntman. You fall. They film.
+
+## Descripción en español
+
+```
+Eres Trasto, especialista de cine. Tu trabajo: caerte, estrellarte y salir volando. Cuanto peor, mejor queda en cámara.
+
+Pulsa TRASTAZO y suelta el cuerpo: la física hace el resto. Atraviesa cristales, salta en coche por un cartel de neón, sal disparado de un cañón en la Luna. Después mira la repetición a cámara lenta y lee el parte médico.
+
+QUÉ TIENE
+- 5 películas: el Oeste, una ciudad de neón, un castillo, una base lunar y una isla pirata.
+- 20 escenas y 60 claquetas por conseguir.
+- Combos, taquilla y récords.
+- Coches, un rover lunar y cañones en los que cabes tú.
+- Repetición a cámara lenta con cámaras de cine.
+- Plató libre: monta tu propio desastre con objetos y personajes.
+- Sangre de mentira que se puede quitar.
+- Motor propio (Wallop), hecho desde cero para este juego.
+
+REQUISITOS
+- Windows 10 u 11 de 64 bits y tarjeta gráfica con OpenGL 3.3. No hay que instalar nada: descomprime el ZIP y abre Trastazo2.exe.
+- Android 13 o superior con OpenGL ES 3.0.
+- Linux y macOS: Java 8 o superior. Abre trastazo2.sh.
+
+CONTROLES (PC)
+WASD mover, ratón cámara, Espacio saltar y trepar, Q trastazo, clic pegar o lanzar, clic derecho coger, E subir a un coche o cañón, Mayús cámara lenta, Esc pausa.
+
+El juego está en español. Hecho con ayuda de inteligencia artificial.
+Si algo falla, cuéntamelo en los comentarios con tu modelo de móvil o de tarjeta gráfica.
+```
+
+## Descripción en inglés
+
+```
+You are Trasto, a movie stuntman. Your job: fall, crash and fly through the air. The worse it goes, the better it looks on camera.
+
+Press TRASTAZO to let your body go limp and let physics do the rest. Smash through windows, jump a car through a neon billboard, get shot out of a cannon on the Moon. Then watch the slow-motion replay and read your medical report.
+
+FEATURES
+- 5 movies: the Wild West, a neon city, a castle, a Moon base and a pirate island.
+- 20 scenes with 60 goals.
+- Combos, box office and records.
+- Cars, a Moon rover and cannons you can fit inside.
+- Slow-motion replays with movie cameras.
+- Free set: build your own disaster with props and characters.
+- Fake blood that you can turn off.
+- Wallop, a custom engine made from scratch for this game.
+
+REQUIREMENTS
+- Windows 10 or 11 (64-bit) and a graphics card with OpenGL 3.3. Nothing to install: unzip and open Trastazo2.exe.
+- Android 13 or later with OpenGL ES 3.0.
+- Linux and macOS: Java 8 or later. Run trastazo2.sh.
+
+CONTROLS (PC)
+WASD move, mouse camera, Space jump and climb, Q go limp, click punch or throw, right click grab, E get into a car or cannon, Shift slow motion, Esc pause.
+
+The game is in Spanish. Made with the help of AI.
+If something breaks, tell me in the comments, with your phone or graphics card model.
+```
+
+## Antes de poner la página en público
+
+- [ ] Instalar el APK de `publicar/` en tu móvil y jugar una escena entera.
+- [ ] Abrir `Trastazo2.exe` en un Windows de verdad.
+- [ ] Guardar `trastazo2.keystore` y `clave.txt` en dos sitios seguros.
+- [ ] Leer las condiciones de cada web: tienen edad mínima, y para cobrar dinero suelen pedir ser mayor de edad.
+
+## Para sacar una versión nueva
+
+Sube `versionCode` y `versionName` en `android/AndroidManifest.xml`, pon la llave en `privado/` (`trastazo2.keystore` y `clave.txt`) y ejecuta:
+
+```
+bash build.sh publicar   # APK firmado con tu llave
+bash pc/build.sh         # Linux y macOS
+bash pc/windows.sh       # Windows con Java incluido
+```
+
+Las portadas salen de `test/run.sh Hornea portada` + `tools/portadas.py`, y el vídeo de `test/run.sh Video` + `tools/trailer.sh`.
