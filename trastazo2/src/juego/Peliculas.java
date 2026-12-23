@@ -76,7 +76,4 @@ public final class Peliculas {
     }
     private static void malo(Plato p, String t, float x, float y, float z) { ((Figurante) p.gente(t, x, y, z, 3)).malo(); }
 
-    /** What Pilar Trueno, the director, shouts at the start and at the end. */
-    static final String[] ANIMO = {"¡Más drama, Trasto, más drama!", "Si sale mal, sale mejor.", "El seguro está pagado. Creo.", "¡Quiero que lo sientan en la última fila!", "Recuerda: tú no tienes miedo. Yo sí.", "Una toma. Bueno, las que hagan falta.", "¡Cuidado con la cámara, que es alquilada!", "Tú cáete y yo grito «corten».", "El guion dice «se cae». Tú improvisa."};
-    static String fin(int c, boolean nueva, java.util.Random r) { String[][] f = {{"Eso no ha salido ni borroso. Otra vez.", "Hemos grabado una siesta muy bonita. ¡Repetimos!", "¿Y el golpe? ¿Dónde está el golpe?"}, {"Vale. Se puede usar… si entornas los ojos.", "Ya tenemos escena. Ahora hazla con ganas."}, {"¡Muy bien! La grúa ha llorado.", "¡Casi perfecto! Mi abuela se ha tapado los ojos."}, {"¡¡TOMA BUENA!! ¡Que alguien le dé un helado!", "¡Obra maestra! ¡Corten, corten, que lo estropeamos!", "¡De premio! Reservad la alfombra roja."}}; String[] q = f[c]; return q[r.nextInt(q.length)]; }
 }

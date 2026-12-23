@@ -1,3 +1,5 @@
 tools/lib/
 build/
 privado/
+*.idsig
+__pycache__/

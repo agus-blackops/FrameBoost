@@ -43,7 +43,7 @@ final class Afiche {
 
     /** Draws the poster again; the photograph only if it has changed. The set of the film has to be up. */
     void pinta(Estreno e, Toma[] t, Peliculas.Pelicula p) {
-        if (tFoto == 0) { tFoto = tex(); fFoto = fbo(tFoto); tCartel = tex(); fCartel = fbo(tCartel); } int n = momentos.isEmpty() ? 0 : Math.floorMod(e.foto, momentos.size()); if (n != foto) { fotografia(e, t, momentos.get(n), p.id); foto = n; }
+        if (tFoto == 0) { tFoto = tex(); fFoto = fbo(tFoto); tCartel = tex(); fCartel = fbo(tCartel); } int n = momentos.isEmpty() ? 0 : V.modulo(e.foto, momentos.size()); if (n != foto) { fotografia(e, t, momentos.get(n), p.id); foto = n; }
         Ui u = j.ui; int pw = j.w, ph = j.h; u.size(W, H); GL.gl.clearColor(0, 0, 0, 1); u.begin(fCartel); compone(u, e, p); u.end(); GL g = GL.gl; ByteBuffer b = ByteBuffer.allocateDirect(W * H * 4); g.bindFbo(GL.FBO, fCartel); g.read(0, 0, W, H, b); b.rewind(); puntos = new byte[W * H * 4]; b.get(puntos); g.bindFbo(GL.FBO, j.target); u.size(pw, ph);
     }
     private void fotografia(Estreno e, Toma[] t, float[] m, String set) {
@@ -64,7 +64,7 @@ final class Afiche {
     private static String une(String[] p, int a, int b) { StringBuilder s = new StringBuilder(); for (int i = a; i < b; i++) s.append(i > a ? " " : "").append(p[i]); return s.toString(); }
 
     private void compone(Ui u, Estreno e, Peliculas.Pelicula p) {
-        float w = u.w, h = u.h, cx = w / 2; Directores.Director d = Directores.dame(e.director); String may = e.actor.toUpperCase(new java.util.Locale("es")); int st = Math.floorMod(e.estilo, ESTILOS.length);
+        float w = u.w, h = u.h, cx = w / 2; Directores.Director d = Directores.dame(e.director); String may = e.actor.toUpperCase(new java.util.Locale("es")); int st = V.modulo(e.estilo, ESTILOS.length);
         switch (st) {
             case 0: {
                 foto(u, 0, 0, w, h, 0, 1); degrada(u, 0, 0, w, 300, .72f, 0); degrada(u, 0, h * .55f, w, h * .45f, 0, .94f); u.texto(Ui.TEXTO, "Una película de " + d.nombre, cx, 70, 36, Ui.CEN, Hud.CREMA, 1, 0, 3); u.texto(Ui.TITULO, may, cx, 148, cabe(u, Ui.TITULO, may, 104, w * .86f), Ui.CEN, Hud.CREMA, 1, 0x120E14, 6);

@@ -17,7 +17,7 @@ final class Proyector {
     static final class Parte { int tipo, cam, escena; float dur, a, b, ang, dist, alto, fov = .95f; boolean abre, cierra, lenta; Toma.Corte c; final V pos = new V(); String txt = "", sub = ""; }
 
     private final Juego j; Estreno e; private Toma[] tomas; private Directores.Director d; private Estreno.Datos datos; private Ambiente env; private Plato pl;
-    final ArrayList<Parte> partes = new ArrayList<>(); int i; float tp, tc, total, visto; boolean pausa, acabada; private final V foco = new V(), cam = new V(), ojo = new V(); private float dEsc, tCine; private boolean corte;
+    final ArrayList<Parte> partes = new ArrayList<>(); int i; float tp, tc, total, visto; boolean pausa, acabada; private final V foco = new V(), cam = new V(), ojo = new V(); private float dEsc, tCine, tapado; private boolean corte;
     Proyector(Juego j) { this.j = j; }
 
     /** Everything ready to start. The set of the film has to be up. */
@@ -76,9 +76,9 @@ final class Proyector {
 
     // ------------------------------------------------------------------------------------ projecting ----
 
-    private Parte parte() { return partes.get(Math.min(i, partes.size() - 1)); }
+    Parte parte() { return partes.get(Math.min(i, partes.size() - 1)); }
     private void empieza() {
-        Parte p = parte(); tp = 0; tc = p.a; corte = true; if (p.c != null) p.c.empieza(tc); if (i == 0 || partes.get(i - 1).c != p.c || p.tipo != TOMA || p.a < partes.get(i - 1).b - .01f) pl.fx.clear();
+        Parte p = parte(); tp = 0; tc = p.a; corte = true; tapado = 0; if (p.c != null) p.c.empieza(tc); if (i == 0 || partes.get(i - 1).c != p.c || p.tipo != TOMA || p.a < partes.get(i - 1).b - .01f) pl.fx.clear();
         if (p.tipo == LOGO) { j.son.musica("nada"); } else if (p.tipo == TITULO) j.son.musica(pl.musica); else if (p.tipo == CREDITOS) j.son.musica("estudio");
     }
     void salta() { visto += Math.max(0, parte().dur - tp); int esc = parte().escena, tipo = parte().tipo; do { i++; if (i >= partes.size()) { i = partes.size() - 1; acabada = true; return; } if (parte().escena == esc && parte().tipo == tipo) visto += parte().dur; } while (tipo == TOMA && parte().tipo == TOMA && parte().escena == esc); empieza(); }
@@ -97,7 +97,7 @@ final class Proyector {
     /** Around a point, coming closer when there is a wall. */
     private void gira(V f, float a, float dist, float al, float fov) { V q = new V((float) Math.sin(a) * dist, al, (float) Math.cos(a) * dist); float l = q.len(); World.Hit h = pl.w.ray(f.x, f.y, f.z, q.x / l, q.y / l, q.z / l, l + .3f, Atrezo.C_FIJO, null); float k = h == null ? 1 : Math.max(.7f, h.t - .4f) / l; dEsc = corte ? k : (k < dEsc ? k : dEsc + (k - dEsc) * .06f); ojo.set(f).add(q.x * dEsc, q.y * dEsc, q.z * dEsc); suelo(ojo); j.r.cam.pos.set(ojo); j.r.cam.fov = fov; j.r.cam.lookAt(f); j.r.focus = ojo.dist(f); corte = false; }
     private void camara(Parte p, float dt) {
-        Renderer r = j.r; V s = p.c.donde(tc, new V()); s.y += .1f; float k = V.damp(d.id.equals("simon") ? 7 : (d.id.equals("greta") ? 2.2f : 9), dt); if (corte) foco.set(s); else foco.lerp(s, k); float u = V.clamp((tc - p.a) / Math.max(.1f, p.b - p.a), 0, 1);
+        Renderer r = j.r; V s = p.c.donde(tc, new V()); s.y += .1f; float k = V.damp(d.id.equals("simon") ? 7 : (d.id.equals("greta") ? 2.2f : 9), dt); float lejos = foco.dist(s), aguanta = d.id.equals("greta") ? 1.8f : 1.1f; if (corte) foco.set(s); else foco.lerp(s, lejos > aguanta ? Math.max(k, 1 - aguanta / lejos) : k); float u = V.clamp((tc - p.a) / Math.max(.1f, p.b - p.a), 0, 1);
         switch (p.cam) {
             case SIGUE: gira(foco, p.ang + .25f * (u - .5f), p.dist, p.alto, p.fov); break;
             case ORBITA: gira(foco, p.ang + (p.ang > 3 ? 1 : -1) * (u - .5f) * 1.3f, p.dist, p.alto, p.fov); break;
@@ -105,11 +105,18 @@ final class Proyector {
             case CENITAL: ojo.set(foco.x, foco.y + p.dist, foco.z + .02f); r.cam.pos.set(ojo); r.cam.fov = .8f; r.cam.rot.axis(1, 0, 0, -1.5706f); r.focus = p.dist; corte = false; break;
             default: ojo.set(p.pos); if (p.cam == GRUA) ojo.y += 2.6f * V.smooth(0, 1, u); else if (d.id.equals("greta")) { float g = (float) Math.sin(p.ang + 1.5708f), h = (float) Math.cos(p.ang + 1.5708f); ojo.x += g * (u - .5f) * .8f; ojo.z += h * (u - .5f) * .8f; } r.cam.pos.set(ojo); float di = ojo.dist(foco), z = V.clamp(di / Math.max(3, p.dist), .45f, 1.25f); r.cam.fov = p.cam == ZOOM ? 1.0f - .52f * V.smooth(.0f, .28f, u) : V.clamp(p.fov / (float) Math.sqrt(Math.max(.8f, z)), .35f, 1.15f); r.cam.lookAt(foco); r.focus = di; corte = false;
         }
+        // when the set hides the star for a while, or it goes too far away, the editor cuts to another camera
+        if (dt > 0) { tapado = !seVe(s, r.cam.pos) ? tapado + dt : (p.c.estorba(tc, s, r.cam.pos) > 0 ? tapado + dt * .6f : Math.max(0, tapado - dt)); if (tapado > .3f && p.b - tc > .5f) { tapado = -1.5f; float a = p.a; p.a = tc; if (p.cam == FIJA || p.cam == ZOOM || p.cam == GRUA || p.cam == CENITAL) { p.cam = SIGUE; p.alto = Math.max(p.alto, .9f); } p.dist = Math.min(p.dist, 5.5f); coloca(p, new Random((long) (tc * 1000)), p.ang); p.a = a; corte = true; } }
         float m = d.tiembla * (.012f + (p.lenta ? .010f : 0) + .05f * cerca(p)); if (m > 0) r.cam.rot.mul(r.cam.rot, new Q().euler((float) (Math.sin(tCine * 5.1) + .6 * Math.sin(tCine * 13.7)) * m * .6f, (float) (Math.sin(tCine * 4.3 + 1) + .6 * Math.sin(tCine * 11.9)) * m * .6f, (float) Math.sin(tCine * 3.7 + 2) * m * .5f));
         float osc = env.zenith[0] + env.zenith[1] + env.zenith[2] + env.horizon[0] + env.horizon[1] + env.horizon[2], l = 2.6f * V.clamp(1 - osc, 0, 1); if (l > .1f) { V q = new V(r.cam.pos).sub(foco); float n = Math.max(.1f, q.len()); r.light(foco.x + q.x / n * 1.7f, foco.y + 1.5f, foco.z + q.z / n * 1.7f, 6, l, l * .95f, l * .90f); }      // in the dark sets somebody holds a lamp for the star
         // nobody stands between the camera and the star
         V f = foco; float dx = r.cam.pos.x - f.x, dy = r.cam.pos.y - f.y, dz = r.cam.pos.z - f.z, l2 = dx * dx + dy * dy + dz * dz; for (Toma.Persona q : p.c.gente) { if (q.estrella || q.dib == null) continue; Piel.Dibujo b = q.dib; float px = b.x - f.x, py = b.y - f.y, pz = b.z - f.z, t = (px * dx + py * dy + pz * dz) / Math.max(.01f, l2); if (t < .25f || t > 1.15f) continue; float ex = px - dx * t, ez = pz - dz * t, ey = py - dy * t; b.oculto = ex * ex + ez * ez < .28f && Math.abs(ey) < 1.1f; }
     }
+    /** Whether the star is in sight from there: no wall, no water seen from below, and not a dot in the distance. */
+    private boolean seVe(V s, V c) { float x = c.x - s.x, y = c.y - s.y, z = c.z - s.z, l = (float) Math.sqrt(x * x + y * y + z * z); return l < 24 && (l < .6f || pl.w.ray(s.x, s.y, s.z, x / l, y / l, z / l, l - .1f, Atrezo.C_FIJO, null) == null); }
+    /** For the tests: the star is in the picture. */
+    boolean seVe() { Parte p = parte(); if (p.tipo != TOMA) return true; V s = p.c.donde(tc, new V()), q = new V(); j.r.cam.update(16f / 9); j.r.cam.project(s, q); return q.z > 0 && q.x > .02f && q.x < .98f && q.y > .02f && q.y < .98f && seVe(s, j.r.cam.pos); }
+    float metros() { Parte p = parte(); return p.tipo != TOMA ? 0 : p.c.donde(tc, new V()).dist(j.r.cam.pos); }
     private float cerca(Parte p) { float x = tc - p.c.pico; return x < 0 || x > .7f ? 0 : 1 - x / .7f; }
 
     // --------------------------------------------------------------------------- what is written on it ----

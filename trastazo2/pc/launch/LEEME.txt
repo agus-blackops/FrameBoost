@@ -28,5 +28,9 @@ MANDO (tipo Xbox)
   RB coger, LB camara lenta, Start pausa, Back terminar la escena.
   Los menus se manejan con el raton.
 
+CINE
+  Rueda las cuatro escenas de una pelicula para estrenarla. En el cine: mueve el raton para ver los mandos, Esc para salir.
+  El boton Cartel guarda el cartel en Imagenes, carpeta "Trastazo 2".
+
 La partida se guarda en %APPDATA%\Trastazo2 (Windows) o ~/.trastazo2 (Linux y macOS).
 Si va lento: Ajustes > Calidad grafica > Baja, y activa la resolucion automatica.

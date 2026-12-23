@@ -25,7 +25,7 @@ final class PlataformaAndroid extends Plataforma {
     public String device() { return "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL; }
     /** In the gallery, album "Trastazo 2"; needs no permission since Android 10. */
     public String guardaImagen(String n, byte[] png) {
-        android.content.ContentResolver r = c.getContentResolver(); android.content.ContentValues v = new android.content.ContentValues(); v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, n + ".png"); v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png"); v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Trastazo 2"); android.net.Uri u = null;
+        android.content.ContentResolver r = c.getContentResolver(); android.content.ContentValues v = new android.content.ContentValues(); v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, n + ".png"); v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png"); v.put("relative_path", "Pictures/Trastazo 2"); android.net.Uri u = null;
         try { u = r.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v); if (u == null) return null; try (java.io.OutputStream o = r.openOutputStream(u)) { if (o == null) return null; o.write(png); } return "la galería, en «Trastazo 2»"; }
         catch (IOException | RuntimeException e) { if (u != null) try { r.delete(u, null, null); } catch (RuntimeException x) { } return null; }
     }

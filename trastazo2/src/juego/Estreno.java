@@ -6,6 +6,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.Random;
 
@@ -53,7 +54,9 @@ public final class Estreno {
     static String metros(float h) { return h < 10 ? (int) h + "," + (int) (h * 10) % 10 + " metros" : (int) h + " metros"; }
     static String rellena(String s, Datos d, Estreno e) {
         s = s.replace("%t", e.titulo).replace("%n", e.actor).replace("%d", Directores.dame(e.director).nombre);
-        return s.replace("{e}", cuantos(d.booms, "cero explosiones", "una explosión", "explosiones")).replace("{h}", cuantos(d.huesos, "cero huesos rotos", "un hueso roto", "huesos rotos")).replace("{r}", cuantos(d.rotos, "cero destrozos", "un destrozo", "destrozos")).replace("{g}", cuantos(d.tortazos, "cero tortazos", "un tortazo", "tortazos")).replace("{c}", cuantos(d.cristales, "cero cristales rotos", "un cristal roto", "cristales rotos")).replace("{f}", cuantos(d.tumbados, "ningún figurante", "un figurante", "figurantes")).replace("{v}", cuantos(d.giros, "cero volteretas", "una voltereta", "volteretas")).replace("{a}", metros(d.altura)).replace("{x}", "x" + Math.max(1, d.combo)).replace("{k}", (int) d.velocidad + " km/h").replace("{s}", cuantos(d.sandias, "ninguna sandía", "una sandía", "sandías"));
+        s = (s.startsWith("{") ? "\1" : "") + s.replace(". {", ". \1{").replace("¡{", "¡\1{");      // \1: a sentence starts here
+        s = s.replace("{e}", cuantos(d.booms, "cero explosiones", "una explosión", "explosiones")).replace("{h}", cuantos(d.huesos, "cero huesos rotos", "un hueso roto", "huesos rotos")).replace("{r}", cuantos(d.rotos, "cero destrozos", "un destrozo", "destrozos")).replace("{g}", cuantos(d.tortazos, "cero tortazos", "un tortazo", "tortazos")).replace("{c}", cuantos(d.cristales, "cero cristales rotos", "un cristal roto", "cristales rotos")).replace("{f}", cuantos(d.tumbados, "ningún figurante", "un figurante", "figurantes")).replace("{v}", cuantos(d.giros, "cero volteretas", "una voltereta", "volteretas")).replace("{a}", metros(d.altura)).replace("{x}", "x" + Math.max(1, d.combo)).replace("{k}", (int) d.velocidad + " km/h").replace("{s}", cuantos(d.sandias, "ninguna sandía", "una sandía", "sandías"));
+        for (int i = s.indexOf('\1'); i >= 0; i = s.indexOf('\1')) s = s.substring(0, i) + may(s.substring(i + 1)); return s;
     }
 
     /** A paper with its critic: what they look for and what they write when they like it, more or less, or not at all. */
@@ -94,8 +97,11 @@ public final class Estreno {
             case "castillo": Collections.addAll(b, "Juego de porrones", "El caballero de la triste caída", "Foso y sin foto", "Almena va", "Catapulta de amor", "La espada y el esguince"); break;
             case "luna": Collections.addAll(b, "Un pequeño tropiezo para el hombre", "Gravedad opcional", "2001 golpes", "Marcianos, a dormir", "La cara oculta del trastazo", "Houston, me he caído"); break;
             default: Collections.addAll(b, "Pólvora, ron y tiritas", "El tesoro de la escayola", "Hombre por la borda. Otra vez.", "La isla del coco en la cabeza", "Viento en popa, tablón en la cara", "Pata de palo y brazo también"); }
-        Random r = new Random(d.semilla); Collections.shuffle(a, r); Collections.shuffle(b, r); ArrayList<String> o = new ArrayList<>(); int i = 0, k = 0; while (i < a.size() || k < b.size()) { if (i < a.size()) o.add(a.get(i++)); if (k < b.size()) o.add(b.get(k++)); } o.add(p.titulo); return o;
+        for (Peliculas.Pelicula q : Peliculas.TODAS) { Estreno e = q == p ? null : lee(q.id); if (e != null) for (int i = a.size() - 1; i >= 0; i--) if (cola(a.get(i)).equals(cola(e.titulo))) a.remove(i); }      // no two films with the same joke
+        Random r = new Random(d.semilla); Collections.shuffle(a, r); Collections.shuffle(b, r); ArrayList<String> o = new ArrayList<>(); int i = 0, k = 0; if (r.nextBoolean()) o.add(b.get(k++)); while (i < a.size() || k < b.size()) { if (i < a.size()) o.add(a.get(i++)); if (k < b.size()) o.add(b.get(k++)); } o.add(p.titulo); return o;
     }
+    /** The last two words of a title. */
+    private static String cola(String s) { String[] w = s.toLowerCase(Locale.ROOT).split(" "); return w.length < 2 ? s : w[w.length - 2] + " " + w[w.length - 1]; }
     static String may(String s) { return Character.toUpperCase(s.charAt(0)) + s.substring(1); }
     static String letras(int n) { String[] u = {"cero", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiún", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve", "treinta"}; return n >= 0 && n <= 30 ? u[n] : String.valueOf(n); }
 

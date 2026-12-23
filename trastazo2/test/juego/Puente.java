@@ -8,6 +8,10 @@ public final class Puente {
     public static void empieza(Juego j, Peliculas.Escena e) { j.rueda(e); for (int i = 0; i < 40 && j.estado != Juego.CLAQUETA; i++) j.cuadro(1 / 30f); j.accion(); j.cuadro(1 / 60f); }
     public static void libre(Juego j, Peliculas.Pelicula p) { j.libre(p); }
     public static void ciego(Juego j, boolean c) { j.ciego = c; }
+    /** The star lets itself fall where it stands. */
+    public static void suelta(Juego j) { j.in.echa(wallop.Entrada.TECLA, wallop.Entrada.K_TRAS, 0, 0); j.cuadro(1 / 60f); j.in.echa(wallop.Entrada.SUELTA, wallop.Entrada.K_TRAS, 0, 0); }
+    /** The buttons work but the set is not drawn. */
+    public static void soloUi(Juego j, boolean s) { j.soloUi = s; }
     public static void corten(Juego j) { if (j.estado == Juego.RODANDO) j.corten(); }
     public static String frase(Juego j) { return j.frase; }
     public static void va(Juego j, int e) { j.va(e); }
@@ -22,6 +26,9 @@ public final class Puente {
     public static void vestuario(Juego j, int pest) { j.vestuario(); j.enfoca(pest); }
     public static void cartel(Juego j, String f) throws Exception { java.nio.file.Files.write(new java.io.File(f).toPath(), wallop.Png.escribe(j.afiche.puntos, Afiche.W, Afiche.H)); }
     public static void cartel(Juego j, int foto, int estilo, String titulo) { j.estreno.foto = foto; j.estreno.estilo = estilo; if (titulo != null) j.estreno.titulo = titulo; j.pintaCartel(); }
+    /** 1 when the star is in the picture of the film, 0 when not, -1 in the titles. */
+    public static int seVe(Juego j) { return j.cine.parte().tipo != Proyector.TOMA ? -1 : j.cine.seVe() ? 1 : 0; }
+    public static float metros(Juego j) { return j.cine.metros(); }
     public static String montaje(Juego j) { StringBuilder s = new StringBuilder(); for (Proyector.Parte p : j.cine.partes) s.append(String.format(java.util.Locale.ROOT, "%s%s %.1f", s.length() > 0 ? " | " : "", new String[]{"logo", "titulo", "rotulo", "toma", "fin", "creditos"}[p.tipo] + (p.tipo == 3 ? "" + p.cam : ""), p.dur)); return s.toString(); }
     public static String critica(Juego j) { Estreno e = j.estreno; StringBuilder s = new StringBuilder(e.titulo + ": tomate " + e.tomate + ", critica " + e.critica + ", publico " + e.publico + ", taquilla " + e.taquilla + ", premios " + e.premios + "\n  consenso: " + e.consenso + "\n  dice: " + e.dice); for (Estreno.Resena r : e.resenas) s.append("\n  ").append(r.nota).append(" ").append(r.medio).append(": ").append(r.texto); return s.toString(); }
     public static String di(Juego j) { Actor y = j.pl.yo; StringBuilder s = new StringBuilder(); s.append(String.format(java.util.Locale.ROOT, "pos %.1f %.1f %.1f yaw %.2f act %d puntos %d serie %dx%d", y.pos.x, y.pos.y, y.pos.z, y.yaw, y.estado, j.pl.esp.total, j.pl.esp.serie, j.pl.esp.mult)); if (j.esc != null) for (Peliculas.Meta m : j.esc.metas) s.append(" | ").append(m.txt).append(" ").append(j.pl.esp.vale(m.clave)).append("/").append(m.n); return s.toString(); }
@@ -29,6 +36,16 @@ public final class Puente {
     public static void libre(Juego j, int p) { j.libre(Peliculas.TODAS[p]); }
     /** Everything unlocked. */
     public static void todo(Juego j) { for (Peliculas.Pelicula p : Peliculas.TODAS) for (Peliculas.Escena e : p.escenas) for (int i = 0; i < 3; i++) j.g.metaHecha(e.id, i); }
+    /** Opens a can and walks through it as the film does. */
+    public static boolean abre(java.io.File f) { Toma t = Toma.abre(f); if (t == null) return false; V a = new V(), b = new V(), c = new V(); for (Toma.Corte q : t.cortes) for (float s = 0; s <= q.dur && s < 60; s += .5f) { q.donde(s, a); q.cabeza(s, b, c); q.motor(s); q.cegado(s, a); q.estorba(s, a, b); } return true; }
+    public static boolean lee(String peli) { return Estreno.lee(peli) != null; }
+    /** The can of a scene, as if it had just been filmed. */
+    public static void llena(Juego j, String esc) { j.g.lata(esc, 100); }
+    /** Goes to one of the rooms of the studio: 0 wardrobe, 1 directors, 2 scenes, 3 premiere, 4 releases it, 5 sees it again, 6 reviews. */
+    public static void estudio(Juego j, int que, int peli) {
+        if (j.estado == Juego.MONTANDO || j.estado == Juego.CARGA) return; j.peli = Peliculas.TODAS[peli];
+        switch (que) { case 0: j.vestuario(); break; case 1: j.directores(); break; case 2: j.va(Juego.ESCENAS); break; case 3: j.alEstreno(); break; case 4: j.alEstreno(); for (int i = 0; i < 9 && j.estado == Juego.MONTANDO; i++) j.cuadro(1 / 30f); if (j.estado == Juego.CARTEL) { j.cuadro(1 / 30f); j.estrena(); } break; case 5: j.ver(j.peli); break; default: if (j.g.estrenada(j.peli.id)) j.ficha(j.peli); }
+    }
     /** What is wrong with the world, or null. */
     public static String sano(Juego j) {
         if (j.pl == null) return null; for (wallop.phys.Body b : j.pl.w.bodies) { float s = b.px + b.py + b.pz + b.vx + b.vy + b.vz + b.wx + b.wy + b.wz + b.qx + b.qy + b.qz + b.qw; if (s != s || Float.isInfinite(s)) return "NaN en " + b.user; if (b.type != wallop.phys.Body.STATIC && Math.abs(b.px) + Math.abs(b.pz) > 2000) return "se fue lejos: " + b.user + " " + b.px + " " + b.py + " " + b.pz; float v = b.vx * b.vx + b.vy * b.vy + b.vz * b.vz; if (v > 150 * 150) return "va a " + Math.sqrt(v) + " m/s: " + b.user; }

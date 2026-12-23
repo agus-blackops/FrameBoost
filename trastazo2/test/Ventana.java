@@ -10,8 +10,16 @@ public class Ventana {
     static void tecla(int k, int ms) throws Exception { r.keyPress(k); Thread.sleep(ms); r.keyRelease(k); Thread.sleep(300); }
     public static void main(String[] a) throws Exception {
         dir = a[0]; r = new Robot(); int L = InputEvent.BUTTON1_DOWN_MASK, R = InputEvent.BUTTON3_DOWN_MASK; Dimension d = Toolkit.getDefaultToolkit().getScreenSize(); int x = (d.width - 1280) / 2, y = Math.max(30, (d.height - 720) / 2);
+        if (a.length > 1) { estudio(x, y, L); return; }
         Thread.sleep(9000); foto("v1"); clic(x + 225, y + 310, L); Thread.sleep(2000); foto("v2"); clic(x + 145, y + 350, L); Thread.sleep(2500); foto("v3");
-        clic(x + 700, y + 180, L); Thread.sleep(4500); foto("v4"); tecla(KeyEvent.VK_SPACE, 400); Thread.sleep(3500); foto("v5"); r.keyPress(KeyEvent.VK_W); Thread.sleep(2500); for (int i = 0; i < 6; i++) { Point p = MouseInfo.getPointerInfo().getLocation(); r.mouseMove(p.x + 60, p.y); Thread.sleep(120); } r.keyRelease(KeyEvent.VK_W); foto("v6");
+        clic(x + 700, y + 240, L); Thread.sleep(4500); foto("v4"); tecla(KeyEvent.VK_SPACE, 400); Thread.sleep(3500); foto("v5"); r.keyPress(KeyEvent.VK_W); Thread.sleep(2500); for (int i = 0; i < 6; i++) { Point p = MouseInfo.getPointerInfo().getLocation(); r.mouseMove(p.x + 60, p.y); Thread.sleep(120); } r.keyRelease(KeyEvent.VK_W); foto("v6");
         tecla(KeyEvent.VK_Q, 300); Thread.sleep(1500); foto("v7"); tecla(KeyEvent.VK_ESCAPE, 300); Thread.sleep(1500); foto("v8"); tecla(KeyEvent.VK_F11, 200); Thread.sleep(2500); foto("v9"); tecla(KeyEvent.VK_ESCAPE, 300); Thread.sleep(1000); tecla(KeyEvent.VK_R, 300); Thread.sleep(5000); foto("v10");
+    }
+    /** With a film already released: dresses the star, types its name with the keyboard, watches the film and saves the poster. */
+    static void estudio(int x, int y, int L) throws Exception {
+        Thread.sleep(9000); foto("e1"); clic(x + 225, y + 382, L); Thread.sleep(1500); clic(x + 1130, y + 66, L); clic(x + 975, y + 420, L); Thread.sleep(1200); foto("e2");
+        clic(x + 258, y + 671, L); Thread.sleep(800); for (int i = 0; i < 12; i++) tecla(KeyEvent.VK_BACK_SPACE, 60); r.keyPress(KeyEvent.VK_SHIFT); tecla(KeyEvent.VK_P, 60); r.keyRelease(KeyEvent.VK_SHIFT); for (int k : new int[]{KeyEvent.VK_A, KeyEvent.VK_C, KeyEvent.VK_A}) tecla(k, 60); foto("e3"); tecla(KeyEvent.VK_ENTER, 100); Thread.sleep(600); foto("e4");
+        clic(x + 1126, y + 655, L); Thread.sleep(1500); clic(x + 225, y + 303, L); Thread.sleep(1500); foto("e5"); clic(x + 145, y + 350, L); Thread.sleep(2000); foto("e6"); clic(x + 220, y + 630, L); Thread.sleep(9000); foto("e7"); Thread.sleep(8000); foto("e8");
+        tecla(KeyEvent.VK_ESCAPE, 200); Thread.sleep(3000); foto("e9"); clic(x + 390, y + 676, L); Thread.sleep(2500); foto("e10");
     }
 }

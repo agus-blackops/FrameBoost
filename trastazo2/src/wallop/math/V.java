@@ -28,6 +28,8 @@ public final class V {
     public V norm() { float l = len(); if (l > 1e-8f) mul(1f / l); return this; }
     @Override public String toString() { return String.format(java.util.Locale.US, "(%.2f %.2f %.2f)", x, y, z); }
 
+    /** Remainder that is never negative. */
+    public static int modulo(int a, int b) { int r = a % b; return r < 0 ? r + b : r; }
     public static float clamp(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
     public static float mix(float a, float b, float t) { return a + (b - a) * t; }
     public static float smooth(float a, float b, float v) { float t = clamp((v - a) / (b - a), 0f, 1f); return t * t * (3f - 2f * t); }

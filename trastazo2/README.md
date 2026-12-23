@@ -12,6 +12,10 @@ aplicación y se instala al lado de la 1.2.
 | ![Balcón](capturas/balcon.jpg) | ![Anuncio](capturas/anuncio.jpg) |
 | ![Castillo](capturas/castillo.jpg) | ![Luna](capturas/luna.jpg) |
 | ![Piratas](capturas/pirata.jpg) | ![Plató libre](capturas/libre.jpg) |
+| ![Vestuario](capturas/vestuario.jpg) | ![Directores](capturas/directores.jpg) |
+| ![Estreno](capturas/estreno.jpg) | ![Reseñas](capturas/resenas.jpg) |
+
+![Carteles de cinco películas](capturas/carteles.jpg)
 
 ## Descargar
 
@@ -21,6 +25,22 @@ aplicación y se instala al lado de la 1.2.
 * **Linux y macOS:** [`dist/trastazo2-pc.zip`](dist/trastazo2-pc.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
   superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3. También sirve en Windows con `Trastazo2.bat`.
 * **Para publicarlo:** textos, portadas, vídeo y APK firmado en [`publicar/`](publicar/PUBLICAR.md).
+
+## Novedades de la 2.1
+
+* **Vestuario:** cuerpo, pelo, sombreros y cascos, gafas y barbas, capas y mochilas, doce trajes, colores, voz y el nombre
+  que quieras. Varias piezas se ganan con claquetas, estrenos o buenas notas.
+* **Seis directores** (todos inventados). Cada uno tiene sus frases, premia un tipo de trastazo con un +50 % y rueda la
+  película a su manera: en blanco y negro, por capítulos, como una cinta de vídeo...
+* **Estreno:** al rodar las cuatro escenas de una película se monta sola con lo mejor de tus tomas. Eliges el título (o lo
+  escribes) y el cartel (varias fotos y cinco estilos).
+* **Notas y reseñas:** *Rotten Trastazos*, *Metacríptico* y *Palomitómetro*, con críticas que hablan de lo que has hecho en
+  tus tomas, premios y la opinión de quien dirige.
+* **Cine:** la película se puede ver entera, con títulos, cortes, cámara lenta y créditos, y el cartel se guarda como imagen.
+* La repetición de una escena solo cambia la toma guardada si es mejor, o si tú lo pides.
+
+Las partidas de la 2.0 sirven, pero entonces no se guardaban las tomas: para estrenar una película hay que rodar sus
+escenas otra vez. Las claquetas y los récords se conservan.
 
 ## Qué trae
 
@@ -82,6 +102,9 @@ bash test/run.sh FisicaTest      # física
 bash test/retos.sh               # un robot juega las veinte escenas y comprueba que se pueden completar
 bash test/run.sh Mono 1 45       # un mono pulsa al azar durante 45 s: ni cierres, ni NaN, ni fugas
 bash test/windows.sh carpeta     # abre el zip de Windows con Wine y juega con ratón y teclado
+bash test/carteles.sh carpeta     # rueda, estrena, proyecta y puntúa las cinco películas, cada una con un director
+bash test/run.sh Menus carpeta 1280 720 ropa teclado directores parte   # fotos de las pantallas del estudio
+bash test/run.sh Rotas oeste     # rollos de película cortados o dañados: se rechazan sin romper el juego (después de carteles.sh)
 bash test/run.sh Oido            # nivel, silencios y saturación de cada sonido
 bash test/ventana.sh carpeta     # abre la versión de PC empaquetada y juega con ratón y teclado reales
 ```
@@ -95,5 +118,5 @@ marcas de sus propietarios.
 
 **Lo que no está probado:** un móvil de verdad y una tarjeta gráfica de verdad. Todo se ha comprobado con una GPU por
 software (Mesa llvmpipe). La parte de Android que habla con OpenGL se ejecuta en las pruebas y da la misma imagen que la
-de PC, pero los toques, el sonido y la velocidad en un teléfono están sin medir. Si la app falla al abrirse, enseña el
-error con un botón para copiarlo. La versión de Windows solo se ha probado con Wine (menús, una escena y la repetición), no en un Windows de verdad. En macOS no se ha abierto.
+de PC, pero los toques, el sonido, la velocidad y guardar el cartel en la galería de un teléfono están sin probar. Si la app falla al abrirse, enseña el
+error con un botón para copiarlo. La versión de Windows solo se ha probado con Wine (menús, una escena, el vestuario, el cine y las reseñas), no en un Windows de verdad. En macOS no se ha abierto.

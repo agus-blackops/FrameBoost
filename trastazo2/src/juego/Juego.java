@@ -84,10 +84,10 @@ public final class Juego {
             default: escala = 1; avanza(dt); titulo(dt); camaraTitulo(); break;
         }
         if (estado != REPE && estado != CINE) { r.focus = 6; r.blur = estado == PARTE ? .5f : 0; }
-        r.time = pl.t; if (ciego) { r.cam.update(w / (float) h); return; } r.render(pl.fx); ui.begin(target); pan.dibuja(dt); if (tAviso > 0) { float a = Math.min(1, tAviso * 2), aw = Math.min(ui.w - 40, ui.ancho(Ui.TEXTO, aviso, 20) + 60); ui.caja(ui.w / 2 - aw / 2, 18, aw, 48, 14, Hud.ROJO, a); ui.texto(Ui.TEXTO, aviso, ui.w / 2, 43, Math.min(20, 20 * (aw - 40) / ui.ancho(Ui.TEXTO, aviso, 20)), Ui.CEN, Hud.CREMA, a); } if (g.fps) ui.texto(Ui.TEXTO, Math.round(1 / media) + " fps · " + Math.round(r.scale * 100) + "% · " + r.drawn, ui.w - 12, ui.h - 14, 15, Ui.DER, 0xFFFFFF, .8f, 0, 1.5f); ui.end();
+        r.time = pl.t; if (ciego) { r.cam.update(w / (float) h); return; } if (soloUi) r.cam.update(w / (float) h); else r.render(pl.fx); ui.begin(target); pan.dibuja(dt); if (tAviso > 0) { float a = Math.min(1, tAviso * 2), aw = Math.min(ui.w - 40, ui.ancho(Ui.TEXTO, aviso, 20) + 60); ui.caja(ui.w / 2 - aw / 2, 18, aw, 48, 14, Hud.ROJO, a); ui.texto(Ui.TEXTO, aviso, ui.w / 2, 43, Math.min(20, 20 * (aw - 40) / ui.ancho(Ui.TEXTO, aviso, 20)), Ui.CEN, Hud.CREMA, a); } if (g.fps) ui.texto(Ui.TEXTO, Math.round(1 / media) + " fps · " + Math.round(r.scale * 100) + "% · " + r.drawn, ui.w - 12, ui.h - 14, 15, Ui.DER, 0xFFFFFF, .8f, 0, 1.5f); ui.end();
     }
     /** For tests: everything but the drawing. */
-    boolean ciego;
+    boolean ciego, soloUi;
     boolean toque() { return in.d[0].nuevo; }
 
     private void carga() {
@@ -203,7 +203,10 @@ despeja(y, foco, c);
     private void camaraClaqueta() { float k = V.smooth(0, 1, Math.min(1, tEstado / 4.0f)); V e = pl.entrada; float ya = pl.entradaYaw, a = ya + 1.3f * (1 - k), d = 15 * (1 - k) + 4.5f * k, al = 7 * (1 - k) + 1.2f * k; V f = new V(e.x, e.y + 1.4f, e.z); foco.set(f); cy = ya; r.cam.fov = 1.05f; plano(f, a, d, al); r.cam.lookAt(f); }
     /** Puts the camera around a point, nearer if something is in the way. */
     private void plano(V f, float a, float d, float al) { V p = new V((float) Math.sin(a) * d, al, (float) Math.cos(a) * d); float l = p.len(); World.Hit h = pl.w.ray(f.x, f.y, f.z, p.x / l, p.y / l, p.z / l, l + .3f, Atrezo.C_FIJO | Atrezo.C_GORDO, pl.yo); if (h != null) p.mul(Math.max(.8f, h.t - .35f) / l); r.cam.pos.set(f).add(p.x, p.y, p.z); if (pl.w.water > -1e8f) r.cam.pos.y = Math.max(r.cam.pos.y, pl.w.water + .3f); }
-    private void camaraParte() { V f = pl.yo.centro(new V()).add(0, .15f, 0); foco.lerp(f, .2f); plano(foco, pl.yo.yaw + 3.14159f + .5f + .12f * (float) Math.sin(t * .4f), 3.4f, .35f); V l = new V(foco), rg = new V(); r.cam.rot.look(new V(foco).sub(r.cam.pos)); r.cam.rot.rot(1, 0, 0, rg); l.mad(rg, -1.05f); r.cam.lookAt(l); r.cam.fov = .95f; r.focus = r.cam.pos.dist(f); if (pl.yo.estado == Actor.PIE) pl.yo.pone(hecha[0] ? "ganar" : "quieto", 1f); pl.yo.quiere.set(0, 0, 0);  despeja(pl.yo, foco, r.cam.pos); }
+    private float lado;
+    /** For the report: the side of the star with most room for the camera. */
+    private void buscaLado(V f) { float best = -9; for (float q : new float[]{.5f, -.5f, .9f, -.9f, 1.4f, -1.4f, 2, -2, 2.7f}) { float a = pl.yo.yaw + 3.14159f + q; World.Hit h = pl.w.ray(f.x, f.y, f.z, (float) Math.sin(a) * .99f, .1f, (float) Math.cos(a) * .99f, 4, Atrezo.C_FIJO, null); float n = Math.min(3.8f, h == null ? 4 : h.t) - .3f * Math.abs(q); if (n > best) { best = n; lado = q; } } }
+    private void camaraParte() { V f = pl.yo.centro(new V()).add(0, .15f, 0); if (tEstado < .1f) { buscaLado(f); foco.set(f); } foco.lerp(f, .2f); plano(foco, pl.yo.yaw + 3.14159f + lado + .12f * (float) Math.sin(t * .4f), 3.4f, .35f); V l = new V(foco), rg = new V(); r.cam.rot.look(new V(foco).sub(r.cam.pos)); r.cam.rot.rot(1, 0, 0, rg); l.mad(rg, -1.05f); r.cam.lookAt(l); r.cam.fov = .95f; r.focus = r.cam.pos.dist(f); if (pl.yo.estado == Actor.PIE) pl.yo.pone(hecha[0] ? "ganar" : "quieto", 1f); pl.yo.quiere.set(0, 0, 0);  despeja(pl.yo, foco, r.cam.pos); }
 
     // -------------------------------------------------------------------------------- title set ----
 

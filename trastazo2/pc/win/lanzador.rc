@@ -2,5 +2,5 @@
 #include <windows.h>
 1 ICON "../res/trastazo2.ico"
 1 RT_MANIFEST "lanzador.manifest"
-1 VERSIONINFO FILEVERSION 2,0,0,0 PRODUCTVERSION 2,0,0,0 FILEOS VOS_NT_WINDOWS32 FILETYPE VFT_APP
-{ BLOCK "StringFileInfo" { BLOCK "0C0A04B0" { VALUE "FileDescription", "Trastazo 2" VALUE "ProductName", "Trastazo 2" VALUE "FileVersion", "2.0" VALUE "ProductVersion", "2.0" VALUE "OriginalFilename", "Trastazo2.exe" } } BLOCK "VarFileInfo" { VALUE "Translation", 0x0C0A, 1200 } }
+1 VERSIONINFO FILEVERSION 2,1,0,0 PRODUCTVERSION 2,1,0,0 FILEOS VOS_NT_WINDOWS32 FILETYPE VFT_APP
+{ BLOCK "StringFileInfo" { BLOCK "0C0A04B0" { VALUE "FileDescription", "Trastazo 2" VALUE "ProductName", "Trastazo 2" VALUE "FileVersion", "2.1" VALUE "ProductVersion", "2.1" VALUE "OriginalFilename", "Trastazo2.exe" } } BLOCK "VarFileInfo" { VALUE "Translation", 0x0C0A, 1200 } }

@@ -21,7 +21,7 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 | `gamejolt-cabecera-2000x500.jpg` | Game Jolt: *Header* |
 | `trastazo2.gif` | Las dos: dentro de la descripción o con las capturas |
 | `trastazo2-trailer.mp4` | Tráiler oficial, 1080p a 60 imágenes por segundo, 56 segundos. Súbelo a YouTube y pega el enlace en las dos webs |
-| `../capturas/*.jpg` | Capturas. Orden: anuncio, balcon, luna, castillo, pirata, neon, repe, libre |
+| `../capturas/*.jpg` | Capturas. Orden: anuncio, estreno, balcon, resenas, luna, vestuario, castillo, directores, pirata, carteles, neon, libre |
 
 ## El tráiler en YouTube
 
@@ -47,7 +47,7 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 1. Entra en <https://gamejolt.com/dashboard/games/add>.
 2. **Name:** `Trastazo 2` · **Genre:** Action · **Engine:** Other / propio.
 3. Pega la descripción y sube miniatura, cabecera, capturas y vídeo.
-4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.0.0` y sube los tres archivos.
+4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.1.0` y sube los tres archivos.
 5. **Maturity:** violencia de dibujos animados y sangre de mentira que se puede quitar en Ajustes. Contesta con eso al cuestionario.
 6. Publica cuando lo hayas probado.
 
@@ -67,6 +67,9 @@ Pulsa TRASTAZO y suelta el cuerpo: la física hace el resto. Atraviesa cristales
 QUÉ TIENE
 - 5 películas: el Oeste, una ciudad de neón, un castillo, una base lunar y una isla pirata.
 - 20 escenas y 60 claquetas por conseguir.
+- Vestuario: cambia el cuerpo, el pelo, el casco, el traje, los colores, la voz y el nombre de tu especialista.
+- 6 directores, cada uno con sus gustos y su forma de rodar.
+- Estrena tus películas: elige título y cartel, míralas enteras y lee las notas y las reseñas.
 - Combos, taquilla y récords.
 - Coches, un rover lunar y cañones en los que cabes tú.
 - Repetición a cámara lenta con cámaras de cine.
@@ -96,6 +99,9 @@ Press TRASTAZO to let your body go limp and let physics do the rest. Smash throu
 FEATURES
 - 5 movies: the Wild West, a neon city, a castle, a Moon base and a pirate island.
 - 20 scenes with 60 goals.
+- Wardrobe: change your stuntman's body, hair, helmet, suit, colours, voice and name.
+- 6 directors, each with their own taste and filming style.
+- Release your movies: pick a title and a poster, watch them in full and read the scores and reviews.
 - Combos, box office and records.
 - Cars, a Moon rover and cannons you can fit inside.
 - Slow-motion replays with movie cameras.
@@ -114,6 +120,37 @@ WASD move, mouse camera, Space jump and climb, Q go limp, click punch or throw, 
 The game is in Spanish. Made with the help of AI.
 If something breaks, tell me in the comments, with your phone or graphics card model.
 ```
+
+## Texto de la actualización 2.1
+
+Para el *devlog* de Itch.io y la publicación de Game Jolt. Si ya habías publicado la 2.0, cambia los tres archivos por los nuevos.
+
+```
+Trastazo 2.1: ¡al cine!
+
+- VESTUARIO: cambia el cuerpo, el pelo, el casco, las gafas, la capa, el traje, los colores, la voz y el nombre de tu especialista.
+- DIRECTORES: seis para elegir. Cada uno premia un tipo de trastazo y rueda a su manera.
+- ESTRENO: rueda las cuatro escenas de una película, ponle título y elige el cartel.
+- NOTAS Y RESEÑAS: Rotten Trastazos, Metacríptico y Palomitómetro opinan de lo que has hecho.
+- CINE: mira tu película entera, con títulos, cámara lenta y créditos, y guarda el cartel como imagen.
+
+Tu partida de la 2.0 sirve. Para estrenar una película tienes que volver a rodar sus escenas.
+```
+
+```
+Trastazo 2.1: off to the movies!
+
+- WARDROBE: change your stuntman's body, hair, helmet, glasses, cape, suit, colours, voice and name.
+- DIRECTORS: six to choose from. Each one rewards a kind of crash and films in their own style.
+- PREMIERE: shoot the four scenes of a movie, name it and pick its poster.
+- SCORES AND REVIEWS: Rotten Trastazos, Metacríptico and Palomitómetro judge what you did.
+- CINEMA: watch your whole movie, with titles, slow motion and credits, and save the poster as a picture.
+
+Your 2.0 save still works. To release a movie you need to shoot its scenes again.
+```
+
+Los nombres de las webs de notas son parodias. No los cambies por los reales ni uses sus logotipos: son marcas registradas.
+El tráiler es de la 2.0: lo que enseña sigue siendo verdad, pero no salen las novedades.
 
 ## Antes de poner la página en público
 
