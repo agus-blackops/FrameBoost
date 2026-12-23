@@ -10,18 +10,33 @@ l4 esc=lu1 t0=5.6 dur=.5 vel=0:.8 az=.1 d=5 al=-1.8
 l5 esc=pi4 t0=17.5 hasta=30 dur=.5 vel=0:.8 az=1.9 d=7 al=-.6
 s07 esc=ne1 t0=5.3 dur=1.5 az=2.8,2.55 d=8,6.6 al=.3,.6 fov=.85
 s08 esc=ne1 t0=7.55 dur=2 vel=0:.6,.4:.25,1.4:.3,2:.8 cam=2.6,1.6,-39.5,2.2,1.2,-40.5 fov=.95
-s09 esc=oe3 t0=10.6 dur=2.2 vel=0:.7,.6:.5,2:.8 cam=-2.4,.9,31,-3.4,.9,32 fov=.95
+s09 esc=oe3 hasta=18 t0=9.62 dur=2.2 vel=0:.45,.8:.4,2:.7 cam=-3.4,.7,33.5,-3.0,.9,35.5 fov=1.0
 s10 esc=ca1 t0=1.2 dur=2 vel=0:.6,.5:.5,2:.6 cam=1.5,.7,10.5 fov=.95,.5
 s11 esc=lu2 t0=4.0 dur=2 vel=0:.9 az=-.6,-.9 d=6.6,5.6 al=.2 fov=.9
 s12 esc=ca1 t0=5.2 dur=2 vel=0:.6 az=1.9,1.6 d=2.8,2.4 al=1.2
 s13 esc=pi4 hasta=30 t0=19.8 dur=2 vel=0:.6 az=-1.3,-1.1 d=5,4.2 al=1.3
-s14 esc=oe3 t0=12.7 dur=2 vel=0:.9 az=2.3,2.5 d=4 al=.8
+s14 esc=pi3 hasta=12 t0=5.5 dur=2 vel=0:.7 az=.9,.6 d=3.4,2.8 al=.3 fov=.85
 s15 esc=ca3 hasta=22 t0=10.85 dur=2.35 vel=0:.6,1:.5,2:.6 cam=-1.5,.8,-3 fov=1,.5
-s16 esc=ne4 hasta=32 t0=23.6 dur=1.1 vel=0:.7 cam=-6.5,.7,8.5 fov=.9
-s17 esc=ne4 hasta=32 t0=9.1 dur=1 vel=0:.8 az=.4 d=3.8 al=.4
+s16 esc=ne4 hasta=14 t0=9.22 dur=1.1 vel=0:.5 az=.75,.55 d=6,5.4 al=.2 fov=.95
+s17 esc=ne4 hasta=14 t0=4.0 dur=1 vel=0:.8 az=.6 d=4.2 al=.5 fov=.9
 s18 esc=pi1 modo=1 t0=6.0 dur=2.3 vel=0:.55,1.2:.4,2:.5 cam=-22.5,1.1,6 fov=.9
 s19 esc=libre:lluvia hasta=7 t0=1.75 dur=2 vel=0:.75 cam=1.6,1.0,8,1.4,1.0,7.2 foco=1,2.4,1 fov=1.05
 s20 esc=ne3 t0=3.7 dur=1 vel=0:.8 az=1.0,.6 d=6 al=.3
 s21 esc=oe4 t0=2.6 dur=1 vel=0:.6 cam=-4.5,13.2,-27.5 fov=1
 s22 esc=libre:heroe hasta=5 t0=1.0 dur=4 vel=0:.6 az=.1,-.1 d=6.5,5.2 al=-.45 sube=.2 fov=.8 dof=.35
 s23 esc=lu1 t0=8.5 dur=1.05 vel=0:.8 az=0,-.35 d=5.8,5 al=.2 fov=.9
+s24 esc=pi3 hasta=40 t0=29.86 dur=1.9 vel=0:.45,1:.35,1.9:.5 cam=-6.5,1.0,28.5,-7,1.2,29 fov=1
+# the studio: clothes (posa), directors (posa) and reviews (ficha). casa = a folder with a film already released (test/Rodaje.java makes them)
+r1 esc=posa:oeste ropa=fornido,corto,vaquero,bigote,nada,liso,grave,d42a1e,7a4a28,f6f2e8,7a4a28,d89a70,4a2a14,3a7aaa gesto=ganar dur=.5 ini=1.1 az=.25,.1 d=3.6,3.2 al=.1 fov=.75
+r2 esc=posa:neon ropa=menudo,cresta,nada,sol,nada,rayo,aguda,26262a,e8408a,28b4c8,e8408a,b87a50,3ab0e0,3a7aaa gesto=baile dur=.5 ini=1.3 az=-.3,-.15 d=3.6,3.2 al=-.2 fov=.75 cara=1.5
+r3 esc=posa:castillo ropa=fornido,melena,vikingo,barba,capa,aros,grave,2ea85a,d42a1e,d8b878,7a4a28,e8b48c,b0441c,3e7a4a gesto=ganar dur=.5 ini=1.6 az=.5,.35 d=3.7,3.3 al=.0 fov=.75
+r4 esc=posa:luna ropa=normal,rapado,pollo,nada,cohete,galaxia,marciana,4a4ac8,e8408a,f6f2e8,f6b21c,e8b48c,4a2a14,3a7aaa gesto=baile dur=.5 ini=5 az=-.35,-.2 d=3.6,3.2 al=.1 fov=.75 luz=.22
+r5 esc=posa:pirata ropa=normal,rapado,sandia,sol,alas,hawai,normal,28b4c8,f6b21c,e8408a,f6f2e8,d89a70,4a2a14,3a7aaa gesto=saludo dur=.5 ini=1.2 az=.3,.15 d=3.6,3.2 al=.0 fov=.75
+d1 esc=posa:oeste dir=pilar gesto=megafono dur=.5 ini=1.2 az=.5,.35 d=2.3,2.0 al=.1 sube=1.4 fov=.7
+d2 esc=posa:neon dir=rita gesto=guardia dur=.5 ini=1.2 az=-.5,-.3 d=2.2,1.8 al=-.2 sube=1.4 fov=.75 giro=.08,.05 cara=2.5
+d3 esc=posa:luna dir=greta gesto=quieto dur=.5 ini=5 az=.0 d=1.7,1.6 al=.0 sube=1.5 fov=.6 luz=.3
+d4 esc=posa:castillo dir=simon gesto=quieto dur=.5 ini=1.0 az=0 d=2.6,2.45 al=.0 sube=1.4 fov=.6
+d5 esc=posa:pirata dir=paco gesto=saludo dur=.5 ini=1.2 az=.3,.2 d=2.2,2.3 al=.3 sube=1.4 fov=.85 giro=-.09,-.04
+d6 esc=posa:oeste dir=bruno gesto=ganar dur=1 ini=1.3 vel=.8 az=.15,.0 d=3.0,3.5 al=-.2 sube=1.3 fov=.85 bum=.02,-2.4,.5,3.5,1.2,.25,2.6,.5,4.5,1.3
+f1 esc=ficha:pirata casa=build/trailer/buena dur=2.6
+f2 esc=ficha:luna casa=build/trailer/mala dur=2.6

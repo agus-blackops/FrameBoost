@@ -90,4 +90,15 @@ public final class Puente {
         while (p.rep.reloj < hasta) { if (heroe && quieto == 0 && p.yo.estado == Actor.PIE) r.mira(0, 40); r.paso(); }
     }
     public static float ANDA = 34;
+    /** The star alone on the set of a film, dressed (names of Vestuario.Look.guarda) or replaced by a director, doing something. */
+    public static void posa(Juego j, String peli, String ropa, String dir, String gesto) {
+        for (Peliculas.Pelicula p : Peliculas.TODAS) if (p.id.equals(peli)) j.peli = p; j.directores(); for (int i = 0; i < 9 && j.estado != Juego.DIRECTORES; i++) j.cuadro(1 / 30f); Actor y = j.pl.yo;
+        if (dir != null) j.miraA(Directores.dame(dir)); else { Vestuario.Look l = new Vestuario.Look(); l.original(); if (ropa != null) l.lee(ropa); Vestuario.viste(y.dib, j.r, l); } y.pone(gesto, 99);
+    }
+    public static float[] entrada(Juego j) { return new float[]{j.pl.entrada.x, j.pl.entrada.y, j.pl.entrada.z, j.pl.entradaYaw}; }
+    public static void bum(Juego j, float x, float y, float z, float k) { j.pl.explota(x, y, z, k, false); }
+    /** Time goes by on the set with nobody at the controls. */
+    static float ac;
+    public static void vive(Juego j, float dt) { j.pl.yo.quiere.set(0, 0, 0); j.pl.yo.quiereYaw = j.pl.yo.yaw = j.pl.entradaYaw + 3.1416f; j.pl.esp.letreros.clear(); ac += dt; while (ac >= 1 / 60f) { ac -= 1 / 60f; j.pl.paso(1 / 60f); } j.pl.dibuja(dt, ac * 60); }
+    public static void ficha(Juego j, String peli) { for (Peliculas.Pelicula p : Peliculas.TODAS) if (p.id.equals(peli)) { j.peli = p; j.ficha(p); } }
 }
