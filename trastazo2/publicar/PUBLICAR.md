@@ -20,8 +20,16 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 | `gamejolt-miniatura-1920x1080.jpg` | Game Jolt: *Thumbnail* |
 | `gamejolt-cabecera-2000x500.jpg` | Game Jolt: *Header* |
 | `trastazo2.gif` | Las dos: dentro de la descripción o con las capturas |
-| `trastazo2-trailer.mp4` | Súbelo a YouTube y pega el enlace |
+| `trastazo2-trailer.mp4` | Tráiler oficial, 1080p a 60 imágenes por segundo, 56 segundos. Súbelo a YouTube y pega el enlace en las dos webs |
 | `../capturas/*.jpg` | Capturas. Orden: anuncio, balcon, luna, castillo, pirata, neon, repe, libre |
+
+## El tráiler en YouTube
+
+- **Título:** `Trastazo 2 | Tráiler oficial | OUT NOW`
+- **Descripción:** `Tú te caes. Ellos graban. 5 películas, 20 escenas y un especialista sin suerte. Gratis en itch.io y Game Jolt:` y debajo los enlaces de tus dos páginas.
+- **Miniatura:** `gamejolt-miniatura-1920x1080.jpg`.
+- Acaba diciendo «OUT NOW»: ponlo en público el mismo día que las páginas, no antes.
+- La música y los efectos son del propio juego, así que no debería haber reclamaciones de derechos por el sonido.
 
 ## Itch.io
 
@@ -124,4 +132,4 @@ bash pc/build.sh         # Linux y macOS
 bash pc/windows.sh       # Windows con Java incluido
 ```
 
-Las portadas salen de `test/run.sh Hornea portada` + `tools/portadas.py`, y el vídeo de `test/run.sh Video` + `tools/trailer.sh`.
+Las portadas salen de `test/run.sh Hornea portada` + `tools/portadas.py`, el GIF de `test/run.sh Video` + `tools/gif.sh` y el tráiler de `tools/trailer.sh carpeta`.

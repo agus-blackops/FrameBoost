@@ -86,6 +86,13 @@ bash test/run.sh Oido            # nivel, silencios y saturación de cada sonido
 bash test/ventana.sh carpeta     # abre la versión de PC empaquetada y juega con ratón y teclado reales
 ```
 
+## El tráiler
+
+`bash tools/trailer.sh carpeta` lo rehace entero en `publicar/trastazo2-trailer.mp4`: un robot juega cada escena, `test/Trailer.java`
+la vuelve a filmar desde los planos de `tools/trailer.txt`, `test/Banda.java` toca la música con los instrumentos del juego y
+`tools/montaje.py` corta, rotula y mezcla. Los símbolos de itch.io y Game Jolt (`tools/marcas/`) vienen de Simple Icons (CC0) y son
+marcas de sus propietarios.
+
 **Lo que no está probado:** un móvil de verdad y una tarjeta gráfica de verdad. Todo se ha comprobado con una GPU por
 software (Mesa llvmpipe). La parte de Android que habla con OpenGL se ejecuta en las pruebas y da la misma imagen que la
 de PC, pero los toques, el sonido y la velocidad en un teléfono están sin medir. Si la app falla al abrirse, enseña el

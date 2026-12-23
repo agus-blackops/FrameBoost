@@ -18,4 +18,42 @@ public final class Puente {
         if (j.pl == null) return null; for (wallop.phys.Body b : j.pl.w.bodies) { float s = b.px + b.py + b.pz + b.vx + b.vy + b.vz + b.wx + b.wy + b.wz + b.qx + b.qy + b.qz + b.qw; if (s != s || Float.isInfinite(s)) return "NaN en " + b.user; if (b.type != wallop.phys.Body.STATIC && Math.abs(b.px) + Math.abs(b.pz) > 2000) return "se fue lejos: " + b.user + " " + b.px + " " + b.py + " " + b.pz; float v = b.vx * b.vx + b.vy * b.vy + b.vz * b.vz; if (v > 150 * 150) return "va a " + Math.sqrt(v) + " m/s: " + b.user; }
         for (Actor a : j.pl.actores) for (float f : a.dib.bones) if (f != f) return "hueso NaN en " + a.ficha.nombre; float c = j.r.cam.pos.x + j.r.cam.pos.y + j.r.cam.pos.z + j.r.cam.rot.x + j.r.cam.rot.w; return c != c ? "camara NaN" : null;
     }
+    public static java.util.List<Actor> gente(Juego j) { return j.pl.actores; }
+    /** The camera at an angle, distance and height from f, in front of whatever wall there is. */
+    public static void plano(Juego j, V f, float az, float d, float al) { V p = new V((float) Math.sin(az) * d, al, (float) Math.cos(az) * d); float l = p.len(); wallop.phys.World.Hit h = j.pl.w.ray(f.x, f.y, f.z, p.x / l, p.y / l, p.z / l, l + .3f, Atrezo.C_FIJO, null); if (h != null) p.mul(Math.max(.6f, h.t - .35f) / l); j.r.cam.pos.set(f).add(p.x, p.y, p.z); if (j.pl.w.water > -1e8f) j.r.cam.pos.y = Math.max(j.r.cam.pos.y, j.pl.w.water + .25f); }
+    public static void libre(Juego j, String e) { for (Peliculas.Pelicula p : Peliculas.TODAS) if (p.id.equals(e)) j.libre(p); }
+
+    /** Writes down every sound of the take with its real volume and pitch, so that it can be mixed again in slow motion. */
+    public static final class Oreja {
+        private final java.util.ArrayList<String> n = new java.util.ArrayList<String>(); private final java.util.ArrayList<float[]> d = new java.util.ArrayList<float[]>(); private final Juego j;
+        private static java.lang.reflect.Field campo(Object o, String k) throws Exception { java.lang.reflect.Field f = o.getClass().getDeclaredField(k); f.setAccessible(true); return f; }
+        @SuppressWarnings("unchecked") public Oreja(Juego j) throws Exception {
+            this.j = j; final java.lang.reflect.Field f = campo(j.son, "s"); final java.util.HashMap<String, float[]> v = (java.util.HashMap<String, float[]>) f.get(j.son); if (v.getClass() != java.util.HashMap.class) return;
+            f.set(j.son, new java.util.HashMap<String, float[]>(v) { @Override public float[] get(Object k) { float[] x = super.get(k); if (x == null) return null; x = x.clone(); n.add((String) k); d.add(x); return x; } });
+        }
+        public void apunta(float t, java.util.List<String> nombre, java.util.List<float[]> oido) {
+            try {
+                ((java.util.Map<?, ?>) campo(j.son, "ultimo").get(j.son)).clear(); float[][] s = (float[][]) campo(j.son.m, "s").get(j.son.m); float[] vi = (float[]) campo(j.son.m, "vi").get(j.son.m), vd = (float[]) campo(j.son.m, "vd").get(j.son.m), paso = (float[]) campo(j.son.m, "paso").get(j.son.m);
+                for (int i = 0; i < d.size(); i++) for (int k = 0; k < s.length; k++) if (s[k] == d.get(i)) { nombre.add(n.get(i)); oido.add(new float[]{t, vi[k], vd[k], paso[k]}); s[k] = null; }
+                n.clear(); d.clear();
+            } catch (Exception e) { throw new RuntimeException(e); }
+        }
+    }
+    /** A mess made for the trailer in a free set, with things from the catalogue: libre:heroe (nobody looks at the explosions) and libre:lluvia (it rains pianos). */
+    public static void lio(final Juego j, String que, final float hasta, final java.util.List<float[]> oido, final java.util.List<String> nombre) throws Exception {
+        final boolean heroe = !que.equals("libre:lluvia"); libre(j, heroe ? "oeste" : "castillo"); for (int i = 0; i < 400 && j.estado != Juego.RODANDO; i++) j.cuadro(1 / 30f); final Plato p = j.pl; final Robot r = new Robot(j); final Oreja o = new Oreja(j); final java.util.Random az = new java.util.Random(4);
+        for (Actor a : new java.util.ArrayList<Actor>(p.actores)) if (a != p.yo) { if (p.w.bodies.contains(a.cap)) p.w.remove(a.cap); p.actores.remove(a); } final float quieto = que.equals("libre:quieto") ? 1 : 0, x0 = heroe ? 0 : 1, z0 = quieto > 0 ? 20 : (heroe ? 2 : 1); p.yo.cap.teleport(x0, Actor.ALTO + .1f, z0); p.yo.pos.set(x0, .1f, z0);
+        final float[][] bum = {{1.3f, -3.4f, -13, 1.3f}, {1.6f, 3.6f, -10.5f, 1.3f}, {1.9f, -3.2f, -8, 1.3f}, {2.2f, 3.4f, -6, 1.3f}, {2.5f, -3.3f, -4, 1.3f}, {2.8f, 3.2f, -1.6f, 1.4f}, {3.1f, .5f, 0, 1.3f}};
+        if (quieto > 0) { } else if (heroe) {
+            for (int i = 0; i < bum.length - 1; i++) { float[] b = bum[i]; p.pon("caja", b[1] + .9f, 0, b[2], .4f); p.pon("caja", b[1] - .8f, 0, b[2] + .3f, 1); p.pon("barril", b[1], 0, b[2] + .9f, 0); p.pon("bidon", b[1], 0, b[2] - .3f, 0); } String[] t = {"bandido", "vaquero", "vaquera", "bandido", "tabernero"}; for (int i = 0; i < 5; i++) p.gente(t[i], (i % 2 * 2 - 1) * (2.2f + i * .25f), 0, -13.5f + i * 2.5f, .3f * i);
+        } else { String[] t = {"caballero", "aldeano", "aldeana", "caballero", "aldeano", "caballero", "aldeana", "aldeano", "caballero", "aldeana"}; for (int i = 0; i < 10; i++) { float a = i * .628f + .2f, d = 3.2f + i % 3 * 1.3f; p.gente(t[i], x0 + (float) Math.sin(a) * d, 0, z0 + (float) Math.cos(a) * d, a + 3.1416f); } }
+        if (heroe) for (int i = 0; i < 30; i++) { p.yo.yaw = p.yo.quiereYaw = 3.1416f; j.cuadro(1 / 60f); } p.rep.limpia(p); final int[] n = {0}; final String[] cosas = {"piano", "sandia", "yunque", "cofre", "nevera", "piano", "sandia", "bola", "piano", "maceta", "sandia", "yunque", "piano", "cofre", "sandia", "piano", "nevera", "sandia"};
+        r.luego = new Runnable() { public void run() {
+            float t = p.rep.reloj; if (heroe) { while (quieto == 0 && n[0] < bum.length && t >= bum[n[0]][0]) { float[] b = bum[n[0]++]; float z = n[0] == bum.length ? p.yo.pos.z - 2.1f : b[2]; p.explota(b[1], .5f, z, b[3], false); } }
+            else while (n[0] < cosas.length && t >= .5f + n[0] * .17f) { float a = n[0] * 2.4f, d = 1.6f + n[0] % 5 * .9f; Cosa c = p.pon(cosas[n[0]], x0 + (float) Math.sin(a) * d, 21, z0 + (float) Math.cos(a) * d, a); c.b.wake(); c.b.vy = -9; c.b.wx = az.nextFloat() * 4 - 2; c.b.wz = az.nextFloat() * 4 - 2; n[0]++; }
+            o.apunta(t, nombre, oido); } };
+        if (heroe && quieto == 0) { float s = j.ui.s; r.mira(0, 40); j.in.echa(wallop.Entrada.ABAJO, 1, 190 * s, 520 * s); r.paso(); j.in.echa(wallop.Entrada.MUEVE, 1, 190 * s, (520 - ANDA) * s); }
+        while (p.rep.reloj < hasta) { if (heroe && quieto == 0 && p.yo.estado == Actor.PIE) r.mira(0, 40); r.paso(); }
+    }
+    public static float ANDA = 34;
 }
