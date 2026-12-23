@@ -37,6 +37,8 @@ aplicación y se instala al lado de la 1.2.
 * **Humo, fuego y agua:** salen de una simulación de fluidos en 3D hecha antes y reciben la luz de la escena. El agua deja ver
   el fondo, refleja el decorado, hace espuma en la orilla y ondas donde cae algo.
 
+![Antes y después](capturas/antes_despues.jpg)
+
 La partida, los trajes, las tomas y las películas de la 2.1 siguen sirviendo, y las películas se ven con el motor nuevo.
 
 ## Novedades de la 2.1

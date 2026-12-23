@@ -9,7 +9,7 @@ public class Guion {
     static Juego j; static boolean dedo = false; static float dt = 1 / 30f;
     static void pasa(float s) { for (float t = 0; t < s; t += dt) { j.cuadro(dt); if (GL.gl.error() != 0) throw new RuntimeException("GL error"); } }
     public static void main(String[] a) throws Exception {
-        int W = Integer.getInteger("w", 1280), H = Integer.getInteger("h", 720); Sin.open(W, H); final Plataforma b = Plataforma.p; dedo = Boolean.getBoolean("touch");
+        wallop.gfx.Rebote.espera = true; int W = Integer.getInteger("w", 1280), H = Integer.getInteger("h", 720); Sin.open(W, H); final Plataforma b = Plataforma.p; dedo = Boolean.getBoolean("touch");
         Plataforma.p = new PlataformaPc() { public java.io.File home() { return b.home(); } public boolean touch() { return dedo; } };
         java.io.File f = new java.io.File(b.home(), "partida.txt"); if (!Boolean.getBoolean("keep")) f.delete(); if (Boolean.getBoolean("todo")) { java.util.Properties p = new java.util.Properties(); for (Peliculas.Pelicula q : Peliculas.TODAS) for (Peliculas.Escena e : q.escenas) { p.setProperty("m." + e.id + ".0", "1"); if (e.num % 2 == 0) p.setProperty("m." + e.id + ".1", "1"); p.setProperty("r." + e.id, "" + 1000 * e.num); } p.store(new java.io.FileOutputStream(f), ""); }
         j = new Juego(); j.g.auto = false; j.tamano(W, H, Sin.fbo); j.inicia(); Puente.ciego(j, true); long t0 = System.nanoTime();
