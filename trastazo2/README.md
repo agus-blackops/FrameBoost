@@ -128,9 +128,10 @@ bash test/ventana.sh carpeta     # abre la versión de PC empaquetada y juega co
 
 ## El tráiler
 
-`bash tools/trailer.sh carpeta` lo rehace entero en `publicar/trastazo2-trailer.mp4`: un robot juega cada escena, `test/Trailer.java`
+`bash tools/trailer.sh carpeta` lo rehace entero en `publicar/Trastazo2-Trailer-v2.2.mp4` (la versión va en el nombre): un robot juega cada escena, `test/Trailer.java`
 la vuelve a filmar desde los planos de `tools/trailer.txt`, `test/Banda.java` toca la música con los instrumentos del juego y
-`tools/montaje.py` corta, rotula y mezcla. Los símbolos de itch.io y Game Jolt (`tools/marcas/`) vienen de Simple Icons (CC0) y son
+`tools/montaje.py` corta, rotula y mezcla. Antes hacen falta dos películas ya estrenadas en `build/trailer/buena` y `build/trailer/mala` (para las
+reseñas) y los cinco carteles en `carpeta/carteles`: los hace `test/Rodaje.java` (la mala, con `-Dvago=1`). Los símbolos de itch.io y Game Jolt (`tools/marcas/`) vienen de Simple Icons (CC0) y son
 marcas de sus propietarios.
 
 **Lo que no está probado:** un móvil de verdad y una tarjeta gráfica de verdad. Todo se ha comprobado con una GPU por

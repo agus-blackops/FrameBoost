@@ -20,13 +20,13 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 | `gamejolt-miniatura-1920x1080.jpg` | Game Jolt: *Thumbnail* |
 | `gamejolt-cabecera-2000x500.jpg` | Game Jolt: *Header* |
 | `trastazo2.gif` | Las dos: dentro de la descripción o con las capturas |
-| `trastazo2-trailer.mp4` | Tráiler oficial, 1080p a 60 imágenes por segundo, 56 segundos. Súbelo a YouTube y pega el enlace en las dos webs |
+| `Trastazo2-Trailer-v2.2.mp4` | Tráiler oficial, 1080p a 60 imágenes por segundo, 68 segundos. Súbelo a YouTube y pega el enlace en las dos webs |
 | `../capturas/*.jpg` | Capturas. Orden: anuncio, estreno, balcon, resenas, luna, vestuario, castillo, directores, pirata, carteles, neon, libre |
 
 ## El tráiler en YouTube
 
 - **Título:** `Trastazo 2 | Tráiler oficial | OUT NOW`
-- **Descripción:** `Tú te caes. Ellos graban. 5 películas, 20 escenas y un especialista sin suerte. Gratis en itch.io y Game Jolt:` y debajo los enlaces de tus dos páginas.
+- **Descripción:** `Tú te caes. Ellos graban. 5 películas, 20 escenas y un especialista sin suerte. Viste a Trasto, elige quién dirige y estrena tu propia película. Gratis en itch.io y Game Jolt:` y debajo los enlaces de tus dos páginas.
 - **Miniatura:** `gamejolt-miniatura-1920x1080.jpg`.
 - Acaba diciendo «OUT NOW»: ponlo en público el mismo día que las páginas, no antes.
 - La música y los efectos son del propio juego, así que no debería haber reclamaciones de derechos por el sonido.
@@ -176,7 +176,7 @@ Your 2.0 save still works. To release a movie you need to shoot its scenes again
 ```
 
 Los nombres de las webs de notas son parodias. No los cambies por los reales ni uses sus logotipos: son marcas registradas.
-El tráiler es de la 2.0: lo que enseña sigue siendo verdad, pero no salen las novedades.
+El tráiler (`Trastazo2-Trailer-v2.2.mp4`) está rodado con la 2.2 y enseña el vestuario, los directores, los carteles y las reseñas. Las portadas y el GIF son de la 2.0.
 
 ## Antes de poner la página en público
 
