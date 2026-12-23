@@ -46,6 +46,12 @@ fuego y agua con más volumen. No busca parecer una película real: los muñecos
 * **Humo, fuego y agua** (`tools/fluidos.py`). Una simulación 3D se hornea en una lámina con 256 fotogramas que guarda hacia
   dónde mira cada punto, el calor y la opacidad, y así cada nube coge el sol, las sombras y las farolas de donde está. El agua lee
   la profundidad de la escena para el color, la orilla y la refracción; en calidad alta también refleja lo que se ve.
+* **Medido** (pantalla de 1280 × 720 dibujada por software, `test/Coste.java`; en una tarjeta gráfica las proporciones cambian): cada
+  cuadro cuesta un 20 % más que en la 2.1 en calidad alta y un 9 % más en la baja. El pie apoyado resbala .09 m/s andando y .38
+  corriendo; en la 2.1, 1.75 y 6.7 (`test/Andar.java`).
+* **El azar de lo que solo se ve o se oye va aparte** (`Plato.AZV`): cambiar un efecto ya no cambia lo que pasa en la escena. Al
+  separarlo se vio que el robot de `test/retos.sh` dependía de una tirada concreta: con otras, a la 2.1 también se le resistían
+  escenas. Ahora repite cada escena hasta 24 tomas con tiradas distintas; las sesenta claquetas salen.
 
 ## Motor Wallop (Java, sin librerías de motor)
 

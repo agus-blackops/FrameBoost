@@ -48,7 +48,9 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 2. **Name:** `Trastazo 2` · **Genre:** Action · **Engine:** Other / propio.
 3. Pega la descripción y sube miniatura, cabecera, capturas y vídeo.
 4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.2.0` y sube los tres archivos.
-5. **Maturity:** violencia de dibujos animados y sangre de mentira que se puede quitar en Ajustes. Contesta con eso al cuestionario.
+5. **Maturity:** `Teen`. Al cuestionario: violencia de dibujos animados, leve; sangre leve y no realista (viene puesta y se quita en
+   Ajustes); alcohol, solo referencias (botellas y un bar de decorado). Lo demás, no: violencia realista, gore, sexo, drogas, tabaco,
+   palabrotas y apuestas (las mesas de póquer son muebles).
 6. Publica cuando lo hayas probado.
 
 ## Frase corta

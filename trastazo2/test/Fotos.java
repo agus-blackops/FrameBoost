@@ -4,6 +4,7 @@ import juego.*;
 public class Fotos {
     static int n; static float cita = -1; static double antes; static float reloj;
     public static void main(final String[] a) throws Exception {
+        wallop.gfx.Rebote.espera = true;
         Sin.open(1920, 1080); final Juego j = new Juego(); j.g.auto = false; j.tamano(1920, 1080, Sin.fbo); j.inicia(); Puente.ciego(j, true); for (int i = 0; i < 12; i++) j.cuadro(1 / 30f);
         for (int q = 1; q < a.length; q++) { final String id = a[q]; for (Peliculas.Pelicula p : Peliculas.TODAS) for (Peliculas.Escena e : p.escenas) if (e.id.equals(id)) {
             Puente.empieza(j, e); final Robot r = new Robot(j); n = 0; antes = 0; cita = -1; reloj = 0;
