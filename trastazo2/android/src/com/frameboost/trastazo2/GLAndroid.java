@@ -8,7 +8,7 @@ import android.opengl.GLES30;
 /** The engine's GL calls on OpenGL ES 3 for Android. */
 final class GLAndroid extends GL {
     private final int[] one = new int[1];
-    public String header() { return "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DArray;\nprecision highp sampler2DShadow;\n"; }
+    public String header() { return "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DArray;\nprecision highp sampler2DShadow;\nprecision highp sampler3D;\n"; }
     public String string(int n) { String s = GLES30.glGetString(n); return s == null ? "" : s; }
     private int ver(int o, boolean prog) { if (prog) GLES30.glGetProgramiv(o, 0x8B82, one, 0); else GLES30.glGetShaderiv(o, 0x8B81, one, 0); return one[0]; }
     private int shader(int t, String src, String what) {

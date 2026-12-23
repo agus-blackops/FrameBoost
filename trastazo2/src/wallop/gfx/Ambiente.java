@@ -15,7 +15,9 @@ public final class Ambiente {
     public boolean noche() { return sun[0] + sun[1] + sun[2] < 3.5f; }
     public Ambiente copia() {
         Ambiente o = new Ambiente(); o.sunYaw = sunYaw; o.sunPitch = sunPitch; o.sun = sun.clone(); o.zenith = zenith.clone(); o.horizon = horizon.clone(); o.ground = ground.clone(); o.fog = fog.clone(); o.fogDensity = fogDensity; o.fogBase = fogBase; o.fogFall = fogFall; o.fogStart = fogStart; o.fogSun = fogSun; o.clouds = clouds; o.stars = stars; o.disc = disc; o.halo = halo; o.cloudLight = cloudLight; o.planet = planet.clone(); o.planetColor = planetColor.clone();
-        o.exposure = exposure; o.bloom = bloom; o.saturation = saturation; o.contrast = contrast; o.vignette = vignette; o.ao = ao; o.rays = rays; o.lift = lift.clone(); o.gain = gain.clone(); o.water = water; o.waterColor = waterColor.clone(); o.shadowNear = shadowNear; o.shadowFar = shadowFar; return o;
+        o.exposure = exposure; o.bloom = bloom; o.saturation = saturation; o.contrast = contrast; o.vignette = vignette; o.ao = ao; o.rays = rays; o.lift = lift.clone(); o.gain = gain.clone(); o.water = water; o.waterColor = waterColor.clone(); o.shadowNear = shadowNear; o.shadowFar = shadowFar; o.rebote = rebote; return o;
     }
+    /** Strength of the light that bounces. */
+    public float rebote = 1.45f;
     public float shadowNear = 15f, shadowFar = 62f;
 }

@@ -19,6 +19,8 @@ public final class Renderer {
     /** Size of the 3D image against the screen; the game lowers it when frames take too long. */
     public float scale = 1f;
     public final Camara cam = new Camara();
+    /** Light that bounces around the set. */
+    public final Rebote rebote = new Rebote();
     public Ambiente env = new Ambiente();
     public Lote statics = new Lote();
     public final Lote dyn = new Lote(), glass = new Lote();
@@ -62,6 +64,9 @@ public final class Renderer {
         float dx = x - cam.pos.x, dy = y - cam.pos.y, dz = z - cam.pos.z; l[7] = (r + g + b) * radius * radius / (4f + dx * dx + dy * dy + dz * dz);
     }
 
+    int luces() { return nLights; }
+    float[] luz(int i) { return lights.get(i); }
+
     // ------------------------------------------------------------------------------------- setup ----
 
     private static int prog(String vs, String fs) { String h = GL.gl.header(); return GL.gl.program(h + vs, h + fs); }
@@ -73,7 +78,7 @@ public final class Renderer {
 
     /** Creates everything on the GPU; called again if the phone throws the context away. */
     public void init() {
-        GL g = GL.gl; locs.clear(); fShadow = fScene = 0; shSize = 0; sw = 0;
+        GL g = GL.gl; locs.clear(); rebote.olvida(); fShadow = fScene = 0; shSize = 0; sw = 0;
         String ver = g.string(GL.VERSION), ext = g.string(GL.EXTENSIONS);
         hdr = !ver.contains("ES") || ver.contains("ES 3.2") || ext.contains("EXT_color_buffer_float") || ext.contains("EXT_color_buffer_half_float");
         info = ver + " · " + g.string(GL.RENDERER);
@@ -109,12 +114,13 @@ public final class Renderer {
         ByteBuffer a = ByteBuffer.allocateDirect(S * S * 4), b = ByteBuffer.allocateDirect(S * S * 4);
         for (int i = 0; i < n; i++) {
             Plataforma.Imagen A = Plataforma.p.image("tex/" + Mat.FILE[i] + "_a.jpg"), N = Plataforma.p.image("tex/" + Mat.FILE[i] + "_n.jpg"), M = Plataforma.p.image("tex/" + Mat.FILE[i] + "_m.jpg");
-            int k = A.w / S; a.clear(); b.clear();
+            int k = A.w / S; a.clear(); b.clear(); double m0 = 0, m1 = 0, m2 = 0, m3 = 0;
             for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) {
                 int r = 0, gg = 0, bb = 0, nx = 0, ny = 0, ro = 0, ma = 0, ao = 0;
                 for (int j = 0; j < k; j++) for (int q = 0; q < k; q++) { int o = (y * k + j) * A.w + x * k + q, c = A.argb[o], e = N.argb[o], m = M.argb[o]; r += c >> 16 & 255; gg += c >> 8 & 255; bb += c & 255; nx += e >> 16 & 255; ny += e >> 8 & 255; ro += e & 255; ma += m >> 16 & 255; ao += m >> 8 & 255; }
-                int z = k * k; a.put((byte) (r / z)).put((byte) (gg / z)).put((byte) (bb / z)).put((byte) (ma / z)); b.put((byte) (nx / z)).put((byte) (ny / z)).put((byte) (ro / z)).put((byte) (ao / z));
+                int z = k * k; m0 += (double) r * r; m1 += (double) gg * gg; m2 += (double) bb * bb; m3 += ma; a.put((byte) (r / z)).put((byte) (gg / z)).put((byte) (bb / z)).put((byte) (ma / z)); b.put((byte) (nx / z)).put((byte) (ny / z)).put((byte) (ro / z)).put((byte) (ao / z));
             }
+            double q2 = 1.0 / ((double) k * k * k * k * 65025 * S * S); Rebote.MEDIA[i * 4] = (float) (m0 * q2); Rebote.MEDIA[i * 4 + 1] = (float) (m1 * q2); Rebote.MEDIA[i * 4 + 2] = (float) (m2 * q2); Rebote.MEDIA[i * 4 + 3] = (float) (m3 / ((double) k * k * 255 * S * S));
             a.flip(); b.flip();
             g.bindTexture(GL.TEX2DA, texA); g.sub3D(GL.TEX2DA, 0, 0, 0, i, S, S, 1, GL.RGBA, GL.UBYTE, a);
             g.bindTexture(GL.TEX2DA, texN); g.sub3D(GL.TEX2DA, 0, 0, 0, i, S, S, 1, GL.RGBA, GL.UBYTE, b);
@@ -179,6 +185,7 @@ public final class Renderer {
         cam.update(w / (float) h);
         float cp = (float) Math.cos(env.sunPitch); sun.set((float) Math.sin(env.sunYaw) * cp, (float) Math.sin(env.sunPitch), (float) Math.cos(env.sunYaw) * cp).norm();
         for (Piel.Dibujo d : chars) if (d.extra != null) viento(d);
+        rebote.camX = cam.pos.x; rebote.camY = cam.pos.y; rebote.camZ = cam.pos.z; rebote.mira(this);
         shadows();
         // scene
         g.bindFbo(GL.FBO, fScene); g.viewport(0, 0, sw, sh);
@@ -218,6 +225,7 @@ public final class Renderer {
         g.u3f(u(p, "uSun"), sun.x, sun.y, sun.z); g.u3f(u(p, "uSunCol"), e.sun[0], e.sun[1], e.sun[2]); g.u3f(u(p, "uZen"), e.zenith[0], e.zenith[1], e.zenith[2]); g.u3f(u(p, "uHor"), e.horizon[0], e.horizon[1], e.horizon[2]); g.u3f(u(p, "uGnd"), e.ground[0], e.ground[1], e.ground[2]);
         g.u4f(u(p, "uFog"), e.fog[0], e.fog[1], e.fog[2], e.fogDensity); g.u4f(u(p, "uFog2"), e.fogBase, e.fogFall, e.fogStart, e.fogSun);
         g.u1i(u(p, "uSh"), 2); g.uM4(u(p, "uShM[0]"), 2, shBoth); g.u4f(u(p, "uShP"), 0.7f / shSize, 1.4f / shSize, env.shadowNear, env.shadowFar);
+        g.u1i(u(p, "uG0"), 5); g.u1i(u(p, "uG1"), 6); g.u1i(u(p, "uG2"), 7); rebote.uniformes(this, p, 5); Rebote q = rebote; g.u4f(u(p, "uGO"), q.ox - q.cx * .5f, q.oy - q.cy * .5f, q.oz - q.cz * .5f, q.activo ? q.fuerza : 0); g.u4f(u(p, "uGS"), 1 / (q.cx * Rebote.NX), 1 / (q.cy * Rebote.NY), 1 / (q.cz * Rebote.NZ), .5f); g.u2f(u(p, "uGQ"), quality == 0 ? 0 : 1, e.rebote);
         g.u4fv(u(p, "uLP[0]"), 8, lp); g.u4fv(u(p, "uLC[0]"), 8, lc); g.u1i(u(p, "uLN"), Math.min(nLights, quality == 0 ? 4 : 8));
     }
 
@@ -331,7 +339,7 @@ public final class Renderer {
         if (rays) { in(pRays, "uDep", 4, tDepth); g.u3f(u(pRays, "uSp"), s.x, 1f - s.y, V.smooth(0.15f, 0.7f, fr)); g.drawArrays(GL.TRIANGLES, 0, 3); } else { g.clearColor(0, 0, 0, 1); g.clear(GL.COLOR_BIT); }
         Ambiente e = env; pass(fLdr, sw, sh, pFinal); int p = pFinal;
         in(p, "uTex", 4, tScene); in(p, "uBl", 5, tBl[0]); in(p, "uAo", 6, tAo); in(p, "uRy", 7, tRays); in(p, "uDep", 3, tDepth);
-        g.u4f(u(p, "uP"), e.exposure, e.bloom, aberration, e.vignette); g.u4f(u(p, "uG"), e.saturation, e.contrast, time % 10f, ao ? e.ao : 0f); g.u4f(u(p, "uCi"), grano, cinta, time % 60f, 0); g.u4f(u(p, "uD"), focus, 1.2f, blur, sh / 720f); g.u4f(u(p, "uGr"), fade[0], fade[1], fade[2], fade[3]);
+        g.u4f(u(p, "uP"), e.exposure * (rebote.activo ? rebote.ojo : 1), e.bloom, aberration, e.vignette); g.u4f(u(p, "uG"), e.saturation, e.contrast, time % 10f, ao ? e.ao : 0f); g.u4f(u(p, "uCi"), grano, cinta, time % 60f, 0); g.u4f(u(p, "uD"), focus, 1.2f, blur, sh / 720f); g.u4f(u(p, "uGr"), fade[0], fade[1], fade[2], fade[3]);
         g.u3f(u(p, "uLift"), e.lift[0], e.lift[1], e.lift[2]); g.u3f(u(p, "uGain"), e.gain[0], e.gain[1], e.gain[2]); float rk = e.rays * 0.10f; g.u3f(u(p, "uRc"), e.sun[0] * rk, e.sun[1] * rk, e.sun[2] * rk); g.u4f(u(p, "uPr"), m14, m10, ix, iy); g.u2f(u(p, "uPx"), 1f / sw, 1f / sh);
         g.drawArrays(GL.TRIANGLES, 0, 3);
         pass(target, w, h, pFxaa); in(pFxaa, "uTex", 4, tLdr); g.u2f(u(pFxaa, "uPx"), 1f / sw, 1f / sh); g.drawArrays(GL.TRIANGLES, 0, 3);
