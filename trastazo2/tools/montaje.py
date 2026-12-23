@@ -190,7 +190,7 @@ def sonido():
     x = mus * (g * agacha)[:, None] * 1.25 + np.tanh(efe * .8) * .62; f = np.clip((FIN - .1 - tt) / .8, 0, 1); x *= f[:, None]; print('efectos', n, 'pico', float(np.abs(x).max())); (x * .5).astype('<f4').tofile(f'{D}/mezcla.pcm')
     base = ['ffmpeg', '-hide_banner', '-y', '-f', 'f32le', '-ar', '44100', '-ac', '2', '-i', f'{D}/mezcla.pcm', '-af']; cad = 'highpass=f=28,acompressor=threshold=-20dB:ratio=2.4:attack=15:release=180:makeup=1'
     r = subprocess.run(base + [cad + ',ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr; lufs = float(r.rsplit('I:', 1)[1].split()[0]); sube_db = -14 - lufs; print('sonaba a', lufs, 'LUFS')
-    subprocess.run(base + [f'{cad},volume={sube_db:.2f}dB,aresample=192000,alimiter=limit=0.8:attack=3:release=60:level=false,aresample=48000', '-ar', '48000', f'{D}/mezcla.wav'], check=True, stderr=subprocess.DEVNULL)
+    subprocess.run(base + [f'{cad},volume={sube_db:.2f}dB,aresample=192000,alimiter=limit=0.7:attack=3:release=60:level=false,aresample=48000', '-ar', '48000', f'{D}/mezcla.wav'], check=True, stderr=subprocess.DEVNULL)
 
 if __name__ == '__main__':
     if sys.argv[2] == 'sonido': sonido()
