@@ -8,14 +8,16 @@ import wallop.Plataforma;
 public final class Piel {
     public final String name;
     int count, solid, vao, bv, bi;
+    /** The simple version, for people far away: after the good one. */
+    int count2, solid2;
     private ByteBuffer v, ix; private int nv;
     public Piel(String n) { name = n; }
 
     void load() {
         ByteBuffer b = ByteBuffer.wrap(Plataforma.p.bytes("char/" + name + ".wch")).order(ByteOrder.LITTLE_ENDIAN);
-        b.getInt(); nv = b.getInt(); count = b.getInt(); solid = b.getInt();
+        b.getInt(); nv = b.getInt(); count = b.getInt(); solid = b.getInt(); count2 = b.getInt(); solid2 = b.getInt();
         byte[] a = new byte[nv * 24]; b.get(a); v = ByteBuffer.allocateDirect(a.length).order(ByteOrder.nativeOrder()); v.put(a); v.flip();
-        a = new byte[count * 2]; b.get(a); ix = ByteBuffer.allocateDirect(a.length).order(ByteOrder.nativeOrder()); ix.put(a); ix.flip();
+        a = new byte[(count + count2) * 2]; b.get(a); ix = ByteBuffer.allocateDirect(a.length).order(ByteOrder.nativeOrder()); ix.put(a); ix.flip();
     }
     void upload() {
         if (v == null) load();
@@ -31,6 +33,8 @@ public final class Piel {
     /** One character to draw this frame. */
     public static final class Dibujo {
         public Piel piel; public boolean oculto;
+        /** Always drawn with every detail. */
+        public boolean principal;
         /** Things it wears over the body: they share its bones and colours. */
         public Piel[] extra;
         public final float[] bones = new float[180];       // 15 bones, 3 rows of 4
@@ -40,6 +44,9 @@ public final class Piel {
         final float[] viento = new float[3]; float ax, ay, az, at = -9;
         /** blink, mouth, smile, brow (anger +, fear -) / brows up, wide eyes, look x, look y. */
         public final float[] face = new float[8];
+        /** How closed each hand is (-1: whatever fits what it is doing), left and right. */
+        public final float[] agarra = {-1, -1};
+        final float[] dedos = {.3f, 0, .3f, 0}; float correr;
         public final float[] dmg = new float[16];
         public final float[] tint = {0.10f, 0.08f, 0.07f, 0.8f};
         public int pattern;

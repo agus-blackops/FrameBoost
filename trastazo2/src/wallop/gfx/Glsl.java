@@ -49,10 +49,11 @@ final class Glsl {
         + "  vec4 a = texture(uG0, g); vec3 G, R; if (uGQ.x < 0.5) { G = a.rgb; R = a.rgb; } else { vec4 b = texture(uG1, g), c = texture(uG2, g); vec3 X = vec3(a.w, b.z, c.y), Y = vec3(b.x, b.w, c.z), Z = vec3(b.y, c.x, c.w); G = max(a.rgb + 0.667 * (n.x * X + n.y * Y + n.z * Z), a.rgb * 0.08); R = max(a.rgb + 0.9 * (r.x * X + r.y * Y + r.z * Z), a.rgb * 0.08); }\n"
         + "  vec3 s = skyLite(r, 1.0); float v = clamp(dot(R, vec3(0.3, 0.59, 0.11)) / max(dot(s, vec3(0.3, 0.59, 0.11)), 1e-3) * 1.15 - 0.10, 0.0, 1.0); G = mix(vec3(dot(G, vec3(0.3, 0.59, 0.11))), G, 0.80); amb = mix(amb, G * uGQ.y + amb * 0.13, k); ref = mix(ref, mix(ref * v, R, max(smoothstep(0.15, 0.65, rough), (1.0 - v) * 0.8)), k);\n"
         + "}\n"
+        + "float gSol;\n"
         + "vec3 shade(vec3 p, vec3 n, vec3 gn, vec3 alb, float rough, float metal, float ao, float wrap) {\n"
         + "  vec3 v = normalize(uCam - p); float nv = max(dot(n, v), 0.03); rough = clamp(rough, 0.06, 1.0);\n"
         + "  vec3 f0 = mix(vec3(0.04), alb, metal), dif = alb * (1.0 - metal); float a = rough * rough, a2 = a * a, k = (rough + 1.0) * (rough + 1.0) * 0.125;\n"
-        + "  float sh = dot(gn, uSun) > -wrap - 0.02 ? shadow(p, gn) : 0.0;\n"
+        + "  float sh = dot(gn, uSun) > -wrap - 0.02 ? shadow(p, gn) : 0.0; gSol = sh;\n"
         + "  vec3 c = brdf(n, v, uSun, dif, f0, a2, k, nv, wrap) * uSunCol * sh;\n"
         + "  vec3 r = reflect(-v, n), amb, ref; entorno(p, n, gn, r, rough, amb, ref);\n"
         + "  c += dif * amb * ao; vec3 F = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(max(1.0 - nv, 0.0), 5.0);\n"
@@ -125,23 +126,47 @@ final class Glsl {
         + "vec3 ondea(vec3 p, float ty) { if (ty > 8.5 && ty < 9.5) { float k = clamp((1.38 - p.y) / 0.95, 0.0, 1.0); p.z += k * (0.018 + 0.030 * sin(uTime * 3.1 + p.y * 7.0 + p.x * 5.0) + 0.012 * sin(uTime * 7.3 - p.y * 15.0)); }\n"
         + "  else if (ty > 9.5 && ty < 10.5) { float k = max(abs(p.x) - 0.05, 0.0); p.z += k * (0.16 * sin(uTime * 3.4) - 0.05); p.y += k * k * 0.25 * sin(uTime * 3.4 + 0.6); } return p; }\n"
         + "vec3 sopla(vec3 b, float ty) { if (ty < 8.5 || ty > 9.5) return vec3(0.0); float k = clamp((1.38 - b.y) / 0.95, 0.0, 1.0), f = length(uAire); return uAire * pow(k, 1.3) * 1.5 + vec3(0.0, f * k * 0.10, 0.0) + k * f * 0.16 * vec3(sin(uTime * 17.0 + b.y * 13.0), sin(uTime * 21.0 + b.x * 17.0 + b.y * 9.0), cos(uTime * 15.0 + b.y * 11.0)); }\n"
+        + "float gDobla; vec3 gA, gB, gC;\n"
         + "void skin(vec3 p, vec3 n, out vec3 P, out vec3 N) { vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);\n"
         + "  for (int i = 0; i < 4; i++) { int k = int(aBone[i] + 0.5) * 3; float w = aWei[i]; a += uB[k] * w; b += uB[k + 1] * w; c += uB[k + 2] * w; }\n"
-        + "  vec4 q = vec4(p, 1.0); P = vec3(dot(a, q), dot(b, q), dot(c, q)); N = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)); }\n";
+        + "  vec4 q = vec4(p, 1.0); P = vec3(dot(a, q), dot(b, q), dot(c, q)); N = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)); gA = a.xyz; gB = b.xyz; gC = c.xyz; gDobla = 3.0 - dot(a.xyz, a.xyz) - dot(b.xyz, b.xyz) - dot(c.xyz, c.xyz); }\n";
+    /** Where the edge of a lid is: height angle over the middle of the eye. x: from the inner corner (-1) to the outer (1). */
+    private static final String PARPADO = "uniform vec4 uFace, uFace2;\n"
+        + "float parpado(float x, float bajo) { float sm = max(uFace.z, 0.0), w = uFace2.y, b = uFace.x; if (bajo > 0.5) return -0.62 + sm * 0.17 - 0.10 * w + b * 0.27; float e = 0.56 + 0.26 * w - max(sm - 0.5, 0.0) * 0.16 + uFace.w * (0.26 * x - 0.13); return mix(e, -0.36, b); }\n";
+    /** The face, the lids and the fingers. The marks are left by tools/personajes.py. */
+    private static final String GESTO = PARPADO + "uniform vec4 uDedos;\n"
+        + "void gira(inout vec2 p, inout vec2 n, vec2 c, float a) { float s = sin(a), k = cos(a); vec2 q = p - c; p = c + vec2(q.x * k - q.y * s, q.x * s + q.y * k); n = vec2(n.x * k - n.y * s, n.x * s + n.y * k); }\n"
+        + "void dedos(inout vec3 p, inout vec3 n, float id) {\n"
+        + "  float s = sign(p.x); vec2 cs = s < 0.0 ? uDedos.xy : uDedos.zw, q = vec2(abs(p.x) - 0.185, 1.385 - p.y) * 0.70710678; float t;\n"
+        + "  vec3 a = vec3(q.x + q.y - 0.52, q.y - q.x, -p.z), m = vec3((n.x * s - n.y) * 0.70710678, (-n.y - n.x * s) * 0.70710678, -n.z); float u = a.x;\n"         // along the finger, towards the palm, towards the thumb
+        + "  if (id < 4.5) { vec3 d = id < 1.5 ? vec3(0.093, 0.035, 0.070) : (id < 2.5 ? vec3(0.097, 0.0118, 0.078) : (id < 3.5 ? vec3(0.094, -0.0115, 0.073) : vec3(0.086, -0.0335, 0.057))); float c = cs.x * (0.88 + 0.05 * id);\n"
+        + "    t = d.x + d.z * 0.75; gira(a.xy, m.xy, vec2(t, 0.004), c * 1.10 * smoothstep(t - 0.008, t + 0.008, u)); t = d.x + d.z * 0.46; gira(a.xy, m.xy, vec2(t, 0.004), c * 1.75 * smoothstep(t - 0.010, t + 0.010, u));\n"
+        + "    t = d.x - 0.004; float k = smoothstep(t - 0.014, t + 0.014, u); gira(a.xy, m.xy, vec2(t, 0.006), (c * 1.45 - 0.05) * k); gira(a.xz, m.xz, vec2(t - 0.03, d.y * 0.6), cs.y * d.y * 5.5 * k); }\n"
+        + "  else { vec3 b = vec3(0.026, 0.008, 0.030), e = vec3(0.770, 0.257, 0.584); t = dot(a - b, e); gira(a.xz, m.xz, vec2(0.060, 0.056), -cs.x * 1.15 * smoothstep(0.034, 0.056, t)); t = smoothstep(-0.012, 0.018, t);\n"
+        + "    gira(a.zy, m.zy, b.zy, cs.x * 1.05 * t); gira(a.xz, m.xz, b.xz, (cs.y * 0.30 - cs.x * 0.25) * t); }\n"
+        + "  a.x += 0.52; p = vec3(s * ((a.x - a.y) * 0.70710678 + 0.185), 1.385 - (a.x + a.y) * 0.70710678, -a.z); n = vec3(s * (m.x - m.y) * 0.70710678, -(m.x + m.y) * 0.70710678, -m.z); }\n"
+        + "vec3 gesto(vec3 p, vec4 m, inout vec3 n) { int ty = int(m.y + 0.5); float w = m.w / 255.0, s = sign(p.x);\n"
+        + "  if (ty == 2 || ty == 12 || (ty == 7 && p.y < 1.62 && p.z < -0.02)) {\n"
+        + "    if (ty != 12) { float sm = uFace.z; vec3 d = p - vec3(s * 0.034, 1.530, -0.112), e = p - vec3(s * 0.052, 1.566, -0.100); p += exp(-dot(d, d) * 950.0) * vec3(s * (0.0120 * sm - 0.0100 * uFace.y), 0.0165 * sm, 0.0040 * abs(sm)) + exp(-dot(e, e) * 1500.0) * max(sm, 0.0) * vec3(s * 0.002, 0.0045, -0.0045); }\n"
+        + "    gira(p.zy, n.zy, vec2(0.0, 1.585), (uFace.y * 0.34 - 0.104) * w); }\n"
+        + "  else if (ty == 13) { float u = clamp((abs(p.x) - 0.018) / 0.065, 0.0, 1.0), h = uFace2.x * 0.013 + uFace.w * mix(-0.0125, 0.0070, u); p += vec3(-uFace.w * 0.0045 * (1.0 - u) * s, h, h * 0.45); }\n"
+        + "  else if (ty == 14) { vec3 c = vec3(s * 0.050, 1.612, -0.098), R = vec3(0.0351, 0.0376, 0.0316), q = (p - c) / R; float a = parpado(q.x * s, w) - (w > 0.5 ? -0.663 : 0.611), S = sin(a), K = cos(a); q.yz = vec2(q.y * K - q.z * S, q.z * K + q.y * S); n.yz = vec2(n.y * K - n.z * S, n.z * K + n.y * S); p = c + q * R; }\n"
+        + "  else if (m.w > 0.5 && m.w < 5.5 && abs(p.x) > 0.5) dedos(p, n, m.w);\n"
+        + "  return p; }\n";
     static final String CHAR_VS =
         "layout(location=0) in vec4 aPos; layout(location=1) in vec4 aNor; layout(location=2) in vec4 aBone; layout(location=3) in vec4 aWei; layout(location=4) in vec4 aM;\n"
-        + "uniform mat4 uVP; uniform vec4 uDmg[4];\n" + SKIN
-        + "out vec3 vP, vN, vB, vBN; flat out vec2 vM; out float vAo, vD;\n"
-        + "void main() { vB = aPos.xyz / 8192.0; vBN = aNor.xyz; skin(ondea(vB, aM.y), vBN, vP, vN); vP += sopla(vB, aM.y); vM = aM.xy; vAo = aM.z / 255.0; vD = 0.0;\n"
+        + "uniform mat4 uVP; uniform vec4 uDmg[4];\n" + SKIN + GESTO
+        + "out vec3 vP, vN, vB, vBN, vT; flat out vec3 vM; out float vAo, vD, vDo;\n"
+        + "void main() { vB = aPos.xyz / 8192.0; vBN = aNor.xyz; vec3 n = vBN, b = gesto(vB, aM, n); skin(ondea(b, aM.y), n, vP, vN); vP += sopla(b, aM.y); vM = vec3(aM.xy, aM.w / 255.0); vAo = aM.z / 255.0; vD = 0.0; vDo = max(gDobla, 0.0); vec3 t = cross(n, vec3(0.03 - vB.z, 0.0, vB.x)); vT = vec3(dot(gA, t), dot(gB, t), dot(gC, t));\n"
         + "  for (int i = 0; i < 4; i++) { int k = int(aBone[i] + 0.5); vD += uDmg[k / 4][k - (k / 4) * 4] * aWei[i]; }\n"
         + "  gl_Position = uVP * vec4(vP, 1.0); }\n";
     static final String CHAR_SH_VS =
-        "layout(location=0) in vec4 aPos; layout(location=2) in vec4 aBone; layout(location=3) in vec4 aWei; layout(location=4) in vec4 aM; uniform mat4 uVP;\n" + SKIN
-        + "void main() { vec3 P, N, b = aPos.xyz / 8192.0; skin(ondea(b, aM.y), vec3(0.0), P, N); P += sopla(b, aM.y); gl_Position = uVP * vec4(P, 1.0); }\n";
+        "layout(location=0) in vec4 aPos; layout(location=2) in vec4 aBone; layout(location=3) in vec4 aWei; layout(location=4) in vec4 aM; uniform mat4 uVP;\n" + SKIN + GESTO
+        + "void main() { vec3 P, N, n = vec3(0.0), b = gesto(aPos.xyz / 8192.0, aM, n); skin(ondea(b, aM.y), n, P, N); P += sopla(b, aM.y); gl_Position = uVP * vec4(P, 1.0); }\n";
 
     static final String CHAR_FS =
-        "in vec3 vP, vN, vB, vBN; flat in vec2 vM; in float vAo, vD; out vec4 o;\n"
-        + "uniform sampler2DArray uTA, uTN; uniform vec4 uPal[12]; uniform vec4 uFace, uFace2, uTint; uniform int uPat; uniform float uGlass;\n" + LIGHT
+        "in vec3 vP, vN, vB, vBN, vT; flat in vec3 vM; in float vAo, vD, vDo; out vec4 o;\n"
+        + "uniform sampler2DArray uTA, uTN; uniform vec4 uPal[12]; uniform vec4 uTint; uniform int uPat; uniform float uGlass;\n" + PARPADO + LIGHT
         + "float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }\n"
         + "float star(vec2 p, float r) { float a = atan(p.x, p.y), s = 1.2566; a = mod(a + s * 0.5, s) - s * 0.5; vec2 q = length(p) * vec2(sin(abs(a)), cos(a)); return (dot(q - vec2(0.0, r), normalize(vec2(1.18, 0.36)))); }\n"
         + "float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }\n"
@@ -162,31 +187,44 @@ final class Glsl {
         + "  else if (uPat == 17) { float a = ruido(vB * 9.0) + 0.5 * ruido(vB.zxy * 19.0); vec3 n = mix(c * 0.16, d2 * 0.75, smoothstep(0.0, 0.75, a)); n = mix(n, uPal[6].rgb * 0.8, smoothstep(0.30, 0.95, ruido(vB.yzx * 11.0 + 2.0))); vec2 g = en * 30.0, i = floor(g); float s = fract(sin(dot(i, vec2(12.99, 78.23))) * 43758.5); c = n + step(0.80, s) * smoothstep(0.16 + 0.20 * fract(s * 37.0), 0.02, length(fract(g) - 0.5)) * vec3(1.6, 1.5, 1.3); }\n"
         + "  else if (uPat == 18) { vec2 g = en * 9.0; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = fract(g) - 0.5; float s = fract(sin(dot(floor(g), vec2(12.99, 78.23))) * 437.5), a = atan(f.x, f.y) + s * 6.0; c = mix(c, vec3(0.05, 0.22, 0.09), aa((length(f - vec2(0.16, -0.24)) - 0.17) / 9.0)); c = mix(c, s > 0.5 ? uPal[6].rgb : d3, aa((length(f) - 0.20 - 0.10 * cos(a * 5.0)) / 9.0)); c = mix(c, vec3(0.95, 0.65, 0.10), aa((length(f) - 0.07) / 9.0)); }\n"
         + "  return c; }\n"
+        + "float az(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.99, 78.23)), dot(i + vec2(1.0, 0.0), vec2(12.99, 78.23)), dot(i + vec2(0.0, 1.0), vec2(12.99, 78.23)), dot(i + 1.0, vec2(12.99, 78.23)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n"
+        // a relief of height h (metres) on the surface, from how it changes from one pixel to the next
+        + "vec3 relieve(vec3 n, float h) { vec3 x = dFdx(vP), y = dFdy(vP), a = cross(y, n), b = cross(n, x); float d = dot(x, a); return normalize(abs(d) * n - sign(d) * (dFdx(h) * a + dFdy(h) * b) + n * 1e-12); }\n"
+        // folds of the cloth: they hang from what is above and pile up where the body bends
+        + "float pliegues() { float ax = abs(vB.x), al = (ax - 0.185) * 0.7071 + (1.385 - vB.y) * 0.7071, filo = al - 0.02 - (vB.y - 1.30) * 0.6, brazo = step(0.0, filo) * step(0.17, ax), pierna = smoothstep(0.93, 0.84, vB.y) * (1.0 - brazo), raya = brazo > 0.5 ? 1.0 : smoothstep(0.0, 0.03, abs(vB.y - 0.885)), d = min(vDo * 1.6, 1.0);\n"
+        + "  float l = mix(vB.y, al, brazo), c = brazo > 0.5 ? vB.z + 0.4 * ((ax - 0.185) - (1.385 - vB.y)) : (pierna > 0.5 ? vB.z + (ax - 0.098) * 0.7 : vB.x + vB.z * 0.35); float s = sign(vB.x) * 7.0;\n"
+        + "  float n = az(vec2(l * 26.0 + s, c * 15.0)), m = az(vec2(l * 13.0 - c * 24.0 + s, c * 21.0 + l * 6.0)); float junta = max(exp(-pow((al - 0.27) * 15.0, 2.0)) * brazo, max(exp(-pow((vB.y - 0.49) * 13.0, 2.0)), exp(-pow((vB.y - 0.16) * 15.0, 2.0)) * 0.9) * pierna);\n"
+        + "  float cintura = exp(-pow((vB.y - 1.045) * 15.0, 2.0)) * (1.0 - brazo) * (1.0 - pierna), axila = exp(-pow(al * 11.0, 2.0)) * brazo;\n"
+        + "  float r = sin(l * 205.0 + n * 7.0 + c * 30.0) * 0.5 + 0.5; r *= r; float t = sin((c + l * 0.35 + m * 0.045) * 120.0) * 0.5 + 0.5; t *= t;\n"
+        + "  return (0.0028 * r * clamp(1.9 - fwidth(l) * 260.0, 0.0, 1.0) * (0.10 + junta * 0.75 + cintura * 0.8 + axila * 0.5 + d * 1.5) * (0.35 + 0.65 * m) + 0.0032 * t * (0.22 + 0.55 * axila + 0.5 * cintura) * m + 0.0036 * m) * smoothstep(0.0, 0.05, abs(filo)) * raya; }\n"
         + "void main() {\n"
         + "  int pal = int(vM.x + 0.5), ty = int(vM.y + 0.5); vec3 c = uPal[pal].rgb; float rough = 0.85, metal = 0.0, wrap = 0.12, ns = 0.35, ao = vAo; vec3 n = normalize(vN), bn = normalize(vBN); float em = 0.0;\n"
         + "  if (uGlass > 0.5) { vec3 v = normalize(uCam - vP); float f = 0.06 + 0.94 * pow(max(1.0 - abs(dot(n, v)), 0.0), 3.0); vec3 r = skyLite(reflect(-v, n), 0.05); float s = pow(max(dot(reflect(-v, n), uSun), 0.0), 300.0) * 30.0;\n"
         + "    o = vec4(fogged(r * f + c * uPal[pal].a * 0.6 + uSunCol * s, vP), clamp(uPal[pal].a + f, 0.0, 1.0)); return; }\n"
         + "  float front = step(vB.z, 0.0); int layer = 16;\n"
-        + "  if (ty == 1 || ty == 2) { rough = 0.55; wrap = 0.35; ns = 0.0; }\n"
+        + "  bool piel = ty == 1 || ty == 2 || ty == 14 || ty == 15; if (piel) { rough = 0.50; wrap = 0.16; ns = 0.0; }\n"
         + "  else if (ty == 4) { rough = 0.32; metal = 1.0; layer = 12; ns = 0.15; } else if (ty == 5) { rough = 0.22; layer = 0; ns = 0.05; } else if (ty == 6) { rough = 0.55; layer = 17; ns = 0.3; } else if (ty == 7) { rough = 0.6; wrap = 0.25; }\n"
-        + "  if (ty == 2) {\n"                                                                      // face: brows, mouth, cheeks
-        + "    vec2 q = vB.xy - vec2(0.0, 1.6); float s = sign(q.x), ax = abs(q.x); vec3 lip = c * vec3(0.72, 0.42, 0.40);\n"
-        + "    float fz = smoothstep(-0.02, -0.06, vB.z);\n"
-        + "    c = mix(c, c * vec3(1.0, 0.68, 0.62), fz * 0.55 * smoothstep(0.045, 0.0, length(vec2(ax - 0.068, (q.y + 0.038) * 1.2))));\n"
-        + "    c = mix(c, c * vec3(1.0, 0.74, 0.68), fz * 0.4 * smoothstep(0.03, 0.0, length(vec2(ax, q.y + 0.012))));\n"
-        + "    float br = seg(vec2(ax, q.y), vec2(0.022, 0.062 + uFace.w * 0.016 + uFace2.x * 0.012), vec2(0.080, 0.062 - uFace.w * 0.010 + uFace2.x * 0.012)) - 0.0085 + (ax - 0.022) * 0.05;\n"
-        + "    c = mix(c, uPal[5].rgb * 0.55, aa(br) * fz);\n"
-        + "    vec2 mo = vec2(q.x, q.y + 0.070 - uFace.z * q.x * q.x * 9.0 + 0.0); float op = uFace.y, w = 0.036 + 0.010 * uFace.z - 0.010 * op;\n"
-        + "    float hy = 0.0035 + op * 0.027; float md = length(vec2(max(abs(mo.x) - w + hy, 0.0), mo.y + op * 0.006) * vec2(1.0, w / max(w * 0.5 + hy, 0.001) * 0.5 + 0.5)) - hy;\n"
-        + "    float line = aa(md - 0.0035) * fz; c = mix(c, lip, line); float ins = aa(md) * fz; vec3 inside = vec3(0.16, 0.02, 0.02); if (mo.y > -0.002 + op * 0.010) inside = vec3(0.85, 0.82, 0.76) * step(0.12, op); if (mo.y < -op * 0.020) inside = vec3(0.60, 0.16, 0.15);\n"
-        + "    c = mix(c, inside, ins * smoothstep(0.02, 0.10, op)); rough = mix(rough, 0.35, line);\n"
-        + "  } else if (ty == 3) {\n"                                                                // eyes
-        + "    float s = sign(vB.x); vec2 q = vec2(vB.x - s * 0.050, vB.y - 1.612); vec2 e = q - uFace2.zw; float r = length(e);\n"
-        + "    c = mix(vec3(0.95, 0.94, 0.92), uPal[7].rgb, aa(r - 0.0155)); c = mix(c, vec3(0.02), aa(r - 0.0085)); c = mix(c, uPal[7].rgb * 0.4, aa(abs(r - 0.0150) - 0.0012));\n"
-        + "    float hl = aa(length(e - vec2(-0.005, 0.006)) - 0.0036); em = hl * 1.4; rough = 0.12; ao = mix(0.75, 1.0, smoothstep(0.03, 0.0, abs(q.y)));\n"
-        + "    float lid = 0.024 + uFace2.y * 0.010 - uFace.x * 0.050 + uFace.w * q.x * s * 0.35; float ld = max(q.y - lid, -(q.y + 0.030 - uFace.x * 0.012 - uFace.z * 0.004)); ld = max(-(lid - q.y), -(q.y + 0.027 - uFace.x * 0.010));\n"
-        + "    float L = aa(-ld); c = mix(c, uPal[0].rgb * 0.92, L); em *= 1.0 - L; rough = mix(rough, 0.55, L); c = mix(c, vec3(0.05, 0.03, 0.03), aa(abs(q.y - lid) - 0.0022));\n"
-        + "  } else if (ty == 7) { float st = sin(vB.x * 420.0 + sin(vB.y * 60.0) * 3.0 + vB.z * 130.0) * 0.5 + 0.5; c *= 0.72 + 0.5 * st; }\n"
+        + "  vec3 pelo = vec3(0.0); float alto = 0.0, relieveK = 0.0;\n"
+        + "  if (ty == 2) {\n"                                                                      // face: lips, cheeks, what is seen inside the mouth
+        + "    vec2 q = vB.xy - vec2(0.0, 1.6); float ax = abs(q.x), fz = smoothstep(-0.03, -0.07, vB.z), X = ax / 0.037, dy = vB.y - 1.530;\n"
+        + "    c *= 0.94 + 0.12 * az(vB.xy * 60.0 + vB.z * 40.0); c = mix(c, c * vec3(1.03, 0.66, 0.60), fz * 0.55 * smoothstep(0.045, 0.0, length(vec2(ax - 0.066, (q.y + 0.036) * 1.2))));\n"
+        + "    c = mix(c, c * vec3(1.02, 0.72, 0.66), 0.55 * max(fz * smoothstep(0.030, 0.0, length(vec2(ax, q.y + 0.018))), smoothstep(0.112, 0.130, ax) * step(q.y, 0.05))); c = mix(c, c * vec3(0.86, 0.72, 0.70), fz * 0.25 * smoothstep(0.047, 0.030, length(vec2(ax - 0.050, (q.y - 0.010) * 1.05))));\n"
+        + "    c *= 1.0 - 0.75 * smoothstep(0.0062, 0.0034, length(vec2(ax - 0.0090, (vB.z + 0.1420) * 0.75))) * smoothstep(-0.25, -0.6, bn.y) * step(1.553, vB.y);\n"
+        + "    float lb = dy > 0.0 ? dy - 0.0190 * (1.0 - 0.72 * X * X) + 0.0022 * exp(-ax * ax * 60000.0) : -dy - 0.0205 * (1.0 - 0.80 * X * X); lb = aa(max(lb, (ax - 0.036) * 0.6)) * step(vB.z, -0.098); c = mix(c, c * vec3(0.80, 0.47, 0.45), lb * 0.85); rough = mix(rough - 0.10 * fz * smoothstep(0.05, 0.0, ax), 0.33, lb);\n"
+        + "    float zl = -0.1335 + X * X * 0.0230, dn = smoothstep(0.0085, 0.0145, vB.z - zl) * step(ax, 0.0345) * step(abs(dy), 0.0185) * step(vB.z, -0.045); c = mix(c, vec3(0.085, 0.012, 0.012), dn); ao *= 1.0 - 0.6 * dn; rough = mix(rough, 0.4, dn);\n"
+        + "    alto = (az(vB.xy * 900.0 + vB.z * 700.0) * 0.00010); relieveK = 1.0;\n"
+        + "  } else if (ty == 12) { c = pal == 1 ? vec3(0.86, 0.83, 0.76) : vec3(0.62, 0.17, 0.16); ao *= pal == 1 ? 0.75 : 0.8; rough = 0.25; ns = 0.0; wrap = 0.3; if (pal == 1) c *= 0.80 + 0.20 * smoothstep(0.0, 0.10, abs(fract(atan(vB.x, -(vB.z + 0.082)) * 3.2) - 0.5)); }\n"
+        + "  else if (ty == 3) {\n"                                                                // eyes
+        + "    float s = sign(vB.x); vec2 q = vec2(vB.x - s * 0.050, vB.y - 1.612); vec2 e = q - uFace2.zw; float r = length(e), a = atan(e.y, e.x), k = smoothstep(0.0065, 0.0150, r), pu = 0.0074 - 0.0022 * uFace2.y; vec3 I = uPal[7].rgb;\n"
+        + "    c = mix(vec3(0.93, 0.92, 0.90), vec3(0.86, 0.66, 0.62), 0.55 * smoothstep(0.020, 0.036, length(q)) + 0.35 * smoothstep(-0.018, -0.031, q.x * s));\n"
+        + "    vec3 ir = I * (0.55 + 0.80 * k * smoothstep(0.0165, 0.010, r)) * (0.72 + 0.40 * az(vec2(a * 9.0, r * 60.0)) + 0.22 * sin(a * 31.0 + sin(a * 7.0) * 2.0)) * (1.0 + 0.5 * smoothstep(0.006, -0.012, e.y)); ir = mix(ir, I * 0.16, smoothstep(0.0128, 0.0152, r)); c = mix(c, ir, aa(r - 0.0158)); c = mix(c, vec3(0.008), aa(r - pu));\n"
+        + "    float ed = sin(parpado(q.x * s / 0.0335, 0.0)) * 0.036 - q.y; c *= 0.42 + 0.58 * smoothstep(-0.001, 0.0115, ed); float hl = aa(length(e - vec2(-0.0052, 0.0062)) - 0.0029) + 0.35 * aa(length(e - vec2(0.0050, -0.0062)) - 0.0016); em = hl * 0.9; rough = 0.08; ns = 0.0; ao = mix(0.62, 1.0, smoothstep(0.036, 0.012, length(q)));\n"
+        + "  } else if (ty == 14) { float s = sign(vB.x); vec3 q = (vB - vec3(s * 0.050, 1.612, -0.098)) / vec3(0.0351, 0.0376, 0.0316); float a = atan(q.y, -q.z), e = vM.z > 0.5 ? -0.663 - a : a - 0.611; c *= mix(vec3(0.99, 0.90, 0.88), vec3(1.0), vM.z); c *= 1.0 - 0.28 * exp(-pow((e - 0.62) * 9.0, 2.0)) * (1.0 - vM.z);\n"
+        + "    c = mix(c, vec3(0.045, 0.028, 0.024), (1.0 - smoothstep(0.045, 0.085, e)) * (vM.z > 0.5 ? 0.25 : 1.0)); ao = max(ao, vM.z > 0.5 ? 0.95 : 0.80); }\n"
+        + "  else if (ty == 15) { c = mix(c, vec3(0.95, 0.80, 0.76), 0.45); rough = 0.28; }\n"
+        + "  else if (ty == 13) { c = uPal[5].rgb * (0.45 + 0.45 * az(vec2(vB.x * 620.0 + vB.y * 380.0, vB.y * 90.0))); rough = 0.75; ns = 0.0; }\n"
+        + "  else if (ty == 7) { float g = atan(vB.x, 0.03 - vB.z), on = g + 0.05 * sin(vB.y * 31.0 + g * 3.0), f = fwidth(on), st = az(vec2(on * 58.0, vB.y * 9.0)), fi = az(vec2(on * 170.0, vB.y * 14.0)), k1 = clamp(1.6 - f * 70.0, 0.0, 1.0), k2 = clamp(1.6 - f * 200.0, 0.0, 1.0);\n"
+        + "    float h = 0.5 + (st - 0.5) * k1 * 0.55 + (fi - 0.5) * k2 * 0.65; c *= 0.62 + 0.70 * h; alto = h * 0.0008; relieveK = 1.0; ns = 0.0; rough = 0.62; vec3 T = normalize(vT + vec3(1e-9)); pelo = normalize(T + n * (h - 0.5) * 0.5); }\n"
         + "  else if (pal == 1 || (pal == 2 && uPat == 3) || pal == 3) {\n"                           // clothes
         + "    vec2 q = vB.xy; float arm = step(0.20, abs(q.x));\n"
         + "    if (uPat == 1 && pal == 1) {\n"                                                         // the stuntman's suit
@@ -195,7 +233,7 @@ final class Glsl {
         + "      else { float yo = q.y - 1.335 - abs(q.x) * 0.25; c = mix(c, uPal[2].rgb, aa(-yo) * step(1.2, q.y)); c = mix(c, uPal[3].rgb, aa(abs(yo) - 0.006) * step(1.2, q.y)); c = mix(c, uPal[3].rgb, aa(d) * step(abs(vBN.x), 0.8)); c = mix(c, uPal[2].rgb, aa(d + 0.013) * step(abs(vBN.x), 0.8)); if (front > 0.5) c *= 1.0 - 0.45 * aa(abs(q.x) - 0.0022) * step(q.y, 1.18); }\n"
         + "    } else if (uPat == 2 && pal == 1) { vec2 g = vec2(arm > 0.5 ? (abs(q.x) + 1.385 - q.y) : q.x + vB.z * 0.7, arm > 0.5 ? (abs(q.x) - 1.385 + q.y) : q.y); vec2 k = abs(fract(g * 13.0) - 0.5); c = mix(c, uPal[6].rgb * 0.6, 0.5 * (smoothstep(0.30, 0.34, k.x) + smoothstep(0.30, 0.34, k.y))); c = mix(c, vec3(0.9, 0.85, 0.7), 0.5 * smoothstep(0.47, 0.485, max(k.x, k.y))); }\n"
         + "    else if (uPat == 3 && pal == 1) { float g = arm > 0.5 ? (abs(q.x) + 1.385 - q.y) * 0.7071 : q.y; c = mix(c, vec3(0.86, 0.84, 0.78), aa((abs(fract(g * 13.0) - 0.5) - 0.25) / 13.0)); }\n"
-        + "    else if (uPat == 4) { c = mix(c, c * 1.9, aa((abs(fract(q.x * 34.0 + vB.z * 20.0) - 0.5) - 0.05) / 34.0)); if (front > 0.5 && pal == 1) { float b = length(vec2(q.x - 0.028, mod(q.y, 0.07) - 0.035)) - 0.008; c = mix(c, vec3(0.05), aa(b) * step(q.y, 1.2) * step(0.98, q.y)); } }\n"
+        + "    else if (uPat == 4 && ty == 0) { c = mix(c, c * 1.9, aa((abs(fract(q.x * 34.0 + vB.z * 20.0) - 0.5) - 0.05) / 34.0)); if (front > 0.5 && pal == 1) { float b = length(vec2(q.x - 0.028, mod(q.y, 0.07) - 0.035)) - 0.008; c = mix(c, vec3(0.05), aa(b) * step(q.y, 1.2) * step(0.98, q.y)); } }\n"
         + "    else if (uPat == 5 && pal == 1 && arm < 0.5 && front > 0.5) { float b = length(vec2(q.x, mod(q.y, 0.075) - 0.037)) - 0.0085; c *= 1.0 - 0.35 * aa(abs(abs(q.x) - 0.016) - 0.0015); c = mix(c, vec3(0.9, 0.87, 0.78), aa(b)); }\n"
         + "    else if (uPat == 6 && pal == 3) { vec2 f = vec2(q.x, q.y - 1.18); float d = min(max(abs(f.x) - 0.024, abs(f.y) - 0.105), max(abs(f.y - 0.030) - 0.024, abs(f.x) - 0.075)); c = mix(c, uPal[6].rgb, aa(d)); }\n"
         + "    else if (uPat > 7 && pal == 1) c = traje(c, q, arm, front);\n"
@@ -204,9 +242,13 @@ final class Glsl {
         + "  if (ty == 11) { float a = atan(vB.x, vB.z - 0.02), w = sin(a * 9.0 + sin(vB.y * 46.0) * 0.55 + sin(vB.y * 17.0) * 0.5); c = mix(c, c * 0.30, smoothstep(0.05, 0.35, w)); rough = 0.35; }\n"
         + "  if (ns > 0.0) { vec3 a = abs(bn); vec2 uv = a.x > a.z && a.x > a.y ? vB.zy : (a.y > a.z ? vB.xz : vB.xy); float t = ty == 0 ? 2.2 : 3.2; vec4 N = texture(uTN, vec3(uv * t, float(layer))); vec4 A = texture(uTA, vec3(uv * t, float(layer))); if (ty != 7) c *= mix(1.0, A.g * A.g * 1.25, ty == 4 ? 0.5 : 0.8);\n"
         + "    n = normalize(n + (dFdx(vP) * 0.0) + ((N.r - 0.5) * vec3(n.y, n.z, n.x) + (N.g - 0.5) * vec3(n.z, n.x, n.y)) * 2.0 * ns); }\n"
-        + "  if (ty == 0) { float fo = sin(vB.y * 95.0 + sin(vB.x * 40.0 + vB.z * 33.0) * 2.0) * 0.5 + 0.5; n = normalize(n + vec3(0.0, (fo - 0.5) * 0.10, 0.0)); }\n"
+        + "  if (ty == 0 && vB.y < 1.43) { alto = pliegues(); relieveK = 1.0; } else if (ty == 1) { c *= 0.93 + 0.14 * az(vB.xy * 45.0 + vB.z * 30.0); alto = az(vB.xy * 700.0 + vB.z * 500.0) * 0.00012; relieveK = 1.0; if (vM.z > 0.003) c = mix(c, c * vec3(1.0, 0.76, 0.70), 0.30); }\n"
+        + "  if (relieveK > 0.0) n = relieve(n, alto);\n"
         + "  if (vD > 0.02) { vec3 q = vB * 26.0; float k = sin(q.x + sin(q.y * 1.7)) * sin(q.y * 1.3 + sin(q.z)) * sin(q.z * 1.1 + q.x * 0.6) * 0.5 + 0.5; float m = smoothstep(1.02 - vD, 1.25 - vD, k + 0.15); c = mix(c, uTint.rgb, m * uTint.a); rough = mix(rough, 0.9, m * uTint.a); }\n"
-        + "  c = shade(vP, n, normalize(vN), c, rough, metal, ao, wrap) + em; if (ty <= 2 || ty == 7) { vec3 v = normalize(uCam - vP); float rim = pow(max(1.0 - max(dot(n, v), 0.0), 0.0), 3.0); c += rim * (uZen * 0.35 + uSunCol * 0.05) * ao * (uPal[pal].rgb * 0.6 + 0.4); }\n"
+        + "  c = shade(vP, n, normalize(vN), c, rough, metal, ao, wrap) + em; vec3 v = normalize(uCam - vP); if (piel) { float nl = dot(n, uSun); c += uPal[pal].rgb * vec3(0.85, 0.20, 0.10) * uSunCol * gSol * 0.085 * smoothstep(-0.30, 0.10, nl) * (1.0 - smoothstep(0.10, 0.55, nl)) * ao; }\n"
+        + "  if (dot(pelo, pelo) > 0.5) { vec3 H = normalize(v + uSun); float th = dot(pelo, H), a = sqrt(max(1.0 - th * th, 0.0)), nl = clamp(dot(n, uSun) * 1.5 + 0.35, 0.0, 1.0); th = dot(pelo, normalize(v + vec3(0.0, 1.0, 0.0))); float b = sqrt(max(1.0 - th * th, 0.0));\n"
+        + "    c += (uSunCol * gSol * nl * (0.045 * pow(a, 120.0) + (uPal[pal].rgb * 0.9 + 0.02) * 0.16 * pow(a, 26.0)) + mix(uHor, uZen, 0.5) * (uPal[pal].rgb + 0.05) * 0.30 * pow(b, 22.0)) * ao; }\n"
+        + "  if (ty <= 2 || ty == 7) { float rim = pow(max(1.0 - max(dot(n, v), 0.0), 0.0), 3.0); c += rim * (uZen * 0.35 + uSunCol * 0.05) * ao * (uPal[pal].rgb * 0.6 + 0.4); }\n"
         + "  o = vec4(fogged(c, vP), 1.0);\n"
         + "}\n";
 

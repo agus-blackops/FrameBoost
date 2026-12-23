@@ -184,7 +184,7 @@ public final class Renderer {
         targets();
         cam.update(w / (float) h);
         float cp = (float) Math.cos(env.sunPitch); sun.set((float) Math.sin(env.sunYaw) * cp, (float) Math.sin(env.sunPitch), (float) Math.cos(env.sunYaw) * cp).norm();
-        for (Piel.Dibujo d : chars) if (d.extra != null) viento(d);
+        for (Piel.Dibujo d : chars) { manos(d); viento(d); }
         rebote.camX = cam.pos.x; rebote.camY = cam.pos.y; rebote.camZ = cam.pos.z; rebote.mira(this);
         shadows();
         // scene
@@ -283,9 +283,16 @@ public final class Renderer {
         GL g = GL.gl; int p = pChar;
         g.u4fv(u(p, "uB[0]"), 45, d.bones); g.u4fv(u(p, "uPal[0]"), 12, d.pal); g.u3f(u(p, "uAire"), d.viento[0], d.viento[1], d.viento[2]); g.u4f(u(p, "uFace"), d.face[0], d.face[1], d.face[2], d.face[3]); g.u4f(u(p, "uFace2"), d.face[4], d.face[5], d.face[6], d.face[7]);
         g.u4fv(u(p, "uDmg[0]"), 4, d.dmg); g.u4f(u(p, "uTint"), d.tint[0], d.tint[1], d.tint[2], d.tint[3]); g.u1i(u(p, "uPat"), d.pattern);
-        parte(d.piel, glassPart); if (d.extra != null) for (Piel e : d.extra) parte(e, glassPart);
+        g.u4f(u(p, "uDedos"), d.dedos[0], d.dedos[1], d.dedos[2], d.dedos[3]); float x = d.x - cam.pos.x, y = d.y - cam.pos.y, z = d.z - cam.pos.z, l = (float) Math.sqrt(x * x + y * y + z * z) * cam.fov; boolean lejos = l > (quality == 0 ? 6 : quality == 1 ? 9 : 15) && !d.principal;
+        parte(d.piel, glassPart, lejos); if (d.extra != null) for (Piel e : d.extra) parte(e, glassPart, lejos);
     }
-    private void parte(Piel q, boolean glassPart) { int o = glassPart ? q.solid : 0, n = glassPart ? q.count - q.solid : q.solid; if (n <= 0) return; GL.gl.bindVao(q.vao); GL.gl.drawElements(GL.TRIANGLES, n, GL.USHORT, o * 2); calls++; }
+    private void parte(Piel q, boolean glassPart, boolean lejos) { int c = lejos ? q.count2 : q.count, s = lejos ? q.solid2 : q.solid, o = (glassPart ? s : 0) + (lejos ? q.count : 0), n = glassPart ? c - s : s; if (n <= 0) return; GL.gl.bindVao(q.vao); GL.gl.drawElements(GL.TRIANGLES, n, GL.USHORT, o * 2); calls++; }
+    /** What the hands do: fists when angry or running, spread when scared, otherwise half open. */
+    private void manos(Piel.Dibujo d) {
+        float dt = time - d.at, x = d.x - d.ax, z = d.z - d.az, q = dt <= 0 ? 0 : dt > .25f ? 1 : V.damp(12, dt); if (dt > 0 && dt < .25f) d.correr += (V.clamp((float) Math.sqrt(x * x + z * z) / dt * .22f - .35f, 0, 1) - d.correr) * V.damp(5, dt); else if (dt >= .25f) d.correr = 0;
+        float ira = V.clamp(d.face[3] * 1.3f - .2f, 0, 1), susto = V.clamp(Math.max(d.face[5], -d.face[3] * 1.2f), 0, 1) * (1 - ira);
+        for (int i = 0; i < 2; i++) { float c = .30f + .30f * d.correr, s = .15f; c += (1 - c) * ira; c += (.10f - c) * susto; s += (1 - s) * susto; if (d.agarra[i] >= 0) { c = d.agarra[i]; s = .1f; } float[] m = d.dedos; m[i * 2] += (c - m[i * 2]) * q; m[i * 2 + 1] += (s - m[i * 2 + 1]) * q; }
+    }
     /** Capes stay behind when their owner moves. */
     private void viento(Piel.Dibujo d) {
         float dt = time - d.at, x = d.x - d.ax, y = d.y - d.ay, z = d.z - d.az, l = (float) Math.sqrt(x * x + y * y + z * z); d.ax = d.x; d.ay = d.y; d.az = d.z; d.at = time; if (dt <= 0) return; if (dt > .25f || l > dt * 45) { d.viento[0] = d.viento[1] = d.viento[2] = 0; return; }
@@ -310,7 +317,7 @@ public final class Renderer {
             frustum(m); planes[4 * 4 + 3] = planes[5 * 4 + 3] = 1e6f;
             g.use(pObjSh); g.uM4(u(pObjSh, "uVP"), 1, m); objects(pObjSh, statics, dyn, i == 0 ? 0.02f : 0.16f);
             g.use(pCharSh); g.uM4(u(pCharSh, "uVP"), 1, m);
-            for (Piel.Dibujo q : chars) if (inside(q.x, q.y, q.z, q.r)) { g.u4fv(u(pCharSh, "uB[0]"), 45, q.bones); g.u3f(u(pCharSh, "uAire"), q.viento[0], q.viento[1], q.viento[2]); g.u1f(u(pCharSh, "uTime"), time % 3600f); parte(q.piel, false); if (q.extra != null) for (Piel e : q.extra) parte(e, false); }
+            for (Piel.Dibujo q : chars) if (inside(q.x, q.y, q.z, q.r)) { g.u4fv(u(pCharSh, "uB[0]"), 45, q.bones); g.u3f(u(pCharSh, "uAire"), q.viento[0], q.viento[1], q.viento[2]); g.u1f(u(pCharSh, "uTime"), time % 3600f); g.u4f(u(pCharSh, "uFace"), q.face[0], q.face[1], q.face[2], q.face[3]); g.u4f(u(pCharSh, "uFace2"), q.face[4], q.face[5], q.face[6], q.face[7]); g.u4f(u(pCharSh, "uDedos"), q.dedos[0], q.dedos[1], q.dedos[2], q.dedos[3]); boolean le = i == 1 || quality < 2 && !q.principal; parte(q.piel, false, le); if (q.extra != null) for (Piel e : q.extra) parte(e, false, le); }
         }
         g.disable(GL.SCISSOR); g.disable(GL.POLYGON_OFFSET);
     }
