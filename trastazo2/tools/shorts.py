@@ -131,6 +131,6 @@ if __name__ == '__main__':
     else:
         wav = f'{D}/{sys.argv[2]}.wav'; sonido(wav); N = int(round(FIN * FPS))
         p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '12M', '-bufsize', '24M', '-profile:v', 'high', '-vf', 'scale=out_color_matrix=bt709,format=yuv420p',
-            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', sys.argv[3]], stdin=subprocess.PIPE)
+            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '320k', '-aac_pns', '0', '-aac_tns', '0', '-aac_is', '0', '-shortest', '-movflags', '+faststart', sys.argv[3]], stdin=subprocess.PIPE)
         for i in range(N): p.stdin.write(pinta(i / FPS).tobytes())
         p.stdin.close(); p.wait(); print(sys.argv[2], f'{FIN:.2f} s'); sys.exit(p.returncode)
