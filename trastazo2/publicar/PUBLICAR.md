@@ -21,6 +21,7 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 | `gamejolt-cabecera-2000x500.jpg` | Game Jolt: *Header* |
 | `trastazo2.gif` | Las dos: dentro de la descripción o con las capturas |
 | `Trastazo2-Trailer-v2.2.mp4` | Tráiler oficial, 1080p a 60 imágenes por segundo, 68 segundos. Súbelo a YouTube y pega el enlace en las dos webs |
+| `shorts/*.mp4` | Cinco vídeos verticales para YouTube Shorts, TikTok e Instagram |
 | `../capturas/*.jpg` | Capturas. Orden: anuncio, estreno, balcon, resenas, luna, vestuario, castillo, directores, pirata, carteles, neon, libre |
 
 ## El tráiler en YouTube
@@ -30,6 +31,29 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 - **Miniatura:** `gamejolt-miniatura-1920x1080.jpg`.
 - Acaba diciendo «OUT NOW»: ponlo en público el mismo día que las páginas, no antes.
 - La música y los efectos son del propio juego, así que no debería haber reclamaciones de derechos por el sonido.
+
+## Los Shorts de YouTube
+
+Están en `publicar/shorts/`: verticales (1080x1920), a 60 imágenes por segundo, con música del propio juego. Sirven igual para TikTok e Instagram.
+
+| Archivo | Dura | Título |
+|---|---|---|
+| `Trastazo2-Short1-Top5-v2.2.mp4` | 24 s | Top 5 trastazos: el número 1 voló 55 metros 😱 |
+| `Trastazo2-Short2-Cero-por-ciento-v2.2.mp4` | 23 s | Mi película sacó un 0 %… pero mi abuela la vio 11 veces 🍅 |
+| `Trastazo2-Short3-Elige-traje-v2.2.mp4` | 20 s | ¿Qué traje te pondrías? Escribe tu número 👇 |
+| `Trastazo2-Short4-Llueven-pianos-v2.2.mp4` | 14 s | El tiempo hoy: pianos 🎹☔ |
+| `Trastazo2-Short5-Tierra-o-Luna-v2.2.mp4` | 14 s | ¿Dónde se vuela más lejos: en la Tierra o en la Luna? 🌙 |
+
+**Descripción** (la misma para todos):
+
+> Trastazo 2: el juego en el que haces de especialista de cine. Tú te caes, ellos graban. 🎬 Gratis en PC y Android. Enlaces en mi canal.
+>
+> #Trastazo2 #IndieGame #Shorts
+
+* Los enlaces de la descripción de un Short no se pueden pulsar. Pon los de Itch.io y Game Jolt en el perfil del canal, y el tráiler como **vídeo relacionado** de cada Short.
+* Público: «No, no es contenido para niños».
+* Uno cada uno o dos días, mejor que todos a la vez. Orden: 1, 3, 2, 5, 4.
+* Contesta a los comentarios, sobre todo en el de los trajes y en el del cañón, que acaban con una pregunta.
 
 ## Itch.io
 

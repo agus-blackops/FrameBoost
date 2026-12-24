@@ -4,7 +4,7 @@ import java.nio.*;
 import java.util.*;
 import wallop.audio.*;
 
-/** The music of the trailer, played with the instruments of the game, and its sound effects as files: Banda folder -> musica.pcm (stereo) and onda_name.pcm (mono), 44100 Hz s16 */
+/** The music of the trailer, played with the instruments of the game, and its sound effects as files: Banda folder -> musica.pcm (stereo) and onda_name.pcm (mono), 44100 Hz s16. Banda folder oeste neon... -> the themes of the game, tema_name.pcm (stereo) */
 public class Banda {
     static Musica m; static final int PUA = 0, TWANG = 1, SILBO = 2, BAJO = 3, METAL = 4, COLCHON = 5, ACORDEON = 6, FLAUTA = 7, SINTE = 8, THEREMIN = 9, CAMPANA = 10, ORGANO = 11, LAUD = 12, ARPEGIO = 13, COROS = 14;
     static Object di(String n, Object... a) throws Exception { for (Method q : Musica.class.getDeclaredMethods()) if (q.getName().equals(n) && q.getParameterTypes().length == a.length) { q.setAccessible(true); return q.invoke(m, a); } throw new NoSuchMethodException(n); }
@@ -17,6 +17,7 @@ public class Banda {
     static float[] f(Object o) { return (float[]) o; }
 
     public static void main(String[] a) throws Exception {
+        if (a.length > 1) { for (int i = 1; i < a.length; i++) { short[] q = Musica.tema(a[i]); ByteBuffer b = ByteBuffer.allocate(q.length * 2).order(ByteOrder.LITTLE_ENDIAN); b.asShortBuffer().put(q); try (FileOutputStream o = new FileOutputStream(a[0] + "/tema_" + a[i] + ".pcm")) { o.write(b.array()); } } return; }
         Constructor<Musica> c = Musica.class.getDeclaredConstructor(); c.setAccessible(true); m = c.newInstance(); di("compas", 120f, 4, BARRAS * 16);
         float[] bo = f(di("bombo", 54f, .15f)), hondo = f(di("bombo", 34f, .55f)), ca = f(di("caja", .11f, .45f)), chas = f(di("plato", .6f)), hi = f(di("plato", .02f)), ab = f(di("plato", .09f)), pa = f(di("palma")), tom = f(di("bombo", 92f, .12f)), tomb = f(di("bombo", 66f, .16f)), re = f(di("caja", .03f, .15f));
         // 0-6 s: the serious film that this is not

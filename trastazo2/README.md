@@ -134,6 +134,9 @@ la vuelve a filmar desde los planos de `tools/trailer.txt`, `test/Banda.java` to
 reseñas) y los cinco carteles en `carpeta/carteles`: los hace `test/Rodaje.java` (la mala, con `-Dvago=1`). Los símbolos de itch.io y Game Jolt (`tools/marcas/`) vienen de Simple Icons (CC0) y son
 marcas de sus propietarios.
 
+`bash tools/shorts.sh carpeta` hace los cinco vídeos verticales de `publicar/shorts/`: filma los planos de `tools/shorts.txt` a 1080x1920 y
+`tools/shorts.py` los corta al ritmo de la música del juego, los rotula y los mezcla. Los metros que salen en pantalla están medidos en el juego.
+
 **Lo que no está probado:** un móvil de verdad y una tarjeta gráfica de verdad. Todo se ha comprobado con una GPU por
 software (Mesa llvmpipe). La parte de Android que habla con OpenGL se ejecuta en las pruebas y da la misma imagen que la
 de PC, pero los toques, el sonido, la velocidad y guardar el cartel en la galería de un teléfono están sin probar. Si la app falla al abrirse, enseña el
