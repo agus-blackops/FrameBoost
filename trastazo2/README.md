@@ -12,6 +12,8 @@ aplicación y se instala al lado de la 1.2.
 | ![Balcón](capturas/balcon.jpg) | ![Anuncio](capturas/anuncio.jpg) |
 | ![Castillo](capturas/castillo.jpg) | ![Luna](capturas/luna.jpg) |
 | ![Piratas](capturas/pirata.jpg) | ![Plató libre](capturas/libre.jpg) |
+| ![La mansión de los tiesos](capturas/tiesos.jpg) | ![Nieve a la fuga](capturas/nieve.jpg) |
+| ![El valle, mundo abierto](capturas/valle.jpg) | ![Infección zombi](capturas/infeccion.jpg) |
 | ![Vestuario](capturas/vestuario.jpg) | ![Directores](capturas/directores.jpg) |
 | ![Estreno](capturas/estreno.jpg) | ![Reseñas](capturas/resenas.jpg) |
 
@@ -19,12 +21,33 @@ aplicación y se instala al lado de la 1.2.
 
 ## Descargar
 
-* **Android 13 o superior:** [`publicar/Trastazo2-v2.4-Android.apk`](publicar/Trastazo2-v2.4-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
-* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.4-Windows-64bits.zip`](dist/Trastazo2-v2.4-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
+* **Android 13 o superior:** [`publicar/Trastazo2-v2.5-Android.apk`](publicar/Trastazo2-v2.5-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
+* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.5-Windows-64bits.zip`](dist/Trastazo2-v2.5-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
   lleva su propio Java, no hay que instalar nada. Necesita OpenGL 3.3.
-* **Linux y macOS:** [`dist/Trastazo2-v2.4-Linux-Mac.zip`](dist/Trastazo2-v2.4-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
+* **Linux y macOS:** [`dist/Trastazo2-v2.5-Linux-Mac.zip`](dist/Trastazo2-v2.5-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
   superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3. También sirve en Windows con `Trastazo2.bat`.
 * **Para publicarlo:** textos, portadas, vídeo y APK firmado en [`publicar/`](publicar/PUBLICAR.md).
+
+## Novedades de la 2.5: infección zombi y niveles nuevos
+
+* **El valle, un mundo abierto en el plató libre:** unos trescientos metros de lado con pueblo, urbanización, granja, bosque, hospital,
+  gasolinera, cementerio, campamento de rodaje, río y lomas. Se recorre a pie o en coche, de día o de noche, con mapa en la esquina y casi
+  noventa vecinos que van a lo suyo. Se rompe y arde como todo lo demás.
+* **Infección zombi (de broma):** empieza en un punto del valle y se contagia a mordiscos. Los vecinos huyen, algunos se defienden y los
+  mordidos se vuelven zombis al rato. Un buen golpe o una nube de antídoto los cura. Va por oleadas y guarda tu récord. Si te muerden
+  demasiado, el zombi eres tú, hasta que se te pase.
+* **Película nueva, *La noche de los tiesos*** (comedia de zombis): una mansión de dos plantas con torreón, cementerio, cripta e
+  invernadero. Cuatro escenas.
+* **Película nueva, *Nieve a la fuga*** (espías en la nieve): rampa de esquí, pueblo nevado, un lago helado que se abre a pedazos y un alud
+  de bolas gigantes. Cuatro escenas. En total son ya siete películas, veintiocho escenas y ochenta y cuatro claquetas.
+* **Nieve y hielo:** en el hielo se resbala, cuesta abajo se coge velocidad y la nieve blanda para el golpe.
+* **Para el plató libre:** zombi, antídoto, lápida, buzón, muñeco, bola, bolón y montón de nieve, trineo, mayordomo, esquiador y espía.
+* **Dos críticos nuevos** (inventados): uno que escribe desde el panteón y otra que da el parte de nieve.
+* **Más ligero:** el motor busca con qué choca cada paso solo entre lo que hay cerca. En el valle, la física cuesta menos de la mitad.
+
+![Lo nuevo de la 2.5](capturas/novedades25.jpg)
+
+La partida, los trajes, las tomas y las películas de versiones anteriores siguen sirviendo.
 
 ## Novedades de la 2.4: motor Wallop 2.3
 
@@ -95,15 +118,16 @@ escenas otra vez. Las claquetas y los récords se conservan.
 
 ## Qué trae
 
-* **Cinco películas, veinte escenas, sesenta claquetas:** *Duelo en Barranco Seco* (Oeste), *Persecución en Neónida*
-  (acción nocturna), *El castillo del conde Ruina* (capa y espada), *Base Cero-G* (ciencia ficción, con poca gravedad) y
-  *La isla del Loro Cojo* (piratas). Cada escena pide un objetivo principal y dos extras.
+* **Siete películas, veintiocho escenas, ochenta y cuatro claquetas:** *Duelo en Barranco Seco* (Oeste), *Persecución en Neónida*
+  (acción nocturna), *El castillo del conde Ruina* (capa y espada), *Base Cero-G* (ciencia ficción, con poca gravedad),
+  *La isla del Loro Cojo* (piratas), *La noche de los tiesos* (zombis) y *Nieve a la fuga* (espías en la nieve). Cada escena pide un objetivo principal y dos extras.
 * **El botón TRASTAZO:** suelta el cuerpo y Trasto pasa a ser un muñeco con física. En el aire puede girar, encogerse y
   hacer volteretas.
 * **Correr, saltar, trepar, pegar, coger y lanzar, conducir coches y un rover, dispararse con un cañón.**
 * **Combos:** cuanto más variado es el destrozo, más sube el multiplicador (hasta x12).
 * **Repetición a cámara lenta** con cámaras de cine, y **parte médico (de mentira)** con los huesos rotos.
-* **Plató libre:** los cinco decorados sin guion y un catálogo de atrezo y figurantes, amables o enfadados.
+* **Plató libre:** el valle (mundo abierto, con infección zombi o sin ella), los siete decorados sin guion y un catálogo de atrezo y
+  figurantes, amables o enfadados.
 * Partida guardada, ajustes de imagen, sonido y cámara, y sangre de mentira que se puede quitar.
 
 ## Controles
@@ -134,7 +158,7 @@ Escrito para este juego, en Java, sin motores ni recursos de terceros (las letra
 | Física | cuerpos rígidos 3D (cápsulas y poliedros convexos), subpasos, juntas con límites y músculos, vehículos que pierden ruedas, paneles que se rompen por casillas con cálculo de apoyos, postes, fuego que se propaga por zonas, islas que se duermen |
 | Gráficos | OpenGL ES 3 (Android) y OpenGL 3.3 (PC): materiales PBR, sombras en cascada, sombras de farolas y explosiones en todas direcciones, luz rebotada con una malla de sondas que se calcula en segundo plano, HDR, bloom, oclusión ambiental, agua con fondo, reflejos y espuma, humo y fuego simulados, cielo por código, manchas en el suelo |
 | Animación | andar y correr calculados desde la pisada, inercia entre movimientos, pies que se adaptan al suelo, manos y caras; paso de animado a muñeco y vuelta |
-| Sonido | mezclador propio con eco según las paredes, distancia, obstáculos y falta de aire, 53 efectos sintetizados y seis músicas por secuenciador |
+| Sonido | mezclador propio con eco según las paredes, distancia, obstáculos y falta de aire, 65 efectos sintetizados y nueve músicas por secuenciador |
 
 Texturas, personajes, carteles, icono, efectos y música se generan con los programas de `tools/` y `test/`.
 
@@ -150,17 +174,20 @@ bash pc/windows.sh     # zip de Windows con Java incluido: jlink 21, mingw-w64 y
 
 ```
 bash test/run.sh FisicaTest      # física
-bash test/retos.sh               # un robot juega las veinte escenas y comprueba que se pueden completar
+bash test/retos.sh               # un robot juega las veintiocho escenas y comprueba que se pueden completar
 bash test/run.sh Andar carpeta    # pasos y levantarse, y cuánto resbala el pie que pisa
 bash test/run.sh Humos carpeta oeste 4 1.8 22 0 .1 14 explosion 2 .2 .6   # fotos de explosiones, fuego y agua
 bash test/run.sh Mono 1 45       # un mono pulsa al azar durante 45 s: ni cierres, ni NaN, ni fugas
 bash test/windows.sh carpeta     # abre el zip de Windows con Wine y juega con ratón y teclado
-bash test/carteles.sh carpeta     # rueda, estrena, proyecta y puntúa las cinco películas, cada una con un director
+bash test/carteles.sh carpeta     # rueda, estrena, proyecta y puntúa las siete películas, cada una con un director
 bash test/run.sh Menus carpeta 1280 720 ropa teclado directores parte   # fotos de las pantallas del estudio
 bash test/run.sh Rotas oeste     # rollos de película cortados o dañados: se rechazan sin romper el juego (después de carteles.sh)
 bash test/run.sh Oido            # nivel, silencios y saturación de cada sonido
 bash test/run.sh Rompe carpeta montar silueta bomba derrumbe cosas repite coche golpes metal fuego tejado libre incendio llamas postes muralla tiendas cine sombras fogonazo   # fotos de todo lo que se rompe (JOPTS=-Dpc=true: con el OpenGL de PC)
 bash test/run.sh Paneles carpeta # paredes rotas sueltas, por materiales
+bash test/run.sh Peste reglas    # la infección cumple sus reglas; con un número, la deja correr esos segundos
+bash test/run.sh Alud carpeta    # el alud: cuántos bolones llegan abajo
+bash test/run.sh Perfil 8 valle peste   # en qué se va el tiempo de cada paso
 bash test/run.sh Quietos         # nadie salta al empezar una escena
 bash test/run.sh Sitios          # cómo suena cada sitio
 bash test/ventana.sh carpeta     # abre la versión de PC empaquetada y juega con ratón y teclado reales
@@ -177,7 +204,7 @@ marcas de sus propietarios.
 `bash tools/shorts.sh carpeta` hace los cinco vídeos verticales de `publicar/shorts/`: filma los planos de `tools/shorts.txt` a 1080x1920 y
 `tools/shorts.py` los corta al ritmo de la música del juego, los rotula y los mezcla. Los metros que salen en pantalla están medidos en el juego.
 
-**Lo que no está probado:** un móvil de verdad y una tarjeta gráfica de verdad. Todo se ha comprobado con una GPU por
+**Lo que no está probado:** jugar al valle en un móvil (es el sitio más grande y el que más pide). Tampoco un móvil de verdad y una tarjeta gráfica de verdad. Todo se ha comprobado con una GPU por
 software (Mesa llvmpipe). La parte de Android que habla con OpenGL se ejecuta en las pruebas y da la misma imagen que la
 de PC, pero los toques, el sonido, la velocidad y guardar el cartel en la galería de un teléfono están sin probar. Si la app falla al abrirse, enseña el
 error con un botón para copiarlo. La versión de Windows solo se ha probado con Wine (menús, una escena, el vestuario, el cine y las reseñas), no en un Windows de verdad. En macOS no se ha abierto.

@@ -60,6 +60,8 @@ public final class Puente {
     public static String critica(Juego j) { Estreno e = j.estreno; StringBuilder s = new StringBuilder(e.titulo + ": tomate " + e.tomate + ", critica " + e.critica + ", publico " + e.publico + ", taquilla " + e.taquilla + ", premios " + e.premios + "\n  consenso: " + e.consenso + "\n  dice: " + e.dice); for (Estreno.Resena r : e.resenas) s.append("\n  ").append(r.nota).append(" ").append(r.medio).append(": ").append(r.texto); return s.toString(); }
     public static String di(Juego j) { Actor y = j.pl.yo; StringBuilder s = new StringBuilder(); s.append(String.format(java.util.Locale.ROOT, "pos %.1f %.1f %.1f yaw %.2f act %d puntos %d serie %dx%d", y.pos.x, y.pos.y, y.pos.z, y.yaw, y.estado, j.pl.esp.total, j.pl.esp.serie, j.pl.esp.mult)); if (j.esc != null) for (Peliculas.Meta m : j.esc.metas) s.append(" | ").append(m.txt).append(" ").append(j.pl.esp.vale(m.clave)).append("/").append(m.n); return s.toString(); }
     public static void escena(Juego j, int p, int e) { j.rueda(Peliculas.TODAS[p].escenas[e]); }
+    public static String sitio(Juego j) { return j.esc != null ? j.esc.id : j.pl == null ? "-" : "libre " + j.set() + (j.pl.inf != null ? " " + j.pl.actores.size() : ""); }
+    public static void valle(Juego j, boolean peste) { j.valle(peste); }
     public static void libre(Juego j, int p) { j.libre(Peliculas.TODAS[p]); }
     /** Everything unlocked. */
     public static void todo(Juego j) { for (Peliculas.Pelicula p : Peliculas.TODAS) for (Peliculas.Escena e : p.escenas) for (int i = 0; i < 3; i++) j.g.metaHecha(e.id, i); }

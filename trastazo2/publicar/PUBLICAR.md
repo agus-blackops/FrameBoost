@@ -6,11 +6,11 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 
 | Archivo | Para | Marca la casilla |
 |---|---|---|
-| `dist/Trastazo2-v2.4-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
-| `publicar/Trastazo2-v2.4-Android.apk` | Android 13 o superior | Android |
-| `dist/Trastazo2-v2.4-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
+| `dist/Trastazo2-v2.5-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
+| `publicar/Trastazo2-v2.5-Android.apk` | Android 13 o superior | Android |
+| `dist/Trastazo2-v2.5-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
 
-**No subas `dist/pruebas-v2.4-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
+**No subas `dist/pruebas-v2.5-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
 
 ## Imágenes
 
@@ -22,12 +22,12 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 | `trastazo2.gif` | Las dos: dentro de la descripción o con las capturas |
 | `Trastazo2-Trailer-v2.2.mp4` | Tráiler oficial, 1080p a 60 imágenes por segundo, 68 segundos. Súbelo a YouTube y pega el enlace en las dos webs |
 | `shorts/*.mp4` | Cinco vídeos verticales para YouTube Shorts, TikTok e Instagram |
-| `../capturas/*.jpg` | Capturas. Orden: roturas, anuncio, estreno, balcon, resenas, luna, vestuario, castillo, directores, pirata, carteles, neon, libre |
+| `../capturas/*.jpg` | Capturas. Orden: infeccion, valle, roturas, tiesos, nieve, anuncio, estreno, balcon, resenas, luna, vestuario, castillo, directores, pirata, carteles, neon, libre |
 
 ## El tráiler en YouTube
 
 - **Título:** `Trastazo 2 | Tráiler oficial | OUT NOW`
-- **Descripción:** `Tú te caes. Ellos graban. 5 películas, 20 escenas y un especialista sin suerte. Viste a Trasto, elige quién dirige y estrena tu propia película. Gratis en itch.io y Game Jolt:` y debajo los enlaces de tus dos páginas.
+- **Descripción:** `Tú te caes. Ellos graban. 7 películas, 28 escenas, una infección zombi y un especialista sin suerte. Viste a Trasto, elige quién dirige y estrena tu propia película. Gratis en itch.io y Game Jolt:` y debajo los enlaces de tus dos páginas.
 - **Miniatura:** `gamejolt-miniatura-1920x1080.jpg`.
 - Acaba diciendo «OUT NOW»: ponlo en público el mismo día que las páginas, no antes.
 - La música y los efectos son del propio juego, así que no debería haber reclamaciones de derechos por el sonido.
@@ -61,7 +61,7 @@ Están en `publicar/shorts/`: verticales (1080x1920), a 60 imágenes por segundo
 2. **Title:** `Trastazo 2` · **Project URL:** `trastazo-2` · **Classification:** Games · **Kind of project:** Downloadable · **Release status:** Released (o *In development* hasta que lo pruebes en tu móvil).
 3. **Pricing:** *$0 or donate* o *No payments*.
 4. Sube los tres archivos y marca su sistema.
-5. **Genre:** Action. **Tags:** `ragdoll`, `physics`, `3d`, `stunts`, `funny`, `sandbox`, `destruction`, `arcade`, `singleplayer`, `spanish`.
+5. **Genre:** Action. **Tags:** `ragdoll`, `physics`, `3d`, `stunts`, `funny`, `sandbox`, `destruction`, `zombies`, `open-world`, `arcade`, `singleplayer`, `spanish`.
 6. **Generative AI disclosure:** **Yes**, y marca código, textos, gráficos y sonido. El juego se ha hecho con IA y ocultarlo puede traerte problemas.
 7. **Languages:** Spanish. **Inputs:** Keyboard, Mouse, Touchscreen.
 8. Pega la descripción, guarda como **Draft**, bájate el juego desde tu propia página, pruébalo y después pon **Public**.
@@ -71,9 +71,9 @@ Están en `publicar/shorts/`: verticales (1080x1920), a 60 imágenes por segundo
 1. Entra en <https://gamejolt.com/dashboard/games/add>.
 2. **Name:** `Trastazo 2` · **Genre:** Action · **Engine:** Other / propio.
 3. Pega la descripción y sube miniatura, cabecera, capturas y vídeo.
-4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.4.0` y sube los tres archivos.
+4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.5.0` y sube los tres archivos.
 5. **Maturity:** `Teen`. Al cuestionario: violencia de dibujos animados, leve; sangre leve y no realista (viene puesta y se quita en
-   Ajustes); alcohol, solo referencias (botellas y un bar de decorado). Lo demás, no: violencia realista, gore, sexo, drogas, tabaco,
+   Ajustes); zombis de broma, que se curan en vez de morir; alcohol, solo referencias (botellas y un bar de decorado). Lo demás, no: violencia realista, gore, sexo, drogas, tabaco,
    palabrotas y apuestas (las mesas de póquer son muebles).
 6. Publica cuando lo hayas probado.
 
@@ -91,8 +91,10 @@ Eres Trasto, especialista de cine. Tu trabajo: caerte, estrellarte y salir volan
 Pulsa TRASTAZO y suelta el cuerpo: la física hace el resto. Atraviesa cristales, salta en coche por un cartel de neón, sal disparado de un cañón en la Luna. Después mira la repetición a cámara lenta y lee el parte médico.
 
 QUÉ TIENE
-- 5 películas: el Oeste, una ciudad de neón, un castillo, una base lunar y una isla pirata.
-- 20 escenas y 60 claquetas por conseguir.
+- 7 películas: el Oeste, una ciudad de neón, un castillo, una base lunar, una isla pirata, una mansión con zombis y una estación de esquí.
+- 28 escenas y 84 claquetas por conseguir.
+- El valle, un mundo abierto: pueblo, granja, bosque, hospital y cementerio, de día o de noche.
+- Infección zombi por oleadas: cura a los vecinos a trastazos o con el antídoto antes de que caiga el valle.
 - Vestuario: cambia el cuerpo, el pelo, el casco, el traje, los colores, la voz y el nombre de tu especialista.
 - 6 directores, cada uno con sus gustos y su forma de rodar.
 - Estrena tus películas: elige título y cartel, míralas enteras y lee las notas y las reseñas.
@@ -125,8 +127,10 @@ You are Trasto, a movie stuntman. Your job: fall, crash and fly through the air.
 Press TRASTAZO to let your body go limp and let physics do the rest. Smash through windows, jump a car through a neon billboard, get shot out of a cannon on the Moon. Then watch the slow-motion replay and read your medical report.
 
 FEATURES
-- 5 movies: the Wild West, a neon city, a castle, a Moon base and a pirate island.
-- 20 scenes with 60 goals.
+- 7 movies: the Wild West, a neon city, a castle, a Moon base, a pirate island, a zombie mansion and a ski resort.
+- 28 scenes with 84 goals.
+- The valley, an open world: town, farm, woods, hospital and graveyard, by day or by night.
+- Zombie outbreak in waves: cure the neighbours with a good whack or with the antidote before the valley falls.
 - Wardrobe: change your stuntman's body, hair, helmet, suit, colours, voice and name.
 - 6 directors, each with their own taste and filming style.
 - Release your movies: pick a title and a poster, watch them in full and read the scores and reviews.
@@ -151,9 +155,42 @@ The game is in Spanish. Made with the help of AI.
 If something breaks, tell me in the comments, with your phone or graphics card model.
 ```
 
-## Texto de la actualización 2.4
+## Texto de la actualización 2.5
 
 Para el *devlog* de Itch.io y la publicación de Game Jolt. Si ya habías publicado una versión, cambia los tres archivos por los nuevos.
+Imagen: `../capturas/novedades25.jpg`.
+
+```
+Trastazo 2.5: ¡infección zombi en mundo abierto!
+
+- EL VALLE: un mundo abierto en el plató libre, con pueblo, granja, bosque, hospital, cementerio y río. A pie o en coche, de día o de noche.
+- INFECCIÓN ZOMBI: se contagia a mordiscos entre casi noventa vecinos. Cúralos a trastazos o con el antídoto. ¿A qué oleada llegas?
+- SI TE MUERDEN, el zombi eres tú. Se pasa solo.
+- PELÍCULA NUEVA: La noche de los tiesos. Una mansión, un cementerio y seis invitados que no estaban en la lista.
+- PELÍCULA NUEVA: Nieve a la fuga. Salto de esquí, hielo que se abre y un alud de bolas gigantes.
+- 8 escenas y 24 claquetas más.
+- HIELO que resbala y nieve que para el golpe.
+- Cosas y personajes nuevos en el plató libre: zombis, muñecos de nieve, trineos, antídotos…
+
+Tu partida, tu ropa y tus películas sirven.
+```
+
+```
+Trastazo 2.5: a zombie outbreak in an open world!
+
+- THE VALLEY: an open world on the free set, with a town, a farm, woods, a hospital, a graveyard and a river. On foot or by car, by day or by night.
+- ZOMBIE OUTBREAK: it spreads by bites among almost ninety neighbours. Cure them with a good whack or with the antidote. How many waves can you last?
+- IF THEY BITE YOU, you are the zombie. It wears off.
+- NEW MOVIE: a haunted mansion, a graveyard and six dinner guests who were not on the list.
+- NEW MOVIE: spies in the snow. A ski jump, ice that cracks open and an avalanche of giant snowballs.
+- 8 more scenes with 24 goals.
+- ICE you slide on and snow that breaks your fall.
+- New props and characters on the free set: zombies, snowmen, sledges, antidotes…
+
+Your save, outfits and movies still work.
+```
+
+## Texto de la actualización 2.4
 
 ```
 Trastazo 2.4: ¡fuego! (motor Wallop 2.3)

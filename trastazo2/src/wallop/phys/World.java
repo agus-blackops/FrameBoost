@@ -46,6 +46,9 @@ public final class World {
     private static final int CELLS = 64; private static final float CELL = 5f, HALF = CELLS * CELL * 0.5f;
     @SuppressWarnings("unchecked") private final ArrayList<Body>[] grid = new ArrayList[CELLS * CELLS];
     private final ArrayList<Body> big = new ArrayList<>();
+    // grid of the things that move, so that a short ray only looks at those around it; each one changes cell when its box does
+    @SuppressWarnings("unchecked") private final ArrayList<Body>[] red = new ArrayList[CELLS * CELLS];
+    private final ArrayList<Body> grandes = new ArrayList<>();
     private int stamp;
     private int[] seen = new int[1024];
 
@@ -68,7 +71,7 @@ public final class World {
         for (int i = 0; i < b.shapes.size(); i++) b.shapes.get(i).update(0f);
         bounds(b);
         bodies.add(b);
-        if (b.type == Body.STATIC) { b.orden = ++ordenes; statics.add(b); toGrid(b, true); } else { movers.add(b); sapDirty = true; }
+        if (b.type == Body.STATIC) { b.orden = ++ordenes; statics.add(b); toGrid(b, true); } else { b.orden = ++ordenes; movers.add(b); sapDirty = true; situa(b); }
         return b;
     }
     public void remove(Body b) {
@@ -77,7 +80,7 @@ public final class World {
         b.wake();
         b.removed = true; b.world = null;
         bodies.remove(b);
-        if (statics.remove(b)) toGrid(b, false); else { movers.remove(b); sapDirty = true; }
+        if (statics.remove(b)) toGrid(b, false); else { movers.remove(b); saca(b); sapDirty = true; }
         for (int i = joints.size() - 1; i >= 0; i--) { Joint j = joints.get(i); if (j.a == b || j.b == b) remove(j); }
         drop(cur, b); drop(old, b);
     }
@@ -87,13 +90,13 @@ public final class World {
     public Joint add(Joint j) { joints.add(j); if (j.a != null) j.a.wake(); j.b.wake(); return j; }
     public void remove(Joint j) { if (joints.remove(j)) { if (j.a != null) j.a.wake(); j.b.wake(); } }
     public void clear() {
-        for (Body b : bodies) { b.world = null; b.removed = true; }
+        for (Body b : bodies) { b.world = null; b.removed = true; b.enRed = false; }
         bodies.clear(); joints.clear(); vehicles.clear(); movers.clear(); statics.clear(); big.clear();
-        for (ArrayList<Body> g : grid) if (g != null) g.clear();
+        for (ArrayList<Body> g : grid) if (g != null) g.clear(); for (ArrayList<Body> g : red) if (g != null) g.clear(); grandes.clear();
         cur.clear(); old.clear(); active.clear(); sapDirty = true; water = -1e9f;
     }
-    void retype(Body b) { movers.remove(b); if (statics.remove(b)) toGrid(b, false); if (b.type == Body.STATIC) { b.orden = ++ordenes; statics.add(b); toGrid(b, true); } else movers.add(b); sapDirty = true; b.asleep = false; }
-    void moved(Body b) { b.axes(); b.inertia(); for (int i = 0; i < b.shapes.size(); i++) b.shapes.get(i).update(0f); if (b.type == Body.STATIC) { toGrid(b, false); bounds(b); toGrid(b, true); } else bounds(b); }
+    void retype(Body b) { movers.remove(b); saca(b); if (statics.remove(b)) toGrid(b, false); if (b.type == Body.STATIC) { b.orden = ++ordenes; statics.add(b); toGrid(b, true); } else { b.orden = ++ordenes; movers.add(b); situa(b); } sapDirty = true; b.asleep = false; }
+    void moved(Body b) { b.axes(); b.inertia(); for (int i = 0; i < b.shapes.size(); i++) b.shapes.get(i).update(0f); if (b.type == Body.STATIC) { toGrid(b, false); bounds(b); toGrid(b, true); } else { bounds(b); situa(b); } }
 
     private void bounds(Body b) {
         b.minX = b.minY = b.minZ = 1e30f; b.maxX = b.maxY = b.maxZ = -1e30f;
@@ -104,6 +107,16 @@ public final class World {
         }
     }
     private static int cell(float v) { int c = (int) Math.floor((v + HALF) / CELL); return c < 0 ? 0 : (c >= CELLS ? CELLS - 1 : c); }
+    private void situa(Body b) {
+        int x0 = cell(b.minX), x1 = cell(b.maxX), z0 = cell(b.minZ), z1 = cell(b.maxZ);
+        if (b.enRed) { if (b.g0 == x0 && b.g1 == x1 && b.g2 == z0 && b.g3 == z1) return; saca(b); }
+        b.g0 = x0; b.g1 = x1; b.g2 = z0; b.g3 = z1; b.enRed = true; if ((x1 - x0 + 1) * (z1 - z0 + 1) > 60) { grandes.add(b); return; }
+        for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) { ArrayList<Body> g = red[z * CELLS + x]; if (g == null) g = red[z * CELLS + x] = new ArrayList<>(4); g.add(b); }
+    }
+    private void saca(Body b) {
+        if (!b.enRed) return; b.enRed = false; if ((b.g1 - b.g0 + 1) * (b.g3 - b.g2 + 1) > 60) { grandes.remove(b); return; }
+        for (int z = b.g2; z <= b.g3; z++) for (int x = b.g0; x <= b.g1; x++) red[z * CELLS + x].remove(b);
+    }
     private void toGrid(Body b, boolean in) {
         int x0 = cell(b.minX), x1 = cell(b.maxX), z0 = cell(b.minZ), z1 = cell(b.maxZ);
         if ((x1 - x0 + 1) * (z1 - z0 + 1) > 60) { if (in) big.add(b); else big.remove(b); return; }
@@ -187,7 +200,7 @@ public final class World {
             guard(b);
             b.inertia();
             for (int k = 0; k < b.shapes.size(); k++) b.shapes.get(k).update(dt);
-            bounds(b);
+            bounds(b); situa(b);
         }
         collide(dt);
         prepare();
@@ -701,11 +714,10 @@ public final class World {
     public Hit ray(float x, float y, float z, float dx, float dy, float dz, float max, int mask, Object skip) {
         Hit h = new Hit();
         h.t = max;
-        int cerca = cerca(x, y, z, dx, dy, dz, max);
         for (int l = 0; l < 2; l++) {
-            ArrayList<Body> list = l == 0 ? statics : movers; int n = l == 0 && cerca >= 0 ? cerca : list.size();
+            ArrayList<Body> list = l == 0 ? statics : movers; int cerca = l == 0 ? cerca(grid, big, x, y, z, dx, dy, dz, max) : cerca(red, grandes, x, y, z, dx, dy, dz, h.t), n = cerca >= 0 ? cerca : list.size();
             for (int i = 0; i < n; i++) {
-                Body b = l == 0 && cerca >= 0 ? cand[i] : list.get(i);
+                Body b = cerca >= 0 ? cand[i] : list.get(i);
                 if (skip != null && b.user == skip) continue;
                 if (!slab(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, x, y, z, dx, dy, dz, h.t)) continue;
                 for (int k = 0; k < b.shapes.size(); k++) {
@@ -722,8 +734,8 @@ public final class World {
     public Hit ray(V o, V d, float max, int mask, Object skip) { return ray(o.x, o.y, o.z, d.x, d.y, d.z, max, mask, skip); }
 
     private int ordenes; private Body[] cand = new Body[64];
-    /** Fixed bodies a short ray may meet, taken from the grid in the order they were added; -1 when it is long and it pays to look at all of them. */
-    private int cerca(float x, float y, float z, float dx, float dy, float dz, float max) {
+    /** Bodies of a grid that a short ray may meet, in the order they were added; -1 when it is long and it pays to look at all of them. */
+    private int cerca(ArrayList<Body>[] grid, ArrayList<Body> big, float x, float y, float z, float dx, float dy, float dz, float max) {
         float ex = x + dx * max, ez = z + dz * max; int x0 = cell(Math.min(x, ex)), x1 = cell(Math.max(x, ex)), z0 = cell(Math.min(z, ez)), z1 = cell(Math.max(z, ez)); if ((x1 - x0 + 1) * (z1 - z0 + 1) > 24) return -1;
         int n = 0; stamp++; for (int k = 0; k < big.size(); k++) n = apunta(big.get(k), n, x, y, z, dx, dy, dz, max);
         for (int j = z0; j <= z1; j++) for (int i = x0; i <= x1; i++) { ArrayList<Body> g = grid[j * CELLS + i]; if (g != null) for (int k = 0; k < g.size(); k++) n = apunta(g.get(k), n, x, y, z, dx, dy, dz, max); }

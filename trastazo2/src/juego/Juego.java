@@ -102,6 +102,7 @@ public final class Juego {
     }
     void rueda(Peliculas.Escena e) { enValle = false; toma0 = null; guardada = false; esc = e; peli = e.peli; g.ultima(peli.id); estado = MONTANDO; tEstado = 0; espera = 0; }
     /** The open valley, quiet or with the plague loose in it. */
+    String set() { return set; }
     void valle(boolean peste) { esc = null; enValle = true; conPeste = peste; estado = MONTANDO; tEstado = 0; espera = 0; }
     void libre(Peliculas.Pelicula p) { enValle = false; esc = null; peli = p; g.ultima(p.id); estado = MONTANDO; tEstado = 0; espera = 0; }
     private void empieza() { toma = g.toma(esc.id); claquetasAntes = g.claquetas(esc.id); java.util.Arrays.fill(hecha, false); java.util.Arrays.fill(tHecha, 0); reloj = esc.tiempo; tTodo = 0; frase = nombra(pl.director.animo(az)); va(CLAQUETA); son.musica(pl.musica); pl.rep.graba = false; }

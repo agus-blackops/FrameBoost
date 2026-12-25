@@ -101,6 +101,23 @@ telas de verdad, las olas que empujan y la gente más lista.
   las calles de Neónida, que ahora tienen el interior de ocho tiendas. Los muebles que tapan los edificios no se dibujan (`Cosa.Sala`).
 * **Tiendas** (`Platos.local`). El bajo de cada edificio de Neónida es hueco; el resto sigue siendo macizo.
 
+## Trastazo 2.5: niveles nuevos, mundo abierto e infección zombi
+
+**Pedido por el usuario:** «Agrega nuevos niveles y en plató libre haya una cosa de una infección zombi y es un open world».
+
+* **El valle** (`Valle`). Suelo por código (lomas y cauce), nueve sitios con nombre y casas de paneles que se rompen y arden. Lo que queda
+  lejos no se dibuja (`Plato.lejos`) y los rayos usan dos rejillas de cinco metros: una con lo fijo y otra con lo que se mueve
+  (`World.cerca`). Con la segunda, el mismo resultado exacto cuesta menos de la mitad.
+* **Infección** (`Infeccion`). Los vecinos son una lista de unos noventa. Solo los que están cerca de la cámara tienen cuerpo; el resto camina
+  por un mapa de casillas de un metro y se dibuja con pocas piezas. Dos campos de distancias (hacia los sanos y hacia los zombis) guían a
+  unos y a otros. Un mordisco incuba y al rato convierte. Se curan con un golpe fuerte o con la nube del antídoto: nadie muere.
+* **Contagio de Trasto.** Una barra que sube con los mordiscos. Al llenarse, juega de zombi un rato y puede morder.
+* **Tumbas** (`Infeccion.tumbas`). En *La noche de los tiesos* los zombis salen de la tierra; no hay oleadas.
+* **Hielo y nieve** (`Cosa.NIEVE`, `Plato.resbala`). Con rozamiento menor de 0,2 el personaje conserva la velocidad y acelera cuesta abajo;
+  por encima de 6,4 m/s se pone en postura de esquí. El lago son 49 placas que se rompen sueltas.
+* **Alud** (`Platos2.nieve`). Trece bolones de 210 kg detrás de una presa de cuatro paneles: si cede uno, ceden todos.
+* **Claquetas.** 84 en total; las películas nuevas se abren con 26 y 32.
+
 ## Motor Wallop (Java, sin librerías de motor)
 
 | Parte | Qué hace |
