@@ -46,6 +46,15 @@ public final class Cosa {
 
     public static final class Canon { public float yaw, pitch = .8f, fuerza = 24f, espera; }
     private final V p = new V(); private final Q q = new Q();
+    /** The front of a building: what is behind it cannot be seen from the other side, so it is not drawn. */
+    static final class Sala { float x, z, nx, nz, medio, fondo, alto; }
+    Sala sala; boolean fachada;
+    /** Whether the building it belongs to hides it from there. (x, z): where it is now. */
+    boolean tapada(V cam, float x, float z) {
+        Sala s = sala; if (s == null) return false; float dx = cam.x - s.x, dz = cam.z - s.z, d = dx * s.nx + dz * s.nz, l = Math.abs(dx * s.nz - dz * s.nx); if (fachada) return d < 0;
+        if (d > 0 ? d * d + l * l < 48 * 48 : d > -s.fondo - 1 && l < s.medio + 1 && cam.y < s.alto + 1) return false;
+        dx = x - s.x; dz = z - s.z; d = dx * s.nx + dz * s.nz; return d < 0 && d > -s.fondo && Math.abs(dx * s.nz - dz * s.nx) < s.medio;
+    }
     void draw(wallop.gfx.Lote s, wallop.gfx.Lote g, float k) {
         b.posAt(k, p); b.rotAt(k, q); draw(s, g, p, q);
     }

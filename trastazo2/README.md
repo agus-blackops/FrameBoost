@@ -157,7 +157,7 @@ bash test/carteles.sh carpeta     # rueda, estrena, proyecta y puntúa las cinco
 bash test/run.sh Menus carpeta 1280 720 ropa teclado directores parte   # fotos de las pantallas del estudio
 bash test/run.sh Rotas oeste     # rollos de película cortados o dañados: se rechazan sin romper el juego (después de carteles.sh)
 bash test/run.sh Oido            # nivel, silencios y saturación de cada sonido
-bash test/run.sh Rompe carpeta montar silueta bomba derrumbe cosas repite coche golpes metal fuego tejado libre incendio llamas postes tiendas cine sombras fogonazo   # fotos de todo lo que se rompe (JOPTS=-Dpc=true: con el OpenGL de PC)
+bash test/run.sh Rompe carpeta montar silueta bomba derrumbe cosas repite coche golpes metal fuego tejado libre incendio llamas postes muralla tiendas cine sombras fogonazo   # fotos de todo lo que se rompe (JOPTS=-Dpc=true: con el OpenGL de PC)
 bash test/run.sh Paneles carpeta # paredes rotas sueltas, por materiales
 bash test/run.sh Quietos         # nadie salta al empezar una escena
 bash test/run.sh Sitios          # cómo suena cada sitio

@@ -14,7 +14,7 @@ public class Coste {
                 double[] ms = new double[5]; for (int k = -1; k < ms.length; k++) {
                     r.cam.pos.set(c[i][0], c[i][1], c[i][2]); r.cam.fov = 1.05f; r.cam.lookAt(new V(c[i][3], c[i][4], c[i][5])); r.time = p.t; p.dibuja(1 / 60f, 1); long q = System.nanoTime(); r.render(p.fx); GL.gl.finish(); if (k >= 0) ms[k] = (System.nanoTime() - q) / 1e6; else if (i == 0) Thread.sleep(2500);
                 }
-                Arrays.sort(ms); suma += ms[2]; o.append(String.format(java.util.Locale.ROOT, " %.0f", ms[2]));
+                Arrays.sort(ms); suma += ms[2]; o.append(String.format(java.util.Locale.ROOT, " %.0f", ms[2])); if (Boolean.getBoolean("cuenta")) o.append("(" + r.drawn + "/" + r.calls + ")");
             }
             p.w.clear();
         }

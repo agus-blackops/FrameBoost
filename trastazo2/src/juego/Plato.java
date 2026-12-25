@@ -334,7 +334,7 @@ public final class Plato implements World.Listener {
 
     public void dibuja(float dt, float k) {
         r.statics = fijo; r.env = env; r.begin(); w.water = env.water;
-        for (int i = 0; i < cosas.size(); i++) { Cosa c = cosas.get(i); if (c.muerta) continue; c.draw(r.dyn, r.glass, k); if (c.luzRadio > 0) { V p = c.b.toWorld(0, c.luzY, 0, V9); r.light(p.x, p.y, p.z, c.luzRadio, c.luzR, c.luzG, c.luzB); } if (c.dentro != null && c.coche != null && env.stars > 0) { V p = c.b.toWorld(0, .3f, -4.5f, V9); r.light(p.x, p.y, p.z, 8, 5, 4.6f, 3.6f); } }
+        for (int i = 0; i < cosas.size(); i++) { Cosa c = cosas.get(i); if (c.muerta) continue; if (c.sala == null || !c.tapada(r.cam.pos, c.b.px, c.b.pz)) c.draw(r.dyn, r.glass, k); if (c.luzRadio > 0) { V p = c.b.toWorld(0, c.luzY, 0, V9); r.light(p.x, p.y, p.z, c.luzRadio, c.luzR, c.luzG, c.luzB); } if (c.dentro != null && c.coche != null && env.stars > 0) { V p = c.b.toWorld(0, .3f, -4.5f, V9); r.light(p.x, p.y, p.z, 8, 5, 4.6f, 3.6f); } }
         for (int i = 0; i < actores.size(); i++) { Actor a = actores.get(i); a.anima(dt, k); r.chars.add(a.dib); }
         for (int i = 0; i < vivos.size(); i++) vivos.get(i).dibuja(r.dyn, r.glass);
         luces();

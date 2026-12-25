@@ -26,7 +26,7 @@ final class Roturas {
     private static final float GRUESO = .4f;
     /** A sheet that can be broken, standing at pos with its own axes turned by q. */
     Cosa panel(Panel a, V pos, Q q, int sup, String nombre, boolean suelo) {
-        Body b = new Body(Body.STATIC); for (int k = 0; k < a.piezas.length; k += 4) b.add(forma(a.piezas[k], a.piezas[k + 1], a.piezas[k + 2], a.piezas[k + 3], a.hz, sup, Atrezo.C_FIJO)); b.at(pos).turn(q); b.fragile = umbral(a.mat) + (suelo && a.mat != Mat.TELA ? 4.5f : 0) + (a.hz > GRUESO ? 8 : 0); b.fragileMin = 25; b.recio = a.hz > GRUESO; b.build();
+        Body b = new Body(Body.STATIC); for (int k = 0; k < a.piezas.length; k += 4) b.add(forma(a.piezas[k], a.piezas[k + 1], a.piezas[k + 2], a.piezas[k + 3], a.hz, sup, Atrezo.C_FIJO)); b.at(pos).turn(q); b.fragile = umbral(a.mat) + (suelo && a.mat != Mat.TELA ? 4.5f : 0) + (a.hz > GRUESO ? 8 : 0); b.fragileMin = a.hz > GRUESO ? 90 : 25; b.recio = a.hz > GRUESO ? Atrezo.C_MUNECO | Atrezo.C_GENTE | Atrezo.C_ESCOMBRO : 0; b.build();
         Cosa c = new Cosa("pared", b); c.panel = a; a.user = c; c.sup = sup; c.fijo = true; c.agarrable = false; c.aguante = b.fragile; c.puntos = 0; c.nombre = nombre; a.firme = new boolean[a.cel.length]; p.w.add(b); p.cosas.add(c); paneles.add(c); return c;
     }
     private static Shape forma(float x, float y, float hx, float hy, float hz, int sup, int cat) { Shape s = Shape.box(hx, hy, hz).at(x, y, 0).surf(sup).bits(cat, -1); s.friction = .8f; s.bounce = .02f; return s; }
@@ -105,7 +105,7 @@ final class Roturas {
 
     /** Something hard went through a wall: a hole of its size. */
     void atraviesa(final Cosa c, wallop.phys.World.Impact m, Body o, Cosa oc, Actor oa) {
-        if (c.muerta || c.tRoto > p.t - .30f && (oa != null || oc == c.quien) && c.quien == (oa != null ? oa : oc)) return; V v = new V(o.vx, o.vy, o.vz); Object q = oa != null ? oa : oc; c.quien = q; c.tRoto = p.t; if (!c.b.dynamic()) c.b.fragile = 1.4f; boolean mia = oa != null ? oa.jugador || oa.culpa > 0 : c.culpa > 0;
+        if (c.muerta || c.tRoto > p.t - .30f && (oa != null || oc == c.quien) && c.quien == (oa != null ? oa : oc)) return; V v = new V(o.vx, o.vy, o.vz); Object q = oa != null ? oa : oc; c.quien = q; c.tRoto = p.t; if (!c.b.dynamic() && c.b.recio == 0) c.b.fragile = 1.4f; boolean mia = oa != null ? oa.jugador || oa.culpa > 0 : c.culpa > 0;
         final V l = c.b.toLocal(m.x, m.y, m.z, new V()); Panel.Forma f; float sp = m.speed;
         if (oa != null) {
             V cen = oa.centro(new V()), cl = c.b.toLocal(cen.x, cen.y, cen.z, new V()); V up = oa.mu.b[Esq.PECHO].dir(0, 1, 0, new V()), ul = new Q().conj(c.b.rot(new Q())).rot(up.x, up.y, up.z, new V()); if (ul.x * ul.x + ul.y * ul.y < .12f) { V w = new Q().conj(c.b.rot(new Q())).rot(0, 1, 0, new V()); ul.x = w.x + .1f; ul.y = w.y; if (ul.x * ul.x + ul.y * ul.y < .12f) { ul.x = 0; ul.y = 1; } }

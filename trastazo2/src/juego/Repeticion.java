@@ -95,7 +95,7 @@ public final class Repeticion {
             if (t < q.nace || t > q.muere || q.n == 0) continue; int n = Math.min(q.n, CAP), lo = 0, hi = n - 1, base = q.n > CAP ? q.n % CAP : 0;
             while (lo < hi) { int m = (lo + hi + 1) / 2; if (q.d[(base + m) % CAP * 8] <= t) lo = m; else hi = m - 1; }
             int o = (base + lo) % CAP * 8, e = (base + Math.min(lo + 1, n - 1)) % CAP * 8; float[] d = q.d; float k = d[e] > d[o] ? V.clamp((t - d[o]) / (d[e] - d[o]), 0, 1) : 0;
-            a.set(d[o + 1] + (d[e + 1] - d[o + 1]) * k, d[o + 2] + (d[e + 2] - d[o + 2]) * k, d[o + 3] + (d[e + 3] - d[o + 3]) * k); qa.set(d[o + 4], d[o + 5], d[o + 6], d[o + 7]); qb.set(d[e + 4], d[e + 5], d[e + 6], d[e + 7]); qa.nlerp(qb, k); if (q.foto != null) q.c.draw(r.dyn, r.glass, a, qa, q.foto, q.sin); else q.c.draw(r.dyn, r.glass, a, qa); if (q.c.luzRadio > 0) r.light(a.x, a.y + q.c.luzY, a.z, q.c.luzRadio, q.c.luzR, q.c.luzG, q.c.luzB);
+            a.set(d[o + 1] + (d[e + 1] - d[o + 1]) * k, d[o + 2] + (d[e + 2] - d[o + 2]) * k, d[o + 3] + (d[e + 3] - d[o + 3]) * k); qa.set(d[o + 4], d[o + 5], d[o + 6], d[o + 7]); qb.set(d[e + 4], d[e + 5], d[e + 6], d[e + 7]); qa.nlerp(qb, k); if (q.c.tapada(r.cam.pos, a.x, a.z)) continue; if (q.foto != null) q.c.draw(r.dyn, r.glass, a, qa, q.foto, q.sin); else q.c.draw(r.dyn, r.glass, a, qa); if (q.c.luzRadio > 0) r.light(a.x, a.y + q.c.luzY, a.z, q.c.luzRadio, q.c.luzR, q.c.luzG, q.c.luzB);
         }
         for (PistaA q : gente) {
             int n = Math.min(q.n, CAP), lo = 0, hi = n - 1, base = q.n > CAP ? q.n % CAP : 0; if (n == 0) continue; while (lo < hi) { int m = (lo + hi + 1) / 2; if (q.t[(base + m) % CAP] <= t) lo = m; else hi = m - 1; }
