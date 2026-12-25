@@ -20,6 +20,10 @@ public final class Puente {
     public static void vieja(Toma t, int i) { t.cortes.get(i).vieja = true; t.cortes.get(i).objetos.clear(); }
     public static String chapa(Cosa c) { StringBuilder s = new StringBuilder("daño " + String.format(java.util.Locale.ROOT, "%.2f", c.chapa.total)); for (Carroceria.Parte p : c.chapa.partes) s.append(p.fuera ? " -" : p.suelta ? " ~" : " +").append(p.id); if (c.coche != null) for (boolean b : c.coche.falta) s.append(b ? " x" : " o"); return s.toString(); }
     public static void lanza(Cosa c, float x, float y, float z, float yaw, float v) { wallop.math.V d = new wallop.math.Q().axis(0, 1, 0, yaw).rot(0, 0, -1, new wallop.math.V()); c.b.at(x, y, z).turn(new wallop.math.Q().axis(0, 1, 0, yaw)); c.b.teleport(x, y, z); c.b.setVel(d.x * v, 0, d.z * v); c.culpa = 99; }
+    /** Puts something in the free set as the catalogue does; returns how many things there are. */
+    public static int pon(Juego j, String id) { j.catalogo = true; j.cuadro(1 / 60f); boolean b = j.pon(id, false); j.catalogo = false; return b ? j.pl.cosas.size() : -1; }
+    public static int borra(Juego j) { j.catalogo = true; j.cuadro(1 / 60f); j.borra(); j.catalogo = false; j.cuadro(1 / 60f); return j.pl.cosas.size(); }
+    public static void catalogo(Juego j, boolean s) { j.catalogo = s; }
     /** Cells of the walls that hang in the air, held by nothing: there must be none once things have settled. */
     public static int vuelan(Plato p) { return p.rot.vuelan(); }
     /** How far above the floor everybody has their feet; the star first. */

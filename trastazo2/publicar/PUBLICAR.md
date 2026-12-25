@@ -22,7 +22,7 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 | `trastazo2.gif` | Las dos: dentro de la descripción o con las capturas |
 | `Trastazo2-Trailer-v2.2.mp4` | Tráiler oficial, 1080p a 60 imágenes por segundo, 68 segundos. Súbelo a YouTube y pega el enlace en las dos webs |
 | `shorts/*.mp4` | Cinco vídeos verticales para YouTube Shorts, TikTok e Instagram |
-| `../capturas/*.jpg` | Capturas. Orden: anuncio, estreno, balcon, resenas, luna, vestuario, castillo, directores, pirata, carteles, neon, libre |
+| `../capturas/*.jpg` | Capturas. Orden: roturas, anuncio, estreno, balcon, resenas, luna, vestuario, castillo, directores, pirata, carteles, neon, libre |
 
 ## El tráiler en YouTube
 
