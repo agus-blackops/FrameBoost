@@ -9,6 +9,8 @@ public final class Vehicle {
     public final V[] at;                    // hub position in the body
     public final float[] comp, spin, contact;
     public final boolean[] ground;
+    /** Wheels that have come off. */
+    public final boolean[] falta;
     public final float radius;
     public float rest = 0.32f, hz = 2.1f, damp = 0.55f, grip = 1.7f, power = 12.5f, brake = 14f, topSpeed = 30f, maxSteer = 0.55f;
     public float throttle, steer, steerNow;
@@ -20,7 +22,7 @@ public final class Vehicle {
 
     public Vehicle(Body b, float radius, V[] hubs) {
         body = b; this.radius = radius; at = hubs; n = hubs.length;
-        comp = new float[n]; spin = new float[n]; contact = new float[n]; ground = new boolean[n];
+        comp = new float[n]; spin = new float[n]; contact = new float[n]; ground = new boolean[n]; falta = new boolean[n];
     }
     public float forwardSpeed() { body.dir(0, 0, -1, fw); return fw.x * body.vx + fw.y * body.vy + fw.z * body.vz; }
 
@@ -34,6 +36,7 @@ public final class Vehicle {
         b.dir(0, 1, 0, up);
         float share = b.mass / n;
         for (int i = 0; i < n; i++) {
+            if (falta[i]) { ground[i] = false; comp[i] = 0; continue; }
             b.toWorld(at[i].x, at[i].y, at[i].z, p);
             World.Hit h = w.ray(p.x, p.y, p.z, -up.x, -up.y, -up.z, rest + radius, -1, b.user);
             ground[i] = h != null && h.nx * up.x + h.ny * up.y + h.nz * up.z > 0.3f;

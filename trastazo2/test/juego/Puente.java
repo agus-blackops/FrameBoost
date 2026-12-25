@@ -11,6 +11,15 @@ public final class Puente {
     public static void explota(Plato p, float x, float y, float z, float k) { p.explota(x, y, z, k, true); }
     public static String cuenta(Plato p) { int m = 0, a = 0, e = 0, r = 0; for (Cosa c : p.cosas) { if (c.panel != null && c.fijo) m++; if (c.cuelga != null) a++; if (c.escombro) e++; if (c.id.equals("resto")) r++; } return m + " paredes, " + a + " adornos, " + e + " escombros, " + r + " restos grandes, " + p.cosas.size() + " cosas, " + Geo.cuantas() + " formas"; }
     public static Cosa coche(Plato p, String id, int n) { for (Cosa c : p.cosas) if (c.id.equals(id) && n-- == 0) return c; return null; }
+    public static void graba(Plato p) { p.rep.monta = true; p.esp.activo = true; }
+    public static void repite(Plato p, float t, wallop.gfx.Renderer r) { p.rep.empieza(p, t - .02f); p.rep.dibuja(p, t, r); p.rep.acaba(); }
+    /** The best moment of the take, packed and opened again as from a film can. */
+    public static Toma lata(Plato p) throws Exception { Toma t = new Toma(); t.esc = "oe1"; t.cortes.addAll(p.rep.acabada(p)); byte[] b = t.empaqueta(); System.out.println("  lata: " + b.length / 1024 + " KB, " + t.cortes.size() + " cortes"); return Toma.lee(b); }
+    public static float cuando(Toma t, int i) { return t.cortes.get(i).cuando; } public static float dura(Toma t, int i) { return t.cortes.get(i).dur; }
+    public static void ve(Toma t, int i, Plato p, float s, wallop.gfx.Renderer r) { Toma.Corte c = t.cortes.get(i); c.empieza(s - .02f); c.dibuja(p, s, r, null, 0); }
+    public static void vieja(Toma t, int i) { t.cortes.get(i).vieja = true; t.cortes.get(i).objetos.clear(); }
+    public static String chapa(Cosa c) { StringBuilder s = new StringBuilder("daño " + String.format(java.util.Locale.ROOT, "%.2f", c.chapa.total)); for (Carroceria.Parte p : c.chapa.partes) s.append(p.fuera ? " -" : p.suelta ? " ~" : " +").append(p.id); if (c.coche != null) for (boolean b : c.coche.falta) s.append(b ? " x" : " o"); return s.toString(); }
+    public static void lanza(Cosa c, float x, float y, float z, float yaw, float v) { wallop.math.V d = new wallop.math.Q().axis(0, 1, 0, yaw).rot(0, 0, -1, new wallop.math.V()); c.b.at(x, y, z).turn(new wallop.math.Q().axis(0, 1, 0, yaw)); c.b.teleport(x, y, z); c.b.setVel(d.x * v, 0, d.z * v); c.culpa = 99; }
     /** Cells of the walls that hang in the air, held by nothing: there must be none once things have settled. */
     public static int vuelan(Plato p) { return p.rot.vuelan(); }
     /** How far above the floor everybody has their feet; the star first. */

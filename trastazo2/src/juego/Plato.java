@@ -146,6 +146,7 @@ public final class Plato implements World.Listener {
             if (b.oy > w.water && b.py <= w.water && b.vy < -1.5f) { fx.agua(b.px, w.water, b.pz, V.clamp(b.mass / 60f, .3f, 1.6f)); son("agua", b.pos(new V()), .7f, 1.1f); }
             if (b.py < -25f) { quita(c); continue; }
             if (c.canon != null && c.canon.espera > 0) c.canon.espera -= dt;
+            if (c.chapa != null) { c.chapa.paso(this, dt); if (c.muerta) continue; }
             if (c.coche != null) for (int k = 0; k < c.coche.n; k++) { c.giro[k] += c.coche.spin[k] * dt; c.susp[k] += (c.coche.contact[k] - c.susp[k]) * .5f; c.volante = c.coche.steerNow; if (c.coche.slide > .45f && c.coche.ground[k] && Math.abs(c.coche.forwardSpeed()) > 3 && az.nextInt(3) == 0) { V p = b.toWorld(c.coche.at[k].x, c.coche.at[k].y - c.susp[k] - c.coche.radius, c.coche.at[k].z, new V()); fx.polvo(p.x, p.y, p.z, .5f, .6f, .57f, .5f); } }
         }
         if (esc > 170) for (Cosa c : cosas) if (c.escombro && c.vida > .6f) { c.vida = .6f; if (--esc <= 150) break; }
@@ -178,13 +179,19 @@ public final class Plato implements World.Listener {
     static float[] polvo(int s) { switch (s) { case Cosa.ARENA: return new float[]{.80f, .66f, .46f}; case Cosa.TIERRA: return new float[]{.52f, .40f, .28f}; case Cosa.PAJA: return new float[]{.85f, .72f, .38f}; case Cosa.MADERA: return new float[]{.62f, .50f, .36f}; default: return new float[]{.62f, .60f, .57f}; } }
 
     private void golpeDe(final Cosa c, World.Impact m, Body o, Cosa oc, Actor oa, int side) {
-        if (c.muerta || c.aguante <= 0 || oc != null && oc.escombro && o.mass < 4) return;
+        if (c.muerta) return;
+        if (c.chapa != null && m.speed > 3.4f && !(oc != null && (oc.escombro && o.mass < 8 || oc.panel != null && m.cede && m.speed < 6))) { final boolean quieto = o.type == Body.STATIC || o.invM == 0; final float om = quieto ? c.b.mass * 3 : oa != null ? 60 : o.mass, k = Math.min(1f, (float) Math.sqrt(om / (c.b.mass * .7f))) * (oc != null && oc.blando ? .15f : 1) * (m.cede ? .45f : 1), sp = m.speed, x = m.x, y = m.y, z = m.z; final V n = new V(side * -m.nx, side * -m.ny, side * -m.nz); final boolean pl = (quieto || om > 500) && !(((side > 0 ? m.b : m.a).type == Shape.CAPSULE) || (side > 0 ? m.b : m.a).hull.radius < .7f); despues(new Runnable() { @Override public void run() { chapa(c, x, y, z, n, sp, k, pl); } }); }
+        if (c.aguante <= 0 || oc != null && oc.escombro && o.mass < 4) return;
         if (c.panel != null) {
             final float x = m.x, y = m.y, z = m.z, sp = m.speed; if (!c.fijo) { if (sp > c.aguante) despues(new Runnable() { @Override public void run() { if (!c.muerta) rot.choca(c, sp, x, y, z); } }); return; }
             if (!m.cede || oa != null && oa.estado != Actor.MUNECO) return; final World.Impact n = new World.Impact(); n.x = x; n.y = y; n.z = z; n.speed = sp; final Body ob = o; final Cosa co = oc; final Actor ac = oa; despues(new Runnable() { @Override public void run() { rot.atraviesa(c, n, ob, co, ac); } }); return;
         }
         float om = o.type == Body.STATIC || o.invM == 0 ? Math.max(400, c.b.mass) : o.mass; if (oa != null) om = Math.max(om, 45);
         if (oc != null && oc.blando) om *= .3f; golpeCosa(c, m.speed, m.x, m.y, m.z, om);
+    }
+    /** Metal that bends. The wheels and the springs take the blows from below. */
+    private void chapa(Cosa c, float x, float y, float z, V n, float sp, float k, boolean plano) {
+        V l = c.b.toLocal(x, y, z, new V()); boolean abajo = c.coche != null && l.y < -.24f && c.b.dir(0, 1, 0, new V()).dot(n) > .7f; if (abajo) k *= .4f; V d = c.b.dir(0, 0, 1, new V()), e = c.b.dir(1, 0, 0, new V()), u = c.b.dir(0, 1, 0, new V()); if (plano && Math.max(Math.abs(d.dot(n)), Math.max(Math.abs(e.dot(n)), Math.abs(u.dot(n)))) < .72f) plano = false; c.chapa.golpe(this, x, y, z, n, sp, k, plano && !abajo, c.culpa > 0);
     }
     /** A blow of a given speed by something of that mass. */
     public void golpeCosa(final Cosa c, float sp, final float x, final float y, final float z, float masa) {
@@ -237,6 +244,7 @@ public final class Plato implements World.Listener {
         if (c.sup == Cosa.PAJA) { fx.trozos(Chispas.PAJA, p.x, p.y, p.z, 40, 3f, .12f, .85f, .68f, .28f, p.y - .4f); fx.polvo(p.x, p.y, p.z, 1.4f, .85f, .72f, .38f); son("blando", p, 1f, 1f); return; }
         if (c.sup == Cosa.TELA) { fx.trozos(Chispas.PAPEL, p.x, p.y, p.z, 10, 2f, .06f, .7f, .55f, .35f, p.y - .3f); return; }
         if (c.sup == Cosa.PIEDRA) { fx.polvo(p.x, p.y, p.z, 1f, .6f, .5f, .42f); for (int i = 0; i < 6; i++) escombro(Mallas.PENA, p, q, az.nextFloat() * .2f - .1f, az.nextFloat() * .2f - .1f, az.nextFloat() * .2f - .1f, .07f, .06f, .06f, base, v, x, y, z, 2f, Cosa.PIEDRA, c.culpa); son("piedra", p, .9f, 1.3f); return; }
+        if (c.coche != null) { Carroceria r = new Carroceria(c); for (int i = 0; i < c.coche.n; i++) r.rueda(this, i, false); }
         rot.madera(c, p, q, v, x, y, z, fuerza); if (c.id.equals("deposito")) { for (int i = 0; i < 4; i++) fx.agua(p.x + (az.nextFloat() - .5f) * 3, Math.max(piso(p), p.y - 4.5f) + .1f, p.z + (az.nextFloat() - .5f) * 3, 2.2f); fx.agua(p.x, p.y, p.z, 2.4f); son("agua", p, 1f, .7f); }
         fx.trozos(Chispas.ASTILLA, p.x, p.y, p.z, 14, 3.5f, .07f, .75f * base.r, .55f * base.g, .34f * base.b, p.y - hy); fx.polvo(p.x, p.y, p.z, .9f, .62f, .5f, .36f); son("romper", p, V.clamp(.4f + hx * hy * 2, .4f, 1f), .9f + az.nextFloat() * .25f); if (c.id.equals("piano")) son("piano", p, 1f, 1f);
     }
@@ -273,6 +281,7 @@ public final class Plato implements World.Listener {
             if (b.user instanceof Actor) { Actor a = (Actor) b.user; if (mia && !a.jugador) a.culpa = 6; if (hechos.contains(a)) continue; hechos.add(a); float s = 15f * f + 3; if (!a.jugador) esp.volado(a, mia); a.golpea(dx * s, Math.max(dyy, .25f) * s + 3.5f * f, dz * s, 45 * f * k, this); a.mu.spin(az.nextFloat() * 8 - 4, 0, az.nextFloat() * 8 - 4); if (a.mu != null) for (int i : new int[]{1, 0, 2}) a.golpes[i] += 5 * f; continue; }
             if (!(b.user instanceof Cosa)) continue; Cosa c = (Cosa) b.user; if (c.muerta) continue; if (mia) c.culpa = 6;
             if (c.explosion > 0) { if (c.mecha < 0 || c.mecha > .4f) c.mecha = .08f + d * .05f + az.nextFloat() * .1f; } else if (c.aguante > 0 && f > .3f && !c.escombro) { romper(c, x, y, z, 12 * f); continue; } else if (c.sup == Cosa.MADERA && f > .15f && c.fuego <= 0 && !c.escombro && az.nextInt(3) == 0) c.fuego = 3 + az.nextFloat() * 4;
+            if (c.chapa != null && f > .12f) { c.chapa.bomba(this, x, y, z, Math.min(1.3f, f * k)); if (c.muerta) continue; }
             float s = Math.min(26f, 900f * k * f / (b.mass + 25)); b.wake(); b.vx += dx * s; b.vy += Math.max(dyy, .3f) * s; b.vz += dz * s; b.wx += az.nextFloat() * 8 - 4; b.wz += az.nextFloat() * 8 - 4;
         }
         for (Body b : w.nearStatic(x, y, z, R * .8f, new ArrayList<Body>())) if (b.user instanceof Cosa) { Cosa c = (Cosa) b.user; if (mia) c.culpa = 6; if (c.panel != null) rot.explosion(c, x, y, z, k); else if (c.aguante > 0 && c.explosion <= 0) romper(c, x, y, z, 10); }
@@ -301,7 +310,7 @@ public final class Plato implements World.Listener {
         a.cap.at(p.x, p.y + Actor.ALTO, p.z); a.cap.asleep = false; a.cap.vx = c.b.vx * .5f; a.cap.vy = 0; a.cap.vz = c.b.vz * .5f; w.add(a.cap); a.pos.set(p); a.estado = Actor.PIE; a.tEstado = 0; a.altoMax = p.y; a.aire = 0; if (c.coche != null) { a.yaw = a.quiereYaw = c.b.rot(new Q()).yaw(); son("puerta", a.pos, 1, .9f); }
     }
     /** Out of a moving car and into the air. */
-    public void salta(Actor a) { Cosa c = a.coche; if (c == null) return; float vx = c.b.vx, vy = c.b.vy, vz = c.b.vz; V up = c.b.dir(0, 1, 0, new V()); c.dentro = null; a.coche = null; c.culpa = 8; if (c.coche != null) { c.coche.throttle = 0; c.coche.steer = 0; } a.vel.set(vx, vy, vz); a.estado = Actor.PIE; a.pos.y += 1.1f; for (int i = 0; i < Esq.N; i++) a.pose.pos[i].y += 1.0f; a.altoMax = a.pos.y; a.cae(up.x * 5 + vx * .1f, up.y * 5 + 2, up.z * 5 + vz * .1f, 0, 0, 0); esp.suma("eyecta", "¡Fuera del coche!", 150, a.pos); }
+    public void salta(Actor a) { Cosa c = a.coche; if (c == null) return; if (c.chapa != null) c.chapa.abre(this, "puerta"); float vx = c.b.vx, vy = c.b.vy, vz = c.b.vz; V up = c.b.dir(0, 1, 0, new V()); c.dentro = null; a.coche = null; c.culpa = 8; if (c.coche != null) { c.coche.throttle = 0; c.coche.steer = 0; } a.vel.set(vx, vy, vz); a.estado = Actor.PIE; a.pos.y += 1.1f; for (int i = 0; i < Esq.N; i++) a.pose.pos[i].y += 1.0f; a.altoMax = a.pos.y; a.cae(up.x * 5 + vx * .1f, up.y * 5 + 2, up.z * 5 + vz * .1f, 0, 0, 0); esp.suma("eyecta", "¡Fuera del coche!", 150, a.pos); }
     public void dispara(Actor a) {
         Cosa c = a.coche; if (c == null || c.canon == null) return; Q q = c.b.rot(new Q()), e = new Q().mul(q, new Q().euler(c.canon.pitch - 1.5708f, c.canon.yaw, 0)); V d = e.rot(0, 1, 0, new V()), m = new V(c.b.px, c.b.py + .55f, c.b.pz).mad(d, 2.0f); c.dentro = null; c.canon.espera = 1; a.coche = null; float f = c.canon.fuerza;
         a.pose.placeAt(m, e); a.pos.set(m.x, m.y - .9f, m.z); a.altoMax = a.pos.y; a.cae(d.x * f, d.y * f, d.z * f, 0, 0, 0); a.mu.spin(-d.z * 1.2f, 0, d.x * 1.2f); fx.explosion(m.x, m.y, m.z, .45f); fx.confeti(m.x + d.x, m.y + d.y, m.z + d.z, 70); flash.add(new float[]{m.x, m.y, m.z, 10, 20, 13, 6, .2f, .2f}); son("canon", m, 1, 1); tiembla(.7f); esp.suma("canon", "¡Bala humana!", 200, m);

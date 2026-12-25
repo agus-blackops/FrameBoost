@@ -32,6 +32,8 @@ public final class Cosa {
     float encoge = 1f;
     /** Walls and what is left of them: the sheet that breaks, where its middle is in the body, how many times it has come apart, and who went through it last. */
     public wallop.phys.Panel panel; float despX, despY, tRoto = -9; int veces; Object quien;
+    /** Bodywork: what can be dented and what comes off. */
+    Carroceria chapa;
     /** What hangs from walls: which one, and which of its cells hold it. */
     int[][] cuelga; Cosa[] muros;
 
@@ -44,19 +46,20 @@ public final class Cosa {
         b.posAt(k, p); b.rotAt(k, q); draw(s, g, p, q);
     }
     /** As it was before it changed. */
-    void draw(wallop.gfx.Lote s, wallop.gfx.Lote g, V p, Q q, Trozo[] foto) { for (Trozo x : foto) x.draw(s, g, p, q); if (coche != null) ruedas(s, p, q); }
+    void draw(wallop.gfx.Lote s, wallop.gfx.Lote g, V p, Q q, Trozo[] foto, boolean[] sin) { for (Trozo x : foto) x.draw(s, g, p, q); if (coche != null) ruedas(s, p, q, sin); }
     void draw(wallop.gfx.Lote s, wallop.gfx.Lote g, V p, Q q) {
         if (encoge < 1f) { for (Trozo x : t) { Trozo c = x.copy(); c.x *= encoge; c.y *= encoge; c.z *= encoge; c.sx *= encoge; c.sy *= encoge; c.sz *= encoge; c.draw(s, g, p, q); } return; }
         for (int i = 0; i < t.size(); i++) t.get(i).draw(s, g, p, q);
         if (canon != null) { Q e = new Q().mul(q, new Q().euler(canon.pitch - 1.5708f, canon.yaw, 0)); V c = q.rot(0, .55f, 0, new V()).add(p); for (Trozo x : tubo) x.draw(s, g, c, e); }
-        if (coche != null) ruedas(s, p, q);
+        if (coche != null) ruedas(s, p, q, coche.falta);
     }
     /** Barrel of the cannon, along +Y from its pivot. */
     public ArrayList<Trozo> tubo;
     public float[] giro = {0, 0, 0, 0}, susp = {.3f, .3f, .3f, .3f}; public float volante;
-    private void ruedas(wallop.gfx.Lote s, V p, Q q) {
+    private void ruedas(wallop.gfx.Lote s, V p, Q q, boolean[] sin) {
         V v = new V(); Q w = new Q(), e = new Q();
         for (int i = 0; i < coche.n; i++) {
+            if (sin != null && sin[i]) continue;
             V h = coche.at[i]; q.rot(h.x, h.y - susp[i], h.z, v).add(p); w.euler(0, h.z < 0 ? volante : 0, 0); w.mul(q, w); e.axis(1, 0, 0, -giro[i]); w.mul(w, e); e.axis(0, 0, 1, h.x < 0 ? 1.5708f : -1.5708f); w.mul(w, e);
             s.add(wallop.gfx.Mallas.RUEDA, v.x, v.y, v.z, w.x, w.y, w.z, w.w, coche.radius, coche.radius * .42f, coche.radius, 0, wallop.gfx.Mat.CUERO, rueda[0], rueda[1], rueda[2], 1, 0, i, 0, 0);
             s.add(wallop.gfx.Mallas.CILINDRO, v.x, v.y, v.z, w.x, w.y, w.z, w.w, coche.radius * .56f, coche.radius * .36f, coche.radius * .56f, 0, wallop.gfx.Mat.METAL, llanta[0], llanta[1], llanta[2], 1, 0, 0, 0, 0);
