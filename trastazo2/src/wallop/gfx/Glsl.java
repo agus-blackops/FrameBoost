@@ -10,6 +10,7 @@ final class Glsl {
         + "uniform vec3 uSun, uSunCol, uZen, uHor, uGnd; uniform vec4 uFog, uFog2;\n"
         + "uniform sampler2DShadow uSh; uniform mat4 uShM[2]; uniform vec4 uShP;\n"
         + "uniform vec4 uLP[8]; uniform vec4 uLC[8]; uniform int uLN;\n"
+        + "uniform sampler2DShadow uShL; uniform vec4 uSP[3]; uniform vec4 uSF; uniform vec3 uSN;\n"        // shadows of lamps: place and reach of each one, how strong, size of its six pictures in the sheet
         + "uniform sampler3D uG0, uG1, uG2; uniform vec4 uGO, uGS; uniform vec2 uGQ;\n"        // the grid of bounced light: first corner and strength, one over its size and push along the normal, how fine
         + "vec3 skyLite(vec3 d, float r) {\n"
         + "  float h = d.y; vec3 c = mix(uHor, uZen, smoothstep(-0.05 - r * 0.4, 0.55 + r * 0.4, h));\n"
@@ -30,6 +31,13 @@ final class Glsl {
         + "  if (f < 1.0) s = shadowAt(0, p + o, 0.0006);\n"
         + "  if (f > 0.0) s = mix(s, shadowAt(1, p + o * 2.5, 0.0009), f);\n"
         + "  return mix(s, 1.0, smoothstep(uShP.w * 0.8, uShP.w, d));\n"
+        + "}\n"
+        + "float lampara(int s, vec3 p, vec3 n) {\n"
+        + "  vec4 L = s == 0 ? uSP[0] : (s == 1 ? uSP[1] : uSP[2]); vec3 v = p + n * 0.05 - L.xyz, a = abs(v); vec2 q; float m, f;\n"
+        + "  if (a.x >= a.y && a.x >= a.z) { m = a.x; q = v.zy; f = v.x > 0.0 ? 0.0 : 1.0; } else if (a.y >= a.z) { m = a.y; q = v.xz; f = v.y > 0.0 ? 2.0 : 3.0; } else { m = a.z; q = v.xy; f = v.z > 0.0 ? 4.0 : 5.0; }\n"
+        + "  q = (vec2(f, float(s)) + q / m * 0.4825 + 0.5) * uSN.xy; m -= 0.03 + m * 0.012; float z = L.w / (L.w - 0.3) * (1.0 - 0.3 / max(m, 0.3)); vec2 t = uSN.xy * uSN.z;\n"
+        + "  float b = texture(uShL, vec3(q + t * vec2(-0.9, -0.4), z)) + texture(uShL, vec3(q + t * vec2(0.4, -0.9), z)) + texture(uShL, vec3(q + t * vec2(0.9, 0.4), z)) + texture(uShL, vec3(q + t * vec2(-0.4, 0.9), z)) + texture(uShL, vec3(q, z));\n"
+        + "  return mix(1.0, b * 0.2, s == 0 ? uSF.x : (s == 1 ? uSF.y : uSF.z));\n"
         + "}\n"
         + "vec3 fogged(vec3 c, vec3 p) {\n"
         + "  vec3 v = p - uCam; float d = length(v); v /= max(d, 0.001);\n"
@@ -60,7 +68,7 @@ final class Glsl {
         + "  c += ref * F * mix(1.0, ao, 0.8) * mix(1.0, 0.55, rough);\n"
         + "  for (int i = 0; i < 8; i++) { if (i >= uLN) break;\n"
         + "    vec3 L = uLP[i].xyz - p; float d2 = dot(L, L), R = uLP[i].w; if (d2 > R * R) continue; float d = sqrt(d2);\n"
-        + "    float at = 1.0 - d2 / (R * R); at = at * at / (0.35 + d2); c += brdf(n, v, L / max(d, 0.01), dif, f0, a2, k, nv, wrap) * uLC[i].rgb * at; }\n"
+        + "    float at = 1.0 - d2 / (R * R); at = at * at / (0.35 + d2); if (uLC[i].w > -0.5) at *= lampara(int(uLC[i].w + 0.5), p, gn); c += brdf(n, v, L / max(d, 0.01), dif, f0, a2, k, nv, wrap) * uLC[i].rgb * at; }\n"
         + "  return c;\n"
         + "}\n";
 

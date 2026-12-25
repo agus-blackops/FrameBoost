@@ -30,7 +30,6 @@ public final class Plato implements World.Listener {
     public float t, tiembla, lento, destello;
     public final ArrayList<Zona> zonas = new ArrayList<>();
     public final ArrayList<float[]> luces = new ArrayList<>();         // fixed lights: x y z radius r g b flicker
-    private final ArrayList<float[]> flash = new ArrayList<>();        // x y z radius r g b life max
     public final ArrayList<Runnable> luego = new ArrayList<>();
     public float limite = 60;                                          // half size of the set
     public String musica = "oeste";
@@ -134,7 +133,6 @@ public final class Plato implements World.Listener {
         rot.paso();
         if (yo != null) { yo.centro(V8); boolean suelto = yo.estado == Actor.MUNECO; for (Zona z : zonas) if (z.dentro(V8)) { esp.maximo("zona:" + z.id, 1); if (suelto) esp.maximo("cae:" + z.id, 1); if (z.id.equals("cartel") && yo.estado == Actor.COCHE) esp.maximo("cartel", 1); } }
         cosas(dt); esp.paso(dt); fx.update(dt);
-        for (int i = flash.size() - 1; i >= 0; i--) if ((flash.get(i)[7] -= dt) <= 0) flash.remove(i);
         rep.graba(this, dt);
     }
     private final ArrayList<Runnable> cola = new ArrayList<>();
@@ -278,7 +276,7 @@ public final class Plato implements World.Listener {
 
     private void revienta(final Cosa c) { V p = c.b.pos(new V()); boolean mia = c.culpa > 0; esp.roto(c, mia); quita(c); explota(p.x, p.y, p.z, c.explosion, mia); }
     public void explota(float x, float y, float z, float k, boolean mia) {
-        fx.explosion(x, y, z, k); flash.add(new float[]{x, y + .6f, z, 15 * k, 34, 19, 8, .32f, .32f}); V p = new V(x, y, z); son("explosion", p, 1f, .9f + az.nextFloat() * .2f); float dy = yo != null ? yo.centro(new V()).dist(p) : 30; tiembla(V.clamp(1.4f - dy * .05f, .1f, 1f) * k); esp.explosion(p, mia);
+        fx.explosion(x, y, z, k); V p = new V(x, y, z); son("explosion", p, 1f, .9f + az.nextFloat() * .2f); float dy = yo != null ? yo.centro(new V()).dist(p) : 30; tiembla(V.clamp(1.4f - dy * .05f, .1f, 1f) * k); esp.explosion(p, mia);
         float gy = piso(p); if (y - gy < 1.5f) fx.mark(Chispas.QUEMA + az.nextInt(2), x, gy, z, 0, 1, 0, 2.2f * k, az.nextFloat() * 6, 1, 1, .02f, .018f, .016f, .85f, 0, 0);
         float R = 5.4f * k; ArrayList<Body> near = w.near(x, y, z, R, new ArrayList<Body>()); ArrayList<Actor> hechos = new ArrayList<>();
         for (Body b : near) {
@@ -318,20 +316,19 @@ public final class Plato implements World.Listener {
     public void salta(Actor a) { Cosa c = a.coche; if (c == null) return; if (c.chapa != null) c.chapa.abre(this, "puerta"); float vx = c.b.vx, vy = c.b.vy, vz = c.b.vz; V up = c.b.dir(0, 1, 0, new V()); c.dentro = null; a.coche = null; c.culpa = 8; if (c.coche != null) { c.coche.throttle = 0; c.coche.steer = 0; } a.vel.set(vx, vy, vz); a.estado = Actor.PIE; a.pos.y += 1.1f; for (int i = 0; i < Esq.N; i++) a.pose.pos[i].y += 1.0f; a.altoMax = a.pos.y; a.cae(up.x * 5 + vx * .1f, up.y * 5 + 2, up.z * 5 + vz * .1f, 0, 0, 0); esp.suma("eyecta", "¡Fuera del coche!", 150, a.pos); }
     public void dispara(Actor a) {
         Cosa c = a.coche; if (c == null || c.canon == null) return; Q q = c.b.rot(new Q()), e = new Q().mul(q, new Q().euler(c.canon.pitch - 1.5708f, c.canon.yaw, 0)); V d = e.rot(0, 1, 0, new V()), m = new V(c.b.px, c.b.py + .55f, c.b.pz).mad(d, 2.0f); c.dentro = null; c.canon.espera = 1; a.coche = null; float f = c.canon.fuerza;
-        a.pose.placeAt(m, e); a.pos.set(m.x, m.y - .9f, m.z); a.altoMax = a.pos.y; a.cae(d.x * f, d.y * f, d.z * f, 0, 0, 0); a.mu.spin(-d.z * 1.2f, 0, d.x * 1.2f); fx.explosion(m.x, m.y, m.z, .45f); fx.confeti(m.x + d.x, m.y + d.y, m.z + d.z, 70); flash.add(new float[]{m.x, m.y, m.z, 10, 20, 13, 6, .2f, .2f}); son("canon", m, 1, 1); tiembla(.7f); esp.suma("canon", "¡Bala humana!", 200, m);
+        a.pose.placeAt(m, e); a.pos.set(m.x, m.y - .9f, m.z); a.altoMax = a.pos.y; a.cae(d.x * f, d.y * f, d.z * f, 0, 0, 0); a.mu.spin(-d.z * 1.2f, 0, d.x * 1.2f); fx.explosion(m.x, m.y, m.z, .45f); fx.confeti(m.x + d.x, m.y + d.y, m.z + d.z, 70); son("canon", m, 1, 1); tiembla(.7f); esp.suma("canon", "¡Bala humana!", 200, m);
     }
 
     // ------------------------------------------------------------------------------------- drawing ----
 
     public void dibuja(float dt, float k) {
         r.statics = fijo; r.env = env; r.begin(); w.water = env.water;
-        for (int i = 0; i < cosas.size(); i++) { Cosa c = cosas.get(i); if (c.muerta) continue; c.draw(r.dyn, r.glass, k); if (c.luzRadio > 0) { V p = c.b.toWorld(0, c.luzY, 0, V9); r.light(p.x, p.y, p.z, c.luzRadio, c.luzR, c.luzG, c.luzB); } if (c.fuego > 0) r.light(c.b.px, c.b.py + .5f, c.b.pz, 5, 6 + az.nextFloat() * 3, 2.4f, .6f); if (c.dentro != null && c.coche != null && env.stars > 0) { V p = c.b.toWorld(0, .3f, -4.5f, V9); r.light(p.x, p.y, p.z, 8, 5, 4.6f, 3.6f); } }
+        for (int i = 0; i < cosas.size(); i++) { Cosa c = cosas.get(i); if (c.muerta) continue; c.draw(r.dyn, r.glass, k); if (c.luzRadio > 0) { V p = c.b.toWorld(0, c.luzY, 0, V9); r.light(p.x, p.y, p.z, c.luzRadio, c.luzR, c.luzG, c.luzB); } if (c.dentro != null && c.coche != null && env.stars > 0) { V p = c.b.toWorld(0, .3f, -4.5f, V9); r.light(p.x, p.y, p.z, 8, 5, 4.6f, 3.6f); } }
         for (int i = 0; i < actores.size(); i++) { Actor a = actores.get(i); a.anima(dt, k); r.chars.add(a.dib); }
         for (int i = 0; i < vivos.size(); i++) vivos.get(i).dibuja(r.dyn, r.glass);
         luces();
     }
     void luces() {
         for (float[] l : luces) { float f = l[7] > 0 ? 1 - l[7] * (.5f + .5f * (float) Math.sin(t * 23 + l[0]) * (float) Math.sin(t * 9.1f + l[2])) : 1; r.light(l[0], l[1], l[2], l[3], l[4] * f, l[5] * f, l[6] * f); }
-        for (float[] l : flash) { float f = l[7] / l[8]; r.light(l[0], l[1], l[2], l[3], l[4] * f, l[5] * f, l[6] * f); }
     }
 }

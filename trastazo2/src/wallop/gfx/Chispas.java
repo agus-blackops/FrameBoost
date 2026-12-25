@@ -29,7 +29,17 @@ public final class Chispas {
     public float amount = 1f;
     private final Integer[] ord = new Integer[MAX]; private final float[] key = new float[MAX];
 
-    public void clear() { n = 0; mk = mn = 0; java.util.Arrays.fill(onda, 0); }
+    /** Light that the fire and the blasts give: place, reach, colour, life left and whole, and how much is burning there. */
+    private final java.util.ArrayList<float[]> luces = new java.util.ArrayList<>(); private float reloj;
+    void alumbra(Renderer R) { for (int k = 0; k < luces.size(); k++) { float[] l = luces.get(k); float q0 = l[7] / l[8], f = l[9] > 0 ? Math.min(1, l[7] * 4) * (.80f + .13f * (float) Math.sin(reloj * 17 + l[0] * 3) + .10f * (float) Math.sin(reloj * 29 + l[2] * 5)) : q0 * q0; R.light(l[0], l[1], l[2], l[3], l[4] * f, l[5] * f, l[6] * f); } }
+    private void fogonazo(float px, float py, float pz, float R, float cr, float cg, float cb, float t) { luces.add(new float[]{px, py, pz, R, cr, cg, cb, t, t, 0}); }
+    /** A flame feeds the light of the fire it belongs to. */
+    private void brasa(float px, float py, float pz, float k) {
+        float[] c = null; float cd = 3.4f; for (float[] l : luces) { if (l[9] <= 0) continue; float d = Math.abs(l[0] - px) + Math.abs(l[1] - py) * .7f + Math.abs(l[2] - pz); if (d < cd) { cd = d; c = l; } } if (c == null) { if (luces.size() > 14) return; luces.add(c = new float[]{px, py + .5f, pz, 5, 0, 0, 0, .1f, .5f, .01f}); }
+        c[0] += (px - c[0]) * .04f; c[1] += (py + .5f - c[1]) * .04f; c[2] += (pz - c[2]) * .04f; c[7] = .5f; c[9] = Math.min(9, c[9] + .30f * k);
+    }
+
+    public void clear() { n = 0; mk = mn = 0; java.util.Arrays.fill(onda, 0); luces.clear(); }
     public int count() { return n; }
     public float rnd(float k) { return (q.nextFloat() - 0.5f) * 2f * k; }
     public float rnd(float lo, float hi) { return lo + q.nextFloat() * (hi - lo); }
@@ -52,6 +62,7 @@ public final class Chispas {
     public Chispas suelo(float fy) { floor[i] = fy; return this; }
 
     public void update(float dt) {
+        reloj += dt; for (int k = luces.size() - 1; k >= 0; k--) { float[] l = luces.get(k); if (l[9] > 0) { l[9] = Math.max(.01f, l[9] - l[9] * 1.6f * dt); float e = Math.min(1, l[9] / 3.2f); l[3] = 6 + 8 * e; l[4] = 6 + 30 * e; l[5] = 2.5f + 12.5f * e; l[6] = .6f + 2.8f * e; } if ((l[7] -= dt) <= 0) luces.remove(k); }
         for (int k = 0; k < n; k++) {
             life[k] -= dt;
             if (life[k] <= 0f) { move(--n, k); k--; continue; }
@@ -129,7 +140,7 @@ public final class Chispas {
         for (int j = 0; j < num; j++) { float k = rnd(.8f, 1.15f); put(c, px + rnd(.15f), py + rnd(.15f), pz + rnd(.15f), rnd(sp), rnd(sp * .1f, sp * 1.1f), rnd(sp), rnd(1.1f, 2.6f), size * rnd(.5f, 1.3f), size * .8f).col(cr * k, cg * k, cb * k, 1f).fis(-13f, .4f, rnd(12f)).luz(.9f, 0f, 0f).suelo(fl + .02f); }
     }
     public void explosion(float px, float py, float pz, float k) {
-        nota(3, px, py, pz, k); java.util.ArrayList<float[]> reg = registro; registro = null;
+        nota(3, px, py, pz, k); fogonazo(px, py + .9f * Math.min(1, k), pz, 20 + 10 * k, 520 * k, 285 * k, 115 * k, .45f); java.util.ArrayList<float[]> reg = registro; registro = null;
         put(LUZ, px, py + .3f * k, pz, 0, 0, 0, .13f, 2.2f * k, 4.2f * k).col(4.2f, 2.5f, 1.0f, 1f).luz(0f, 1f, 0f);
         put(ESTALLIDO, px, py + .2f, pz, 0, 0, 0, .12f, .7f * k, 2.4f * k).col(6.5f, 3.7f, 1.2f, 1f).luz(0f, 1f, 0f);
         put(ARO, px, py + .1f, pz, 0, 0, 0, .22f, .5f * k, 4.6f * k).col(1.1f, .95f, .8f, .20f).luz(0f, 1f, 0f);
@@ -144,7 +155,7 @@ public final class Chispas {
         registro = reg;
     }
     public void fuego(float px, float py, float pz, float k) {
-        nota(4, px, py, pz, k); int c = q.nextInt(12);
+        nota(4, px, py, pz, k); brasa(px, py, pz, k); int c = q.nextInt(12);
         if (c < 4) { float h = rnd(.42f, .62f) * k; put(FUEGO, px + rnd(.13f * k), py + h * .80f, pz + rnd(.13f * k), 0, rnd(.02f, .10f), 0, rnd(.9f, 1.4f), h, h * 1.08f).col(.10f, .09f, .08f, .8f).luz(1f, rnd(.55f, .85f), 0f); }
         else if (c < 6) put(LUZ, px + rnd(.2f * k), py + rnd(.2f, .5f) * k, pz + rnd(.2f * k), rnd(.4f), rnd(1.0f, 2.4f), rnd(.4f), rnd(.6f, 1.5f), .012f, .005f).col(8f, 3.2f, .7f, 1f).fis(.6f, .8f, 0f).luz(0f, 1f, .02f);
         else if (c < 8) put(HUMO + q.nextInt(4), px + rnd(.12f), py + .95f * k, pz + rnd(.12f), rnd(.12f), rnd(.9f, 1.4f), rnd(.12f), rnd(2.2f, 3.8f), .20f * k, .85f * k).col(.10f, .095f, .09f, .42f).fis(.15f, .4f, rnd(.3f)).luz(1f, 0f, 0f);
