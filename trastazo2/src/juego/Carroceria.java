@@ -93,7 +93,7 @@ final class Carroceria {
 
     /** Smoke from the engine, and fire if it has really had enough. */
     void paso(Plato p, float dt) {
-        if (c.coche == null || c.coche.power <= 0) return; if (humo > 0 && (humo -= dt) <= 0) { humo = quema > 0 ? .05f : Math.max(.07f, .26f - total * .06f); V w = c.b.toWorld(0, .30f, -1.25f, new V()); if (w.y > p.w.water) { if (quema > 0) p.fx.fuego(w.x, w.y, w.z, .9f); else { float g = V.clamp(.5f - total * .14f, .05f, .5f); p.fx.polvo(w.x, w.y, w.z, .34f + Math.min(.5f, total * .15f), g, g, g * 1.03f); } } }
+        if (c.coche == null || c.coche.power <= 0) return; if (humo > 0 && (humo -= dt) <= 0) { humo = quema > 0 ? .05f : Math.max(.07f, .26f - total * .06f); V w = c.b.toWorld(0, .30f, -1.25f, new V()); if (w.y > p.w.water) { if (quema > 0) { p.fx.fuego(w.x, w.y, w.z, .9f); if (p.az.nextInt(5) == 0) p.fuego.foco(w.x, w.y, w.z, 1.5f, .3f, c.culpa > 0); } else { float g = V.clamp(.5f - total * .14f, .05f, .5f); p.fx.polvo(w.x, w.y, w.z, .34f + Math.min(.5f, total * .15f), g, g, g * 1.03f); } } }
         if (quema < 0 && total > 3.0f) { quema = 3.6f; p.son("fuego", c.b.pos(new V()), .8f, 1); } if (quema > 0 && (quema -= dt) <= 0) { quema = -2; total = -99; humo = 0; explota(p); }
     }
     /** The petrol goes up: what is left is a black shell without doors. */

@@ -98,6 +98,14 @@ final class Roturas {
         if (c.b.dynamic()) { separa(c); return r.length; }
         p.w.remove(c.b); c.b.shapes.clear(); float[] q = a.cajas(); if (q.length == 0) { p.quita(c); return r.length; } for (int k = 0; k < q.length; k += 4) c.b.add(forma(q[k], q[k + 1], q[k + 2], q[k + 3], a.hz, c.sup, Atrezo.C_FIJO)); c.b.build(); p.w.add(c.b); viste(c, 0, 0); mira = true; return r.length;
     }
+    /** What the fire has eaten is taken away: a few black boards fall, no more. */
+    void consume(Cosa c, Panel.Forma f) {
+        Panel a = c.panel; int[] r = a.rompe(f, .8f, p.az.nextInt(9999)); if (r.length > 0) { V w = new V(); for (int i = 0; i < 1 + r.length / 14; i++) { int k = r[p.az.nextInt(r.length)]; c.b.toWorld(a.cx(k) - c.despX, a.cy(k) - c.despY, 0, w); p.fx.trozos(Chispas.ASTILLA, w.x, w.y, w.z, 3, 1.2f, .05f, .05f, .045f, .04f, w.y - 3); if (i > 2 || !a.veta) continue; Cosa t = tabla(.14f + .22f * p.az.nextFloat(), .05f + .04f * p.az.nextFloat(), a.hz * .7f, a.mat, c.t.get(0), c.sup); for (Trozo x : t.t) { x.r *= .1f; x.g *= .1f; x.b *= .1f; } echa(t, w, c.b.rot(new Q()), rnd(.7f), rnd(.4f), rnd(.7f), 4); t.vida = 5 + 4 * p.az.nextFloat(); t.calor = 1; p.fuego.tuesta(t, .1f, false); } }
+        if (r.length > 0) { if (c.b.dynamic()) { separa(c); return; } p.w.remove(c.b); c.b.shapes.clear(); float[] q = a.cajas(); if (q.length == 0) { p.quita(c); return; } for (int k = 0; k < q.length; k += 4) c.b.add(forma(q[k], q[k + 1], q[k + 2], q[k + 3], a.hz, c.sup, Atrezo.C_FIJO)); c.b.build(); p.w.add(c.b); mira = true; } pinta(c);
+    }
+    /** The same, with other colours. */
+    void pinta(Cosa c) { viste(c, c.despX, c.despY); }
+    void suelta(Cosa c) { adornos.remove(c); suelta(c, null, 0, 0, 0, 0); }
     /** From now on it is drawn as it has been left. */
     private void viste(Cosa c, float mx, float my) { Panel a = c.panel; Trozo o = c.t.get(0), t = new Trozo(Mallas.CAJA, -mx, -my, 0, a.hx, a.hy, a.hz, a.mat).col(o.r, o.g, o.b).lus(o.gloss).tam(o.tile).bis(0); t.geo = new Geo(a.guarda()); c.t.clear(); c.add(t); }
 
@@ -110,7 +118,7 @@ final class Roturas {
         ArrayList<float[]> l = a.veta ? tablas(a, r) : bultos(a, r); java.util.Collections.sort(l, new java.util.Comparator<float[]>() { @Override public int compare(float[] s, float[] t) { return Float.compare(t[2] * t[3], s[2] * s[3]); } });
         for (int i = 0; i < Math.min(max, l.size()); i++) {
             float[] e = l.get(i); c.b.toWorld(e[0], e[1], 0, w); float dx = w.x - x, dy = w.y - y, dz = w.z - z, m = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + .2f, s = Math.min(9, fuerza) * (.7f + p.az.nextFloat() * .6f) / (.6f + m); Q g = new Q(q); if (e[4] > .5f) g.mul(q, new Q().axis(0, 0, 1, 1.5708f));
-            Cosa t = a.veta ? tabla(e[2], e[3], a.hz * .8f, a.mat, o, c.sup) : bulto(e[2], e[3], a.hz, a.mat, o, c.sup); echa(t, w, g, d.x * vl * .32f + dx * s + rnd(1), d.y * vl * .2f + dy * s + rnd(1) + 1.2f, d.z * vl * .32f + dz * s + rnd(1), 9); t.culpa = c.culpa * .5f;
+            Cosa t = a.veta ? tabla(e[2], e[3], a.hz * .8f, a.mat, o, c.sup) : bulto(e[2], e[3], a.hz, a.mat, o, c.sup); echa(t, w, g, d.x * vl * .32f + dx * s + rnd(1), d.y * vl * .2f + dy * s + rnd(1) + 1.2f, d.z * vl * .32f + dz * s + rnd(1), 9); t.culpa = c.culpa * .5f; if (a.negro != null) { int k = a.en(e[0], e[1]); if (k >= 0) p.fuego.tabla(c, a, k, t); }
         }
     }
     private float rnd(float k) { return (p.az.nextFloat() * 2 - 1) * k; }
@@ -214,11 +222,11 @@ final class Roturas {
         float mx = 0, my = 0; for (int k = 0; k < a.cel.length; k++) if (a.cel[k] != 0) { float s = a.area(k); mx += a.cx(k) * s; my += a.cy(k) * s; } mx /= ar; my /= ar; float[] q = a.cajas(); ArrayList<float[]> l = new ArrayList<>(); for (int k = 0; k < q.length; k += 4) l.add(new float[]{q[k], q[k + 1], q[k + 2], q[k + 3]}); java.util.Collections.sort(l, new java.util.Comparator<float[]>() { @Override public int compare(float[] s, float[] t) { return Float.compare(t[2] * t[3], s[2] * s[3]); } });
         Body b = new Body(); for (int k = 0; k < Math.min(26, l.size()); k++) { float[] e = l.get(k); if (k > 0 && e[2] * e[3] < .0025f) break; b.add(Shape.box(e[2], e[3], a.hz).at(e[0] - mx, e[1] - my, 0).bits(Atrezo.C_COSA, -1).mat(.7f, .05f, 300).surf(de.sup)); }
         V w = de.b.toWorld(mx, my, 0, new V()); Q g = de.b.rot(new Q()); b.at(w).turn(g); b.build(Math.max(4, ar * a.hz * 2 * (a.veta ? 320 : 700))); V vv = de.b.velAt(w.x, w.y, w.z, new V()); b.vx = vv.x + v.x; b.vy = vv.y + v.y; b.vz = vv.z + v.z; b.wx = de.b.wx + rnd(.25f); b.wy = de.b.wy; b.wz = de.b.wz + rnd(.25f);
-        Cosa c = new Cosa("resto", b); c.panel = a; c.sup = de.sup; c.aguante = 5f; c.puntos = 0; c.nombre = de.nombre; c.agarrable = b.mass < 90; c.vida = 16 + p.az.nextFloat() * 10; c.culpa = de.culpa; c.veces = veces + 1; c.t.addAll(de.t); viste(c, mx, my); c.despX = mx; c.despY = my; p.w.add(b); p.cosas.add(c);
+        Cosa c = new Cosa("resto", b); c.panel = a; c.sup = de.sup; c.aguante = 5f; c.puntos = 0; c.nombre = de.nombre; c.agarrable = b.mass < 90; c.vida = 16 + p.az.nextFloat() * 10; c.culpa = de.culpa; c.veces = veces + 1; c.t.addAll(de.t); viste(c, mx, my); c.despX = mx; c.despY = my; p.w.add(b); p.cosas.add(c); p.fuego.hereda(de, c);
         if (ar > 2) p.son("crujido", w, .9f, .8f + p.az.nextFloat() * .3f);
     }
     /** A falling piece has been broken again: each part goes its own way. */
-    private void separa(Cosa c) { Panel a = c.panel; int[] lab = new int[a.cel.length]; int n = a.partes(lab); Body b = c.b; float mx = c.despX, my = c.despY; V w = b.toWorld(-mx, -my, 0, new V()); Cosa marco = new Cosa("resto", new Body().at(w).turn(b.rot(new Q()))); V v = b.velAt(w.x, w.y, w.z, new V()); marco.b.vx = v.x; marco.b.vy = v.y; marco.b.vz = v.z; marco.b.wx = b.wx; marco.b.wy = b.wy; marco.b.wz = b.wz; marco.t.addAll(c.t); marco.sup = c.sup; marco.nombre = c.nombre; marco.culpa = c.culpa; p.quita(c); for (int k = 1; k <= n; k++) cae(marco, a.solo(lab, k), new V(), c.veces); }
+    private void separa(Cosa c) { Panel a = c.panel; int[] lab = new int[a.cel.length]; int n = a.partes(lab); Body b = c.b; float mx = c.despX, my = c.despY; V w = b.toWorld(-mx, -my, 0, new V()); Cosa marco = new Cosa("resto", new Body().at(w).turn(b.rot(new Q()))); V v = b.velAt(w.x, w.y, w.z, new V()); marco.b.vx = v.x; marco.b.vy = v.y; marco.b.vz = v.z; marco.b.wx = b.wx; marco.b.wy = b.wy; marco.b.wz = b.wz; marco.t.addAll(c.t); marco.sup = c.sup; marco.nombre = c.nombre; marco.culpa = c.culpa; marco.hoja = c.hoja; p.quita(c); for (int k = 1; k <= n; k++) cae(marco, a.solo(lab, k), new V(), c.veces); }
     /** A falling piece hits something. */
     void choca(Cosa c, float sp, float x, float y, float z) { V l = c.b.toLocal(x, y, z, new V()); if (c.tRoto > p.t - .12f) return; c.tRoto = p.t; agujero(c, redondo(l.x + c.despX, l.y + c.despY, V.clamp(.22f + sp * .035f, .25f, .8f)), 1.2f, x, y - .5f, z, new V(c.b.vx * .5f, 1, c.b.vz * .5f), 1.5f); }
 

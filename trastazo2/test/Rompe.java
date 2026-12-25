@@ -44,6 +44,15 @@ public class Rompe {
             Juego j = new Juego(); j.g.auto = false; j.tamano(1280, 720, Sin.fbo); j.inicia(); for (int i = 0; i < 30; i++) j.cuadro(1 / 30f); Puente.todo(j); Puente.libre(j, 2); for (int i = 0; i < 60; i++) j.cuadro(1 / 30f); int n0 = Puente.pon(j, "pared"), n1 = Puente.borra(j), n2 = Puente.pon(j, "tapia"); System.out.println("  con pared " + n0 + ", borrada " + n1 + ", con tapia " + n2 + (n0 > 0 && n1 == n0 - 1 && n2 == n0 ? "  PASS" : "  FAIL"));
             for (int i = 0; i < 20; i++) j.cuadro(1 / 30f); Sin.save(d + "/lib0.png"); Puente.catalogo(j, true); for (int i = 0; i < 20; i++) j.cuadro(1 / 30f); Sin.save(d + "/lib1.png");
         }
+        if (q.contains("incendio")) {      // a house that burns down: a picture every few seconds
+            plato("oeste"); Puente.quema(p, 8.2f, 1.2f, .5f, 1.1f); long u = System.nanoTime(); int n = 0;
+            for (int i = 0; i < 9; i++) { double mal = 0, media = 0; int k = i < 2 ? 4 : 9; for (int j = 0; j < k; j++) { media += pasa(60) / k; mal = Math.max(mal, peor); n += 60; } System.out.printf("%3.0f s: %d zonas ardiendo, %.1f m2 negros, %d paredes, %.2f ms por paso, peor %.1f ms%n", n / 60f, Puente.zonas(p), Puente.quemado(p), Puente.paredes(p), media, mal); foto("inc" + i, -1.5f, 3.0f, 7.5f, 11, 2.6f, 0, 1.0f); }
+        }
+        if (q.contains("llamas")) {        // things and people on fire, a lamp, a bucket
+            plato("oeste"); Actor y = Puente.estrella(p, 0, .04f, 6); p.paso(1 / 60f); Cosa[] c = {p.pon("caja", -2.4f, .05f, 5, .3f), p.pon("heno", 2.4f, .05f, 5, .3f), p.pon("piano", 0, .05f, 3, 3), p.pon("farol", -1.2f, .05f, 6.6f, 0), p.pon("cubo", 1.1f, .05f, 6.6f, 0)}; pasa(20); foto("lla0", 0, 1.7f, 10, 0, .8f, 5, .8f);
+            for (int i = 0; i < 3; i++) Puente.quema(p, c[i].b.px, c[i].b.py, c[i].b.pz, .5f); Puente.enllamas(p, y); pasa(80); foto("lla1", 0, 1.7f, 10, 0, .8f, 5, .8f); System.out.println("fuego " + c[0].fuego + " " + c[1].fuego + " " + c[2].fuego); pasa(100); p.romper(c[3], c[3].b.px, c[3].b.py, c[3].b.pz, 5); pasa(60); foto("lla2", 0, 1.7f, 10, 0, .8f, 5, .8f);
+            pasa(200); foto("lla3", 0, 1.7f, 10, 0, .8f, 5, .8f); Cosa b = p.pon("cubo", -1.0f, 3, 6.4f, 0); pasa(50); foto("lla4", 0, 1.7f, 10, 0, .8f, 5, .8f); pasa(300); foto("lla5", 0, 1.7f, 10, 0, .8f, 5, .8f); System.out.println("zonas " + Puente.zonas(p));
+        }
         if (q.contains("sombras")) {
             plato("neon"); pasa(40); for (int i = 0; i < 20; i++) { r.time = p.t; pasa(1); foto("som0", -2.5f, 2.6f, 19, -8.5f, .8f, 11, .9f); } foto("som0", -2.5f, 2.6f, 19, -8.5f, .8f, 11, .9f); r.sombras = 0; foto("som1", -2.5f, 2.6f, 19, -8.5f, .8f, 11, .9f); r.sombras = -1; for (int i = 0; i < 20; i++) { pasa(1); foto("som2", 3, 5.5f, 11, 5.5f, 0, 3, 1f); } r.sombras = 0; foto("som3", 3, 5.5f, 11, 5.5f, 0, 3, 1f); r.sombras = -1; Puente.explota(p, 0, .5f, 9.5f, 1); pasa(3); foto("som4", 0, 3.2f, 20, 0, 1.4f, 4, 1f); r.sombras = 0; foto("som5", 0, 3.2f, 20, 0, 1.4f, 4, 1f); r.sombras = -1;
         }

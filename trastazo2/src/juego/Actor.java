@@ -31,6 +31,8 @@ public class Actor {
     public int golpe = -1; public float tGolpe; boolean golpeado;
     public String gesto = "quieto"; public float tGesto;
     public float vida = 100, aturdido, culpa, miedo, grito;
+    /** Seconds of fire left, how hot it is getting, and how sooty it has ended up. */
+    float llamas, calor, hollin, tLlama;
     public boolean ko, jugador, seco = true; float tQuejido = -9, tHueso = -9;
     public Cosa lleva; public Actor llevaA; public Joint mano; public float tLanza = -1f;
     public Cosa coche;
@@ -354,7 +356,7 @@ public class Actor {
         if (grito > 0) bo = Math.max(bo, .9f); float k = V.damp(16, dt); boca += (bo - boca) * k; sonrisa += (so - sonrisa) * k; ceja += (ce - ceja) * k; cejas += (cj - cejas) * k; ojos += (oj - ojos) * k;
         if (az.nextInt(140) == 0) { mirX = (az.nextFloat() - .5f) * .016f; mirY = (az.nextFloat() - .5f) * .010f; }
         float[] f = dib.face; f[0] = b; f[1] = boca; f[2] = sonrisa; f[3] = ceja; f[4] = cejas; f[5] = ojos; f[6] = mirX; f[7] = mirY;
-        for (int i = 0; i < Esq.N; i++) dib.dmg[i] = Math.min(.95f, golpes[i] * .035f); 
+        for (int i = 0; i < Esq.N; i++) dib.dmg[i] = Math.min(.95f, golpes[i] * .035f + hollin * .55f);
     }
     public float sonrisa0 = .45f;
 

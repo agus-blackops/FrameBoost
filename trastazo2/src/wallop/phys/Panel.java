@@ -25,6 +25,8 @@ public final class Panel {
     public final byte[] cel;
     /** How far each corner has moved, in steps of 2.5 mm. */
     public final byte[] dx, dy; static final float PASO = .0025f;
+    /** How burnt each cell is: up to 100 it is black and cold, from there to 127 it glows. Null if it has never been near a fire. */
+    public byte[] negro;
     /** The boards it was built with: centre and half size of each one. They say how the texture lies. */
     public final float[] piezas;
     public final int mat;
@@ -45,7 +47,7 @@ public final class Panel {
         this.hx = hx; this.hy = hy; this.hz = hz; this.gx = gx; this.gy = gy; nx = gx.length - 1; ny = gy.length - 1; this.cel = cel; this.dx = dx; this.dy = dy; this.piezas = piezas; this.mat = mat; this.veta = veta; this.reves = reves;
     }
     /** The same sheet with only some of its cells. */
-    public Panel solo(int[] lab, int cual) { byte[] c = new byte[cel.length]; for (int i = 0; i < c.length; i++) if (cel[i] != 0 && lab[i] == cual) c[i] = cel[i]; return new Panel(hx, hy, hz, gx, gy, c, dx.clone(), dy.clone(), piezas, mat, veta, reves); }
+    public Panel solo(int[] lab, int cual) { byte[] c = new byte[cel.length]; for (int i = 0; i < c.length; i++) if (cel[i] != 0 && lab[i] == cual) c[i] = cel[i]; Panel q = new Panel(hx, hy, hz, gx, gy, c, dx.clone(), dy.clone(), piezas, mat, veta, reves); if (negro != null) q.negro = negro.clone(); return q; }
     /** Lines at every edge of a board, and between them as many as needed. */
     private static float[] lineas(float[] p, int e, float h, float paso) {
         float[] c = new float[p.length / 2 + 2]; int n = 0; c[n++] = -h; c[n++] = h; for (int k = 0; k < p.length; k += 4) { c[n++] = Math.max(-h, p[k + e] - p[k + 2 + e]); c[n++] = Math.min(h, p[k + e] + p[k + 2 + e]); } Arrays.sort(c, 0, n);
@@ -108,10 +110,10 @@ public final class Panel {
     // ------------------------------------------------------------------------- to keep it in a film ----
 
     public byte[] guarda() {
-        try { ByteArrayOutputStream b = new ByteArrayOutputStream(); DataOutputStream o = new DataOutputStream(b); o.writeByte('P'); o.writeFloat(hx); o.writeFloat(hy); o.writeFloat(hz); o.writeByte(mat); o.writeBoolean(veta); o.writeBoolean(reves); o.writeShort(gx.length); for (float f : gx) o.writeFloat(f); o.writeShort(gy.length); for (float f : gy) o.writeFloat(f); o.writeShort(piezas.length); for (float f : piezas) o.writeFloat(f); o.write(cel); o.write(dx); o.write(dy); return b.toByteArray(); } catch (IOException e) { throw new IllegalStateException(e); }
+        try { ByteArrayOutputStream b = new ByteArrayOutputStream(); DataOutputStream o = new DataOutputStream(b); o.writeByte(negro == null ? 'P' : 'N'); o.writeFloat(hx); o.writeFloat(hy); o.writeFloat(hz); o.writeByte(mat); o.writeBoolean(veta); o.writeBoolean(reves); o.writeShort(gx.length); for (float f : gx) o.writeFloat(f); o.writeShort(gy.length); for (float f : gy) o.writeFloat(f); o.writeShort(piezas.length); for (float f : piezas) o.writeFloat(f); o.write(cel); o.write(dx); o.write(dy); if (negro != null) o.write(negro); return b.toByteArray(); } catch (IOException e) { throw new IllegalStateException(e); }
     }
     public static Panel lee(byte[] b) {
-        try { DataInputStream in = new DataInputStream(new ByteArrayInputStream(b)); in.readByte(); float hx = in.readFloat(), hy = in.readFloat(), hz = in.readFloat(); int mat = in.readByte(); boolean ve = in.readBoolean(), re = in.readBoolean(); float[] gx = floats(in), gy = floats(in), p = floats(in); byte[] c = new byte[(gx.length - 1) * (gy.length - 1)], dx = new byte[gx.length * gy.length], dy = new byte[dx.length]; in.readFully(c); in.readFully(dx); in.readFully(dy); return new Panel(hx, hy, hz, gx, gy, c, dx, dy, p, mat, ve, re); } catch (IOException e) { throw new IllegalArgumentException(e); }
+        try { DataInputStream in = new DataInputStream(new ByteArrayInputStream(b)); boolean ne = in.readByte() == 'N'; float hx = in.readFloat(), hy = in.readFloat(), hz = in.readFloat(); int mat = in.readByte(); boolean ve = in.readBoolean(), re = in.readBoolean(); float[] gx = floats(in), gy = floats(in), p = floats(in); byte[] c = new byte[(gx.length - 1) * (gy.length - 1)], dx = new byte[gx.length * gy.length], dy = new byte[dx.length]; in.readFully(c); in.readFully(dx); in.readFully(dy); Panel q = new Panel(hx, hy, hz, gx, gy, c, dx, dy, p, mat, ve, re); if (ne) { q.negro = new byte[c.length]; in.readFully(q.negro); } return q; } catch (IOException e) { throw new IllegalArgumentException(e); }
     }
     private static float[] floats(DataInputStream in) throws IOException { float[] f = new float[in.readUnsignedShort()]; for (int i = 0; i < f.length; i++) f[i] = in.readFloat(); return f; }
 }

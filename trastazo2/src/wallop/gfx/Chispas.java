@@ -118,6 +118,7 @@ public final class Chispas {
             case 3: explosion(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
             case 4: fuego(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
             case 5: agua(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
+            case 7: llama(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
             default: confeti(e[o + 1], e[o + 2], e[o + 3], (int) e[o + 4]);
         }
     }
@@ -159,6 +160,13 @@ public final class Chispas {
         if (c < 4) { float h = rnd(.42f, .62f) * k; put(FUEGO, px + rnd(.13f * k), py + h * .80f, pz + rnd(.13f * k), 0, rnd(.02f, .10f), 0, rnd(.9f, 1.4f), h, h * 1.08f).col(.10f, .09f, .08f, .8f).luz(1f, rnd(.55f, .85f), 0f); }
         else if (c < 6) put(LUZ, px + rnd(.2f * k), py + rnd(.2f, .5f) * k, pz + rnd(.2f * k), rnd(.4f), rnd(1.0f, 2.4f), rnd(.4f), rnd(.6f, 1.5f), .012f, .005f).col(8f, 3.2f, .7f, 1f).fis(.6f, .8f, 0f).luz(0f, 1f, .02f);
         else if (c < 8) put(HUMO + q.nextInt(4), px + rnd(.12f), py + .95f * k, pz + rnd(.12f), rnd(.12f), rnd(.9f, 1.4f), rnd(.12f), rnd(2.2f, 3.8f), .20f * k, .85f * k).col(.10f, .095f, .09f, .42f).fis(.15f, .4f, rnd(.3f)).luz(1f, 0f, 0f);
+    }
+    /** One tongue of a big fire, now and then with its smoke and its sparks. */
+    public void llama(float px, float py, float pz, float k) {
+        nota(7, px, py, pz, k); brasa(px, py, pz, k * 1.3f); float h = rnd(.60f, 1.05f) * k; int c = q.nextInt(12);
+        put(FUEGO, px + rnd(.15f * k), py + h * .58f, pz + rnd(.15f * k), 0, rnd(.15f, .55f), 0, rnd(.75f, 1.25f), h, h * 1.18f).col(.10f, .09f, .08f, .85f).luz(1f, rnd(.60f, .92f), 0f);
+        if (c < 3) put(LUZ, px + rnd(.25f * k), py + rnd(.2f, .9f) * k, pz + rnd(.25f * k), rnd(.7f), rnd(1.4f, 3.6f), rnd(.7f), rnd(.8f, 2.4f), .014f, .005f).col(8f, 3.2f, .7f, 1f).fis(.5f, .7f, 0f).luz(0f, 1f, .02f);
+        else if (c < 5) { float e = rnd(.045f, .085f); put(HUMO + q.nextInt(4), px + rnd(.25f), py + 1.15f * k, pz + rnd(.25f), rnd(.25f), rnd(1.3f, 2.3f), rnd(.25f), rnd(3.2f, 5.2f), .34f * k, 1.7f * k).col(e, e * .96f, e * .92f, .58f).fis(.10f, .25f, rnd(.3f)).luz(1f, 0f, 0f); }
     }
     public void agua(float px, float py, float pz, float k) {
         nota(5, px, py, pz, k); onda(px, pz, .45f + .65f * k);

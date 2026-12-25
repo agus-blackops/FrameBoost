@@ -18,7 +18,9 @@ public final class Cosa {
     public int puntos = 20;
     public float explosion;                        // radius in "barrels"; 0 = does not explode
     public float mecha = -1f;                      // seconds left, -1 = not lit
-    public float fuego;                            // seconds burning
+    public float fuego;                            // seconds of fire left
+    /** How hot it is (1 = catches fire; below 0 it is wet), how long it was going to burn, whether it is the fault of somebody famous, and the fire in its zones if it is a wall. */
+    float calor, fuego0; boolean culpaFuego; Fuego.Hoja hoja;
     public boolean blando, agarrable = true, escombro, fijo;
     /** Somebody famous had something to do with what happens to it (seconds left). */
     public float culpa;
@@ -29,6 +31,8 @@ public final class Cosa {
     public Repeticion.Pista pista;
     public String nombre = "";
     public float luzR, luzG, luzB, luzRadio, luzY;
+    /** A bucket that still has its water. */
+    boolean lleno;
     float encoge = 1f;
     /** Walls and what is left of them: the sheet that breaks, where its middle is in the body, how many times it has come apart, and who went through it last. */
     public wallop.phys.Panel panel; float despX, despY, tRoto = -9; int veces; Object quien;

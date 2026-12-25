@@ -124,4 +124,11 @@ public final class Puente {
     static float ac;
     public static void vive(Juego j, float dt) { j.pl.yo.quiere.set(0, 0, 0); j.pl.yo.quiereYaw = j.pl.yo.yaw = j.pl.entradaYaw + 3.1416f; j.pl.esp.letreros.clear(); ac += dt; while (ac >= 1 / 60f) { ac -= 1 / 60f; j.pl.paso(1 / 60f); } j.pl.dibuja(dt, ac * 60); }
     public static void ficha(Juego j, String peli) { for (Peliculas.Pelicula p : Peliculas.TODAS) if (p.id.equals(peli)) { j.peli = p; j.ficha(p); } }
+    /** Fire, for the tests. */
+    public static void quema(Plato p, float x, float y, float z, float R) { p.fuego.foco(x, y, z, R, 3, true); }
+    public static void moja(Plato p, float x, float y, float z, float r) { p.fuego.apaga(x, y, z, r, true); }
+    public static void enllamas(Plato p, Actor a) { p.fuego.quema(a, true); }
+    public static int zonas(Plato p) { return p.fuego.zonas(); }
+    public static float quemado(Plato p) { return p.fuego.quemado(); }
+    public static int paredes(Plato p) { int n = 0; for (Cosa c : p.cosas) if (c.panel != null && c.fijo) n++; return n; }
 }

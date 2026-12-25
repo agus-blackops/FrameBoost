@@ -78,17 +78,17 @@ final class Glsl {
         "layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aBev; layout(location=3) in vec2 aUv;\n"
         + "layout(location=4) in vec4 iPos; layout(location=5) in vec4 iRot; layout(location=6) in vec4 iScl; layout(location=7) in vec4 iCol; layout(location=8) in vec4 iPar;\n"
         + "uniform mat4 uVP; uniform float uBox, uSuelta;\n"
-        + "out vec3 vP, vN, vL, vLN; out vec4 vUv; flat out vec4 vRot, vCol, vPar; flat out vec4 vSc;\n"
+        + "out vec3 vP, vN, vL, vLN; out vec4 vUv; out float vBr; flat out vec4 vRot, vCol, vPar; flat out vec4 vSc;\n"
         + "vec3 rot(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }\n"
         + "void main() {\n"
         + "  vec3 s = uSuelta > 0.5 ? vec3(1.0) : iScl.xyz; float b = min(iScl.w, 0.45 * min(s.x, min(s.y, s.z))) * uBox;\n"
         + "  vec3 l = aPos * (s - b) + aBev * b; vec3 n = uBox + uSuelta > 0.5 ? aNor : normalize(aNor / max(s, vec3(1e-4)));\n"
-        + "  vL = l; vLN = n; vP = iPos.xyz + rot(iRot, l); vN = rot(iRot, n); vUv = uSuelta > 0.5 ? vec4(aUv, aBev.xy) : vec4(aUv, 0.0, 0.0); vRot = iRot; vCol = iCol; vPar = iPar; vSc = vec4(iScl.xyz, iPos.w);\n"
+        + "  vL = l; vLN = n; vP = iPos.xyz + rot(iRot, l); vN = rot(iRot, n); vUv = uSuelta > 0.5 ? vec4(aUv, aBev.xy) : vec4(aUv, 0.0, 0.0); vBr = uSuelta > 0.5 ? aBev.z : 0.0; vRot = iRot; vCol = iCol; vPar = iPar; vSc = vec4(iScl.xyz, iPos.w);\n"
         + "  gl_Position = uVP * vec4(vP, 1.0);\n"
         + "}\n";
 
     static final String OBJ_FS =
-        "in vec3 vP, vN, vL, vLN; in vec4 vUv; flat in vec4 vRot, vCol, vPar; flat in vec4 vSc; out vec4 o;\n"
+        "in vec3 vP, vN, vL, vLN; in vec4 vUv; in float vBr; flat in vec4 vRot, vCol, vPar; flat in vec4 vSc; out vec4 o;\n"
         + "uniform sampler2DArray uTA, uTN; uniform vec4 uMat[24]; uniform float uWrap, uBox, uSuelta, uGlass;\n" + LIGHT
         + "vec3 rot(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }\n"
         + "void main() {\n"
@@ -107,7 +107,7 @@ final class Glsl {
         + "  uv += seed * vec2(0.37, 0.71);\n"
         + "  vec4 A = texture(uTA, vec3(uv, float(m))), N = texture(uTN, vec3(uv, float(m)));\n"
         + "  float big = max(vSc.x, max(vSc.y, vSc.z)); if (big > 6.0) { float mv = texture(uTA, vec3(uv * 0.137 + 0.31, float(m)), 3.5).g / max(textureLod(uTA, vec3(uv, float(m)), 8.0).g, 0.05); A.rgb *= mix(1.0, mv, 0.55); }\n"
-        + "  vec3 alb = A.rgb * A.rgb * mix(vec3(1.0), vCol.rgb, A.a) * (1.0 + vUv.w * uSuelta); float rough = N.b, ao = N.a, metal = M.z;\n"
+        + "  vec3 alb = A.rgb * A.rgb * mix(vec3(1.0), vCol.rgb, A.a) * (1.0 + vUv.w * uSuelta); float rough = mix(N.b, 0.95, max(0.0, -vUv.w * uSuelta)), ao = N.a, metal = M.z;\n"
         + "  if (vPar.w > 0.0) { metal = max(metal, vPar.w - 1.0); rough *= mix(1.0, 0.45, clamp(vPar.w, 0.0, 1.0)); }\n"
         + "  float wear = uBox > 0.5 ? 1.0 - smoothstep(0.76, 0.93, max(a.x, max(a.y, a.z)) / length(vLN)) : 0.0; alb *= 1.0 + wear * M.y * 0.28; vec2 nn = (N.rg - 0.5) * 2.0 * M.y;\n"
         + "  vec3 n = normalize(N0 + T * nn.x + B * nn.y); vec3 gn = normalize(vN); n = normalize(rot(vRot, n)); if (!gl_FrontFacing) { n = -n; gn = -gn; }\n"
@@ -117,6 +117,7 @@ final class Glsl {
         + "    o = vec4(fogged(r * f + vCol.rgb * vCol.a * (uZen * 0.5 + uSunCol * 0.12) + uSunCol * s + vCol.rgb * vPar.z, vP), al); return;\n"
         + "  }\n"
         + "  vec3 c = shade(vP, n, gn, alb, rough, metal, ao, 0.0) + vCol.rgb * vPar.z * mix(0.4, 1.0, A.a);\n"
+        + "  if (vBr > 0.01) { float q = sin(vP.x * 7.0 + vP.y * 3.0 + uTime * 1.9) * sin(vP.y * 9.0 - uTime * 2.7) * sin(vP.z * 8.0 + vP.y * 4.0 + uTime * 1.3) * 0.5 + 0.5; c += vec3(3.2, 0.62, 0.06) * vBr * vBr * (0.12 + 1.5 * q * q * (1.15 - ao)); }\n"        // embers in the cracks
         + "  o = vec4(fogged(c, vP), 1.0);\n"
         + "}\n";
 
