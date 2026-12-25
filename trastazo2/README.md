@@ -19,12 +19,29 @@ aplicación y se instala al lado de la 1.2.
 
 ## Descargar
 
-* **Android 13 o superior:** [`publicar/Trastazo2-v2.2-Android.apk`](publicar/Trastazo2-v2.2-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
-* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.2-Windows-64bits.zip`](dist/Trastazo2-v2.2-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
+* **Android 13 o superior:** [`publicar/Trastazo2-v2.3-Android.apk`](publicar/Trastazo2-v2.3-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
+* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.3-Windows-64bits.zip`](dist/Trastazo2-v2.3-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
   lleva su propio Java, no hay que instalar nada. Necesita OpenGL 3.3.
-* **Linux y macOS:** [`dist/Trastazo2-v2.2-Linux-Mac.zip`](dist/Trastazo2-v2.2-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
+* **Linux y macOS:** [`dist/Trastazo2-v2.3-Linux-Mac.zip`](dist/Trastazo2-v2.3-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
   superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3. También sirve en Windows con `Trastazo2.bat`.
 * **Para publicarlo:** textos, portadas, vídeo y APK firmado en [`publicar/`](publicar/PUBLICAR.md).
+
+## Novedades de la 2.3: motor Wallop 2.2
+
+* **Roturas de verdad:** las paredes, los tejados, los balcones y los suelos de los andamios se rompen por donde les das. La
+  madera se astilla, el adobe se desmorona, y lo que se queda sin apoyo se viene abajo: con unas cuantas bombas cae una casa.
+* **Siluetas:** si Trasto (o cualquiera) sale volando contra una pared, la atraviesa y deja su forma en ella.
+* **Objetos que se parten en sus piezas:** una mesa se rompe en dos con sus patas, un barril se abre en duelas.
+* **Coches de chapa:** se abollan donde pega el golpe, se les abre el capó, pierden puertas, parachoques y ruedas, echan humo y,
+  si insistes, arden y revientan. Las neveras, los bidones y el rover también se abollan.
+* **Cada sitio suena a lo suyo:** eco en la iglesia y en el cañón, golpes apagados detrás de un muro o bajo el agua, y en la
+  Luna solo se oye tu respiración, salvo dentro de la cúpula.
+* **Plató libre:** dos paredes para poner donde quieras y atravesarlas. Dos críticos nuevos: un arquitecto y una de motor.
+* **Arreglado:** nadie da un salto al empezar la escena (en la Luna eran más de dos metros).
+
+![Lo nuevo de la 2.3](capturas/roturas.jpg)
+
+La partida, los trajes, las tomas y las películas de versiones anteriores siguen sirviendo.
 
 ## Novedades de la 2.2: motor Wallop 2
 
@@ -89,16 +106,16 @@ escenas otra vez. Las claquetas y los récords se conservan.
 F11 pone la pantalla completa y F3 enseña los fotogramas por segundo. También hay soporte para mando tipo Xbox (sin probar
 con uno real).
 
-## Motor Wallop 2
+## Motor Wallop 2.2
 
 Escrito para este juego, en Java, sin motores ni recursos de terceros (las letras Lilita One y Rubik son libres, licencia OFL).
 
 | Parte | Qué hace |
 |---|---|
-| Física | cuerpos rígidos 3D (cápsulas y poliedros convexos), subpasos, juntas con límites y músculos, vehículos, cosas que se rompen, islas que se duermen |
+| Física | cuerpos rígidos 3D (cápsulas y poliedros convexos), subpasos, juntas con límites y músculos, vehículos que pierden ruedas, paneles que se rompen por casillas con cálculo de apoyos, islas que se duermen |
 | Gráficos | OpenGL ES 3 (Android) y OpenGL 3.3 (PC): materiales PBR, sombras en cascada, luz rebotada con una malla de sondas que se calcula en segundo plano, HDR, bloom, oclusión ambiental, agua con fondo, reflejos y espuma, humo y fuego simulados, cielo por código, manchas en el suelo |
 | Animación | andar y correr calculados desde la pisada, inercia entre movimientos, pies que se adaptan al suelo, manos y caras; paso de animado a muñeco y vuelta |
-| Sonido | mezclador propio, 48 efectos sintetizados y seis músicas por secuenciador |
+| Sonido | mezclador propio con eco según las paredes, distancia, obstáculos y falta de aire, 53 efectos sintetizados y seis músicas por secuenciador |
 
 Texturas, personajes, carteles, icono, efectos y música se generan con los programas de `tools/` y `test/`.
 
@@ -123,6 +140,10 @@ bash test/carteles.sh carpeta     # rueda, estrena, proyecta y puntúa las cinco
 bash test/run.sh Menus carpeta 1280 720 ropa teclado directores parte   # fotos de las pantallas del estudio
 bash test/run.sh Rotas oeste     # rollos de película cortados o dañados: se rechazan sin romper el juego (después de carteles.sh)
 bash test/run.sh Oido            # nivel, silencios y saturación de cada sonido
+bash test/run.sh Rompe carpeta montar silueta bomba derrumbe cosas repite coche golpes metal fuego tejado   # fotos de todo lo que se rompe
+bash test/run.sh Paneles carpeta # paredes rotas sueltas, por materiales
+bash test/run.sh Quietos         # nadie salta al empezar una escena
+bash test/run.sh Sitios          # cómo suena cada sitio
 bash test/ventana.sh carpeta     # abre la versión de PC empaquetada y juega con ratón y teclado reales
 ```
 

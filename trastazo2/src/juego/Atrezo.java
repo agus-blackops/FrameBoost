@@ -19,7 +19,7 @@ public final class Atrezo {
     public static final String[][] CATALOGO = {
         {"caja", "Caja", "Madera"}, {"cajon", "Cajón grande", "Madera"}, {"barril", "Barril", "Madera"}, {"silla", "Silla", "Madera"}, {"mesa", "Mesa", "Madera"}, {"tablon", "Tablón", "Madera"}, {"valla", "Valla", "Madera"}, {"cofre", "Cofre", "Madera"}, {"piano", "Piano", "Madera"},
         {"heno", "Paca de heno", "Blando"}, {"colchon", "Colchón", "Blando"}, {"carton", "Cajas de cartón", "Blando"}, {"saco", "Saco", "Blando"}, {"trampolin", "Cama elástica", "Blando"},
-        {"cristal", "Cristal", "Romper"}, {"botella", "Botella", "Romper"}, {"maceta", "Maceta", "Romper"}, {"ladrillos", "Muro de ladrillo", "Romper"}, {"farola", "Farola", "Romper"}, {"sandia", "Sandía", "Romper"}, {"nevera", "Nevera", "Romper"},
+        {"cristal", "Cristal", "Romper"}, {"botella", "Botella", "Romper"}, {"maceta", "Maceta", "Romper"}, {"ladrillos", "Muro de ladrillo", "Romper"}, {"pared", "Pared de madera", "Romper"}, {"tapia", "Tapia de adobe", "Romper"}, {"farola", "Farola", "Romper"}, {"sandia", "Sandía", "Romper"}, {"nevera", "Nevera", "Romper"},
         {"rojo", "Barril rojo", "¡Bum!"}, {"dinamita", "Dinamita", "¡Bum!"}, {"bombona", "Bombona", "¡Bum!"}, {"polvora", "Pólvora", "¡Bum!"},
         {"coche", "Coche", "Motor"}, {"rover", "Rover lunar", "Motor"}, {"carreta", "Carreta", "Motor"}, {"canon", "Cañón humano", "Motor"},
         {"bola", "Bola de acero", "Pesado"}, {"bidon", "Bidón", "Pesado"}, {"roca", "Roca", "Pesado"}, {"yunque", "Yunque", "Pesado"}, {"cono", "Cono", "Pesado"}, {"papelera", "Contenedor", "Pesado"},

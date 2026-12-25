@@ -96,7 +96,10 @@ public final class Plato implements World.Listener {
     }
     private static void trozoMuro(ArrayList<float[]> l, float u0, float u1, float v0, float v1, float largo, float alto) { if (u1 - u0 < .02f || v1 - v0 < .02f) return; l.add(new float[]{(u0 + u1) * .5f - largo * .5f, (v0 + v1) * .5f - alto * .5f, (u1 - u0) * .5f, (v1 - v0) * .5f}); }
 
-    public Cosa pon(String id, float x, float y, float z, float yaw) { return pon(Atrezo.make(id), x, y, z, yaw); }
+    public Cosa pon(String id, float x, float y, float z, float yaw) {
+        boolean ma = id.equals("pared"); if (!ma && !id.equals("tapia")) return pon(Atrezo.make(id), x, y, z, yaw);
+        float gx = ox, gy = oy, gz = oz, ga = oa, g = ma ? .07f : .11f; V v = lugar(x, y, z); en(v.x, v.y, v.z, ga + yaw); int[] cs = ma ? new int[]{0xC8542C, 0xE8B050, 0x4A8AA8, 0x7AA85A} : new int[]{0xF2ECDC, 0xE8C8A0, 0xD8A890}; fragil(ma ? "Pared" : "Tapia", 0, ma ? 1.35f : 1.2f, 0, ma ? 1.8f : 1.7f, ma ? 1.35f : 1.2f, g, ma ? Mat.TABLA : Mat.ADOBE, ma ? Cosa.MADERA : Cosa.PIEDRA).col(cs[az.nextInt(cs.length)]).bis(.012f); en(gx, gy, gz, ga); Cosa c = cosas.get(cosas.size() - 1); rot.pie(c); return c;
+    }
     /** Puts a prop with its base at height y. */
     public Cosa pon(Cosa c, float x, float y, float z, float yaw) {
         V p = lugar(x, 0, z); c.b.at(p.x, 0, p.z).turn(new Q().axis(0, 1, 0, oa + yaw)); c.b.build(c.b.mass); float low = 0; for (Shape s : c.b.shapes) low = Math.max(low, (s.type == Shape.HULL ? alto(s.hull) : s.r + s.h) - s.ly);
@@ -151,11 +154,11 @@ public final class Plato implements World.Listener {
             if (c.chapa != null) { c.chapa.paso(this, dt); if (c.muerta) continue; }
             if (c.coche != null) for (int k = 0; k < c.coche.n; k++) { c.giro[k] += c.coche.spin[k] * dt; c.susp[k] += (c.coche.contact[k] - c.susp[k]) * .5f; c.volante = c.coche.steerNow; if (c.coche.slide > .45f && c.coche.ground[k] && Math.abs(c.coche.forwardSpeed()) > 3 && az.nextInt(3) == 0) { V p = b.toWorld(c.coche.at[k].x, c.coche.at[k].y - c.susp[k] - c.coche.radius, c.coche.at[k].z, new V()); fx.polvo(p.x, p.y, p.z, .5f, .6f, .57f, .5f); } }
         }
-        if (esc > 170) for (Cosa c : cosas) if (c.escombro && c.vida > .6f) { c.vida = .6f; if (--esc <= 150) break; }
+        int tope = (int) (60 + 110 * fx.amount); if (esc > tope) for (Cosa c : cosas) if (c.escombro && c.vida > .6f) { c.vida = .6f; if (--esc <= tope - 20) break; }
     }
     /** Old pieces of wall go in a cloud of dust. */
     private void deshace(Cosa c) { float[] q = c.panel.cajas(), k = polvo(c.sup); V v = new V(); for (int i = 0; i < Math.min(q.length, 24); i += 4) { c.b.toWorld(q[i] - c.despX, q[i + 1] - c.despY, 0, v); fx.polvo(v.x, v.y, v.z, .5f + q[i + 2] * .5f, k[0], k[1], k[2]); } }
-    public void quita(Cosa c) { if (c.muerta) return; c.muerta = true; if (c.dentro != null) { Actor a = c.dentro; a.cae(0, 3, 0, 0, 0, 0); } if (c.coche != null) w.vehicles.remove(c.coche); w.remove(c.b); if (c.pista != null) c.pista.muere = rep.reloj; }
+    public void quita(Cosa c) { if (c.muerta) return; c.muerta = true; if (c.panel != null) rot.olvida(c); if (c.dentro != null) { Actor a = c.dentro; a.cae(0, 3, 0, 0, 0, 0); } if (c.coche != null) w.vehicles.remove(c.coche); w.remove(c.b); if (c.pista != null) c.pista.muere = rep.reloj; }
 
     // ------------------------------------------------------------------------------------ impacts ----
 

@@ -6,11 +6,11 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 
 | Archivo | Para | Marca la casilla |
 |---|---|---|
-| `dist/Trastazo2-v2.2-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
-| `publicar/Trastazo2-v2.2-Android.apk` | Android 13 o superior | Android |
-| `dist/Trastazo2-v2.2-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
+| `dist/Trastazo2-v2.3-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
+| `publicar/Trastazo2-v2.3-Android.apk` | Android 13 o superior | Android |
+| `dist/Trastazo2-v2.3-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
 
-**No subas `dist/pruebas-v2.2-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
+**No subas `dist/pruebas-v2.3-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
 
 ## Imágenes
 
@@ -71,7 +71,7 @@ Están en `publicar/shorts/`: verticales (1080x1920), a 60 imágenes por segundo
 1. Entra en <https://gamejolt.com/dashboard/games/add>.
 2. **Name:** `Trastazo 2` · **Genre:** Action · **Engine:** Other / propio.
 3. Pega la descripción y sube miniatura, cabecera, capturas y vídeo.
-4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.2.0` y sube los tres archivos.
+4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.3.0` y sube los tres archivos.
 5. **Maturity:** `Teen`. Al cuestionario: violencia de dibujos animados, leve; sangre leve y no realista (viene puesta y se quita en
    Ajustes); alcohol, solo referencias (botellas y un bar de decorado). Lo demás, no: violencia realista, gore, sexo, drogas, tabaco,
    palabrotas y apuestas (las mesas de póquer son muebles).
@@ -97,7 +97,8 @@ QUÉ TIENE
 - 6 directores, cada uno con sus gustos y su forma de rodar.
 - Estrena tus películas: elige título y cartel, míralas enteras y lee las notas y las reseñas.
 - Combos, taquilla y récords.
-- Coches, un rover lunar y cañones en los que cabes tú.
+- Paredes, tejados y casas enteras que se rompen por donde les das. Atraviesa una pared y deja tu silueta.
+- Coches que se abollan y pierden piezas, un rover lunar y cañones en los que cabes tú.
 - Repetición a cámara lenta con cámaras de cine.
 - Plató libre: monta tu propio desastre con objetos y personajes.
 - Sangre de mentira que se puede quitar.
@@ -129,7 +130,8 @@ FEATURES
 - 6 directors, each with their own taste and filming style.
 - Release your movies: pick a title and a poster, watch them in full and read the scores and reviews.
 - Combos, box office and records.
-- Cars, a Moon rover and cannons you can fit inside.
+- Walls, roofs and whole houses that break right where you hit them. Fly through a wall and leave your outline in it.
+- Cars that dent and fall apart, a Moon rover and cannons you can fit inside.
 - Slow-motion replays with movie cameras.
 - Free set: build your own disaster with props and characters.
 - Fake blood that you can turn off.
@@ -147,9 +149,40 @@ The game is in Spanish. Made with the help of AI.
 If something breaks, tell me in the comments, with your phone or graphics card model.
 ```
 
-## Texto de la actualización 2.2
+## Texto de la actualización 2.3
 
 Para el *devlog* de Itch.io y la publicación de Game Jolt. Si ya habías publicado una versión, cambia los tres archivos por los nuevos.
+
+```
+Trastazo 2.3: ¡a romperlo todo! (motor Wallop 2.2)
+
+- PAREDES QUE SE ROMPEN por donde les das: tejados, balcones, vallas, almenas... Con unas cuantas bombas, cae la casa entera.
+- TU SILUETA: sal volando contra una pared y atraviésala dejando tu forma en la madera.
+- OBJETOS que se parten en sus propias piezas.
+- COCHES que se abollan, pierden puertas, capó y ruedas, echan humo y acaban ardiendo.
+- SONIDO: cada sitio suena distinto. En la Luna solo oyes tu respiración.
+- PLATÓ LIBRE: paredes para poner y atravesar.
+- ARREGLADO: nadie da un salto raro al empezar la escena.
+
+Tu partida, tu ropa y tus películas sirven.
+```
+
+```
+Trastazo 2.3: break everything! (Wallop 2.2 engine)
+
+- WALLS BREAK right where you hit them: roofs, balconies, fences, battlements... A few bombs bring the whole house down.
+- YOUR OUTLINE: fly into a wall and go through it, leaving your shape in the wood.
+- PROPS come apart into their own pieces.
+- CARS dent, lose doors, bonnet and wheels, smoke and end up on fire.
+- SOUND: every place sounds different. On the Moon all you hear is your own breath.
+- FREE SET: walls to place and crash through.
+- FIXED: nobody jumps for no reason when a scene starts.
+
+Your save, outfits and movies still work.
+```
+
+## Texto de la actualización 2.2
+
 
 ```
 Trastazo 2.2: motor Wallop 2
@@ -200,7 +233,7 @@ Your 2.0 save still works. To release a movie you need to shoot its scenes again
 ```
 
 Los nombres de las webs de notas son parodias. No los cambies por los reales ni uses sus logotipos: son marcas registradas.
-El tráiler (`Trastazo2-Trailer-v2.2.mp4`) está rodado con la 2.2 y enseña el vestuario, los directores, los carteles y las reseñas. Las portadas y el GIF son de la 2.0.
+El tráiler (`Trastazo2-Trailer-v2.2.mp4`) está rodado con la 2.2 (todavía sin paredes rotas ni coches abollados) y enseña el vestuario, los directores, los carteles y las reseñas. Las portadas y el GIF son de la 2.0.
 
 ## Antes de poner la página en público
 

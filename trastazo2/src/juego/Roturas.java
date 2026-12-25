@@ -29,6 +29,9 @@ final class Roturas {
     }
     private static Shape forma(float x, float y, float hx, float hy, float hz, int sup, int cat) { Shape s = Shape.box(hx, hy, hz).at(x, y, 0).surf(sup).bits(cat, -1); s.friction = .8f; s.bounce = .02f; return s; }
 
+    /** A loose wall that stands on whatever is under it. */
+    void pie(Cosa c) { Panel a = c.panel; for (int k = 0; k < a.nx; k++) a.firme[k] = true; }
+    void olvida(Cosa c) { if (paneles.remove(c)) mira = true; }
     /** The set is finished: finds out what holds each wall, and which ornaments hang from them. */
     void lista(ArrayList<Trozo> pend) {
         for (Cosa c : paneles) {
@@ -93,7 +96,7 @@ final class Roturas {
     int agujero(Cosa c, Panel.Forma f, float roto, float x, float y, float z, V v, float fuerza) {
         Panel a = c.panel; p.rep.cambia(c); int[] r = a.rompe(f, roto, p.az.nextInt(9999)); if (r.length == 0) return 0; restos(c, a, r, x, y, z, v, fuerza);
         if (c.b.dynamic()) { separa(c); return r.length; }
-        p.w.remove(c.b); c.b.shapes.clear(); float[] q = a.cajas(); if (q.length == 0) { p.quita(c); paneles.remove(c); mira = true; return r.length; } for (int k = 0; k < q.length; k += 4) c.b.add(forma(q[k], q[k + 1], q[k + 2], q[k + 3], a.hz, c.sup, Atrezo.C_FIJO)); c.b.build(); p.w.add(c.b); viste(c, 0, 0); mira = true; return r.length;
+        p.w.remove(c.b); c.b.shapes.clear(); float[] q = a.cajas(); if (q.length == 0) { p.quita(c); return r.length; } for (int k = 0; k < q.length; k += 4) c.b.add(forma(q[k], q[k + 1], q[k + 2], q[k + 3], a.hz, c.sup, Atrezo.C_FIJO)); c.b.build(); p.w.add(c.b); viste(c, 0, 0); mira = true; return r.length;
     }
     /** From now on it is drawn as it has been left. */
     private void viste(Cosa c, float mx, float my) { Panel a = c.panel; Trozo o = c.t.get(0), t = new Trozo(Mallas.CAJA, -mx, -my, 0, a.hx, a.hy, a.hz, a.mat).col(o.r, o.g, o.b).lus(o.gloss).tam(o.tile).bis(0); t.geo = new Geo(a.guarda()); c.t.clear(); c.add(t); }
@@ -179,7 +182,7 @@ final class Roturas {
         for (int i = 0; i < paneles.size(); i++) { Cosa c = paneles.get(i); if (c.b.fragile < c.aguante && c.tRoto < p.t - .35f && c.b.type == Body.STATIC) c.b.fragile = c.aguante; }
         if (!mira) return; mira = false; int n = paneles.size(); int[][] lab = new int[n][]; boolean[][] ok = apoyos(lab, false);
         for (int i = n - 1; i >= 0; i--) { Cosa c = paneles.get(i); boolean todo = true, algo = false; for (int k = 1; k < ok[i].length; k++) if (ok[i][k]) todo = false; else algo = true; if (!algo) continue; Panel a = c.panel; for (int k = 1; k < ok[i].length; k++) if (!ok[i][k]) cae(c, a.solo(lab[i], k), new V(), 0);
-            if (todo) { p.quita(c); paneles.remove(i); } else { p.rep.cambia(c); for (int k = 0; k < a.cel.length; k++) if (a.cel[k] != 0 && !ok[i][lab[i][k]]) a.cel[k] = 0; p.w.remove(c.b); c.b.shapes.clear(); float[] q = a.cajas(); for (int k = 0; k < q.length; k += 4) c.b.add(forma(q[k], q[k + 1], q[k + 2], q[k + 3], a.hz, c.sup, Atrezo.C_FIJO)); c.b.build(); p.w.add(c.b); viste(c, 0, 0); } }
+            if (todo) p.quita(c); else { p.rep.cambia(c); for (int k = 0; k < a.cel.length; k++) if (a.cel[k] != 0 && !ok[i][lab[i][k]]) a.cel[k] = 0; p.w.remove(c.b); c.b.shapes.clear(); float[] q = a.cajas(); for (int k = 0; k < q.length; k += 4) c.b.add(forma(q[k], q[k + 1], q[k + 2], q[k + 3], a.hz, c.sup, Atrezo.C_FIJO)); c.b.build(); p.w.add(c.b); viste(c, 0, 0); } }
         for (int i = adornos.size() - 1; i >= 0; i--) { Cosa c = adornos.get(i); int hay = 0; for (int[] e : c.cuelga) { Cosa w = c.muros == null ? null : c.muros[e[0]]; if (w != null && !w.muerta && w.panel.cel[e[1]] != 0) hay++; } if (hay * 3 < c.cuelga.length) { adornos.remove(i); suelta(c, null, 0, 0, 0, 0); } }
         for (Cosa c : new ArrayList<>(p.cosas)) if (c.fijo && !c.muerta && c.id.equals("cristal") && c.muros != null) { int hay = 0; for (int[] e : c.cuelga) if (!c.muros[e[0]].muerta && c.muros[e[0]].panel.cel[e[1]] != 0) hay++; if (hay * 2 < c.cuelga.length) p.romper(c, c.b.px, c.b.py, c.b.pz, 2); }
     }

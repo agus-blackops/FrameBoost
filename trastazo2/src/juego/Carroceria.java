@@ -98,7 +98,7 @@ final class Carroceria {
     }
     /** The petrol goes up: what is left is a black shell without doors. */
     private void explota(Plato p) {
-        boolean mia = c.culpa > 0; if (c.dentro != null) { c.culpa = 8; p.salta(c.dentro); mia = true; } p.rep.cambia(c); V w = c.b.toWorld(0, .2f, -.9f, new V()), n = new V(0, 1, 0); for (int i = 0; i < partes.size(); i++) if (!partes.get(i).fuera) quita(p, i, n, 14, false); for (int i = 0; i < rueda.length; i++) if (p.az.nextInt(3) > 0) rueda(p, i, false); for (int i = c.t.size() - 1; i >= 0; i--) { Trozo t = c.t.get(i); if (t.glass || t.glow > 0) { c.t.remove(i); continue; } t.r = t.r * .10f + .012f; t.g = t.g * .10f + .011f; t.b = t.b * .10f + .010f; t.gloss = 0; }
+        boolean mia = c.culpa > 0; if (c.dentro != null) { c.culpa = 8; p.salta(c.dentro); mia = true; } p.rep.cambia(c); V w = c.b.toWorld(0, .2f, -.9f, new V()), n = new V(0, 1, 0); for (int i = 0; i < partes.size(); i++) if (!partes.get(i).fuera) quita(p, i, n, 14, false); for (int i = 0; i < rueda.length; i++) if (p.az.nextInt(3) > 0) rueda(p, i, false); for (int i = c.t.size() - 1; i >= 0; i--) { Trozo t = c.t.get(i); if (t.glass || t.glow > 0) { c.t.remove(i); continue; } t.r = t.r * .10f + .012f; t.g = t.g * .10f + .011f; t.b = t.b * .10f + .010f; t.gloss = 0; if (t.mat == Mat.PINTADO) t.mat = Mat.LISO; }
         if (c.coche != null) c.coche.power = 0; c.b.vy += 5.5f; c.b.wx += p.az.nextFloat() * 3 - 1.5f; c.b.wz += p.az.nextFloat() * 4 - 2; p.explota(w.x, w.y, w.z, 1.15f, mia); if (mia) p.esp.suma("reventado", "¡Coche reventado!", 300, w);
     }
 }

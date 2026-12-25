@@ -53,6 +53,29 @@ fuego y agua con más volumen. No busca parecer una película real: los muñecos
   separarlo se vio que el robot de `test/retos.sh` dependía de una tirada concreta: con otras, a la 2.1 también se le resistían
   escenas. Ahora repite cada escena hasta 24 tomas con tiradas distintas; las sesenta claquetas salen.
 
+## Wallop 2.2 (Trastazo 2.3)
+
+**Pedido por el usuario:** roturas por donde das el golpe, coches que se abollan y pierden piezas, sonido según el sitio y el
+arreglo del saltito al empezar cada escena.
+
+* **Paneles** (`wallop.phys.Panel`, `MallaPanel`). Una pared es una lámina de casillas de unos 11 cm. Un golpe quita las que caen
+  dentro de una forma (redonda, de coche o de persona) y mueve las esquinas del borde hasta donde pasa la forma, así que no se ve
+  la rejilla. La madera se parte por tablas y saca astillas en el sentido de la veta.
+* **Apoyos** (`Roturas.apoyos`). Al montar el plató se apunta qué casillas tocan algo firme y qué paneles se tocan. Después de cada
+  rotura se agrupa lo que queda: cada grupo necesita .115 m de apoyo por metro cuadrado (las casas enteras tienen .17 o más). Lo
+  que no llega cae entero y se rompe al chocar. Los marcos, letreros y cristales caen con su pared.
+* **Quién atraviesa.** La madera cede a 8,5 m/s y el adobe a 12; un tejado, a 4,5 más. Un coche necesita la mitad. Quien pasa pierde
+  parte de la velocidad.
+* **Chapa** (`Chapa`, `Carroceria`). Los paneles del coche son hojas con puntos; cada golpe son ocho números (un cuenco o un plano que
+  aplasta). La caja que choca se acorta con la chapa. Las piezas tienen aguante propio: primero cuelgan y luego se van.
+* **Mallas hechas al vuelo** (`Mesh` suelta, `Geo`). Se guardan como bytes y se dibujan cuando hacen falta; si no se ven en tres
+  segundos, devuelven la memoria. Esos bytes van también en las tomas (versión 2 del formato). Las tomas de antes se ven con el
+  decorado entero (`Plato.entero`).
+* **Sonido del sitio** (`Eco`, `Sonido.entorno`). Catorce rayos desde la cámara miden lo cerca que están las paredes, de qué son y cuánto
+  cielo hay. De ahí salen el eco, su duración y su brillo. Cada sonido llega tarde y apagado según la distancia y lo que haya en medio.
+* **Medido** (sin tarjeta gráfica, `test/Coste.java`): un cuadro cuesta lo mismo que en la 2.2, dentro del ruido de la medida. Con cinco
+  bombas seguidas, el paso de física sube a unos 5 ms en este equipo; en un móvil no se ha medido.
+
 ## Motor Wallop (Java, sin librerías de motor)
 
 | Parte | Qué hace |
