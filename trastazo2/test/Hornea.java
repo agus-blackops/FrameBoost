@@ -52,7 +52,7 @@ public class Hornea {
             case "neon": cam = new V(-1.4f, .8f, 15); mira = new V(1.4f, 5.4f, -10); boom = new V(2.6f, 1.4f, -6); wallop.anim.Gestos.aspas(g, 2.2f); pi = -.55f; ya = -.35f; ro = -.5f; k = 1.4f; break;
             case "castillo": cam = new V(2.6f, .9f, 38); mira = new V(-.6f, 5.6f, 17); boom = new V(-1.2f, 2.0f, 13); wallop.anim.Gestos.salto(g, 4, .4f); pi = -.25f; ya = -.35f; ro = -.4f; k = 1.5f; break;
             case "luna": cam = new V(-3.2f, .8f, 18); mira = new V(5.2f, 7.4f, -10); boom = new V(6, 1.2f, -2); wallop.anim.Gestos.aspas(g, .4f); pi = .35f; ya = .3f; ro = .55f; k = 1.4f; break;
-            case "tiesos": cam = new V(-3.4f, .9f, 9.5f); mira = new V(2.6f, 5.0f, -14); boom = new V(3.4f, 1.2f, -8); wallop.anim.Gestos.salto(g, 3, 1.1f); pi = -.35f; ya = -.3f; ro = -.35f; k = 1.1f; break;
+            case "tiesos": cam = new V(-3.4f, .9f, 9.5f); mira = new V(2.6f, 5.0f, -14); boom = new V(3.4f, 1.2f, -8); wallop.anim.Gestos.aspas(g, 1.9f); pi = -.3f; ya = -.3f; ro = -.4f; k = 1.1f; float[][] z = {{-3.75f, 5.6f, 2.9f}, {-.75f, 4.4f, 3.4f}, {-2.6f, 2.2f, 3.0f}, {1.3f, 1.4f, 3.5f}}; for (float[] v : z) p.gente("zombi", v[0], 0, v[1], v[2]); break;
             case "nieve": cam = new V(1.4f, .9f, 13); mira = new V(-3.6f, 8.2f, -18); boom = new V(-6.5f, 1.4f, -4); wallop.anim.Gestos.aspas(g, .9f); pi = .30f; ya = .35f; ro = .45f; k = 1.2f; break;
             default: cam = new V(3.4f, 2.3f, 9.5f); mira = new V(-1.8f, 8.0f, -12); boom = new V(-4.2f, 5.0f, -8); wallop.anim.Gestos.salto(g, -3, 1.6f); pi = -.4f; ya = .4f; ro = .35f; k = 1.4f; }
         for (int i = 0; i < 20; i++) p.dibuja(1 / 30f, 1); p.explota(boom.x, boom.y, boom.z, k, false); for (int i = 0; i < n; i++) { p.paso(1 / 60f); p.dibuja(1 / 60f, 1); }
