@@ -82,11 +82,11 @@ public class Actor {
     private void andar(float dt) {
         World w = pl.w; Body c = cap;
         // floor: a few rays under the capsule, the highest wins
-        float best = -1e9f; Body on = null; float ny = 1f; float reach = ALTO + (enSuelo ? .38f : .12f);
+        float best = -1e9f, hx = 0, hz = 0, roce = 1; Body on = null; float ny = 1f; float reach = ALTO + (enSuelo ? .38f : .12f);
         for (int i = 0; i < 5; i++) {
             float ox = i == 0 ? 0 : (i < 3 ? (i * 2 - 3) * .16f : 0), oz = i < 3 ? 0 : (i * 2 - 7) * .16f;
             World.Hit h = w.ray(c.px + ox, c.py, c.pz + oz, 0, -1, 0, reach, ~(Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO | Atrezo.C_GENTE), this);
-            if (h != null && h.ny > .55f && h.y > best) { best = h.y; on = h.body; ny = h.ny; }
+            if (h != null && h.ny > .55f && h.y > best) { best = h.y; on = h.body; ny = h.ny; hx = h.nx; hz = h.nz; roce = h.shape.friction; }
         }
         boolean antes = enSuelo; float feet = c.py - ALTO;
         enSuelo = on != null && saltoCd <= 0f && c.vy < 3.5f && feet - best < (antes ? .36f : .06f) + Math.max(0, -c.vy) * dt;
@@ -97,8 +97,10 @@ public class Actor {
             float e = best - feet;                 // up a step, never as fast as a jump
             c.vy = V.clamp(e * 14f, -4f, 3.4f) + gy; c.gravity = 0f; coyote = .12f; aire = 0; altoMax = feet; giros = 0;
         } else { c.gravity = 1f; coyote -= dt; aire += dt; altoMax = Math.max(altoMax, feet); }
-        float ax = enSuelo ? 38f : 9f, qx = quiere.x + gx, qz = quiere.z + gz, dx = qx - c.vx, dz = qz - c.vz, l = (float) Math.sqrt(dx * dx + dz * dz), m = ax * dt;
-        if (!enSuelo && quiere.x * quiere.x + quiere.z * quiere.z < .01f) m *= .2f;
+        boolean hielo = enSuelo && roce < .2f; if (enSuelo) desliza = hielo; if (hielo) { c.vx += hx * ny * 15 * dt; c.vz += hz * ny * 15 * dt; }
+        float vq = (float) Math.sqrt(quiere.x * quiere.x + quiere.z * quiere.z), vv = (float) Math.sqrt(c.vx * c.vx + c.vz * c.vz), kv = desliza && vq > .5f && vv > vq && c.vx * quiere.x + c.vz * quiere.z > 0 ? vv / vq : 1;          // on ice nobody runs faster than they slide, but nobody brakes either
+        float ax = hielo ? 5.5f : enSuelo ? 38f : 9f, qx = quiere.x * kv + gx, qz = quiere.z * kv + gz, dx = qx - c.vx, dz = qz - c.vz, l = (float) Math.sqrt(dx * dx + dz * dz), m = ax * dt;
+        if (hielo && quiere.x * quiere.x + quiere.z * quiere.z < .01f) m *= .12f; if (!enSuelo && quiere.x * quiere.x + quiere.z * quiere.z < .01f) m *= .2f;
         if (golpe == 2 || tLanza >= 0) m *= .4f;
         if (l > m) { dx *= m / l; dz *= m / l; }
         if (Math.abs(dx) + Math.abs(dz) > 1e-4f || !enSuelo) c.wake();
@@ -120,7 +122,7 @@ public class Actor {
     private void aterriza(float y) {
         float h = altoMax - y; if (jugador && h > 1.6f && suelo != null && suelo.user instanceof Cosa && ((Cosa) suelo.user).blando) pl.esp.blando(this); if (h > .25f || aire > .3f) { agacha = Math.min(1f, .25f + h * .22f); if (h > .9f) tropieza(Math.min(5, 1.2f + h * 1.4f), azar() * 3 - 1.5f); pl.aterrizaje(this, h, aire); }
     }
-    float agacha, tAgua; private boolean mojado;
+    float agacha, tAgua; private boolean mojado; /** Sliding, or flying after a slide. */ boolean desliza;
 
     public boolean salta(float fuerza) {
         if (estado != PIE || coyote <= 0f || saltoCd > 0f) return false; if (mano == null && enSuelo && agarraBorde(1.25f)) return true;
@@ -282,6 +284,7 @@ public class Actor {
         else if (estado == TREPA) { float p = tEstado / .55f; Gestos.zero(a); Gestos.agachado(a, V.smooth(.35f, .75f, p)); a[Pose.BI] = a[Pose.BD] = 2.6f - 2.4f * V.smooth(.1f, .8f, p); a[Pose.BI + 3] = a[Pose.BD + 3] = .8f; a[Pose.PI] = 1.4f * V.smooth(.2f, .6f, p); a[Pose.PI + 3] = 1.8f * V.smooth(.2f, .6f, p); w = 20; }
         else if (estado == LEVANTA) { Gestos.levantarse(a, tEstado / dLevanta(), bocaAbajo); w = 20; }
         else if (!enSuelo && aire > .09f) { Gestos.salto(a, vel.y, t); w = 13; c += 1; }
+        else if (desliza && enSuelo && v > 6.4f) { Gestos.esqui(a, t, V.clamp((v - 6.4f) * .25f, 0, 1)); c += 5; w = 9; }
         else if (v > .35f && zom && !jugador) { Gestos.zombi(a, fase, V.clamp((float) Math.sqrt(velS.x * velS.x + velS.z * velS.z), v * .6f, v * 1.15f), t); c += 4; w = 12; }
         else if (v > .35f) { float vs = V.clamp((float) Math.sqrt(velS.x * velS.x + velS.z * velS.z), v * .6f, v * 1.15f); if (miedo > 0) { Gestos.susto(a, fase, vs, t); c += 2; } else { Gestos.andar(a, fase, vs, (vel.x * fx + vel.z * fz) / v, (vel.x * -fz + vel.z * fx) / v); c += 3; } w = 15; }
         else { if (zom && gesto.equals("quieto")) Gestos.zombi(a, 0, 0, t); else reposo(a); c += (zom ? 9 : 10) + (gesto.hashCode() & 0xFFFF); w = 8.5f; parado = !gesto.equals("ganar") && !gesto.equals("baile"); }

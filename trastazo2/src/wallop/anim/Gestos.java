@@ -79,6 +79,11 @@ public final class Gestos {
     public static void agachado(float[] a, float k) {
         float[] b = AG; zero(b); b[EP] = .55f; b[CP] = .30f; b[HP] = -.4f; arm(b, BI, .3f, .5f, 0, .6f, 0); arm(b, BD, .3f, .5f, 0, .6f, 0); leg(b, PI, 1.25f, .12f, .1f, 1.65f, .42f); leg(b, PD, 1.15f, .12f, .1f, 1.6f, .45f); mix(a, b, k);
     }
+    /** Down the slope with the knees bent and the arms back; the faster the lower. */
+    public static void esqui(float[] a, float t, float k) {
+        float b = sin(t * 7.3f), c = sin(t * 4.1f + 1), u = 1 - k; zero(a); a[EP] = .35f + .55f * k; a[CP] = .12f; a[HP] = -.35f - .35f * k; a[ER] = .05f * c; a[EY] = .06f * b;
+        arm(a, BI, -.2f - .75f * k + .06f * b, .35f + .5f * u + .08f * c, 0, .45f, 0); arm(a, BD, -.2f - .75f * k + .06f * c, .35f + .5f * u + .08f * b, 0, .45f, 0); leg(a, PI, .85f + .25f * k, .11f, .05f, 1.20f + .30f * k, .38f); leg(a, PD, .75f + .25f * k + .05f * b, .11f, .05f, 1.12f + .30f * k, .38f);
+    }
     private static final float[] AG = new float[N];
     /** Superman dive: what the muscles aim for when the stuntman lets go. */
     public static void plancha(float[] a) { zero(a); a[EP] = -.25f; a[HP] = -.55f; arm(a, BI, 2.85f, .22f, 0, .15f, 0); arm(a, BD, 2.85f, .22f, 0, .15f, 0); leg(a, PI, -.15f, .10f, 0, .25f, -.6f); leg(a, PD, -.10f, .10f, 0, .15f, -.6f); }

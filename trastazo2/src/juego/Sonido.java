@@ -29,7 +29,7 @@ public final class Sonido {
 
     private Plato pl; private float tMira; private boolean aire = true; private static final float[][] RAYOS = new float[14][]; static { for (int i = 0; i < 14; i++) { double a = i * 2.39996, y = i < 9 ? .04 + .03 * i : i < 13 ? .75 : 1, h = Math.sqrt(1 - y * y); RAYOS[i] = new float[]{(float) (Math.cos(a) * h), (float) y, (float) (Math.sin(a) * h)}; } }
     /** How much of the sound each surface swallows. */
-    private static float traga(int s) { switch (s) { case Cosa.MADERA: return .30f; case Cosa.PAJA: case Cosa.TELA: return .75f; case Cosa.HIERBA: case Cosa.ARENA: case Cosa.TIERRA: return .60f; case Cosa.CRISTAL: return .12f; case Cosa.METAL: return .10f; default: return .10f; } }
+    private static float traga(int s) { switch (s) { case Cosa.MADERA: return .30f; case Cosa.PAJA: case Cosa.TELA: return .75f; case Cosa.NIEVE: return .85f; case Cosa.HIERBA: case Cosa.ARENA: case Cosa.TIERRA: return .60f; case Cosa.CRISTAL: return .12f; case Cosa.METAL: return .10f; default: return .10f; } }
     /** Looks around the camera to know how the place sounds: how far the walls are, what they are made of and how much sky there is. juega: somebody is filming or watching a film. */
     public void entorno(Plato p, float dt, boolean juega) {
         pl = p; if (p == null || cam == null) return; if ((tMira -= dt) > 0) return; tMira = .18f; V c = cam.pos; float lib = 0, dist = 0, tr = 0; int n = 0;

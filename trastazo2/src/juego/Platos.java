@@ -16,7 +16,7 @@ public final class Platos {
     private static final float PI = 3.1415927f;
 
     public static void monta(Plato p, String id) {
-        switch (id) { case "oeste": oeste(p); break; case "neon": neon(p); break; case "castillo": castillo(p); break; case "luna": luna(p); break; case "pirata": pirata(p); break; case "valle": Valle.monta(p); break; default: throw new IllegalArgumentException(id); }
+        switch (id) { case "oeste": oeste(p); break; case "neon": neon(p); break; case "castillo": castillo(p); break; case "luna": luna(p); break; case "pirata": pirata(p); break; case "valle": Valle.monta(p); break; case "tiesos": Platos2.mansion(p); break; case "nieve": Platos2.nieve(p); break; default: throw new IllegalArgumentException(id); }
         p.origen(); p.w.water = p.env.water; float l = p.limite; for (int i = -1; i <= 1; i += 2) { p.barrera(i * (l + 2), 20, 0, 2, 30, l + 4); p.barrera(0, 20, i * (l + 2), l + 4, 30, 2); }
     }
 

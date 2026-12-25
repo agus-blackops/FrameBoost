@@ -134,4 +134,6 @@ public final class Puente {
     public static int zonas(Plato p) { return p.fuego.zonas(); }
     public static float quemado(Plato p) { return p.fuego.quemado(); }
     public static int paredes(Plato p) { int n = 0; for (Cosa c : p.cosas) if (c.panel != null && c.fijo) n++; return n; }
+    /** What is left of the dam, board by board. */
+    public static String presa(Plato p) { StringBuilder s = new StringBuilder(); for (Cosa c : p.cosas) if ("Presa".equals(c.nombre) && c.panel != null) { int n = 0; for (byte b : c.panel.cel) if (b != 0) n++; s.append(c.b.type == wallop.phys.Body.STATIC ? "" : "~").append(n * 100 / c.panel.cel.length).append("% "); } return s.toString(); }
 }

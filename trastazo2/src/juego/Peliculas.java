@@ -5,6 +5,7 @@ import wallop.math.V;
 /** The films and their scenes: what is asked for, how the set is prepared and what the director says. */
 public final class Peliculas {
     private Peliculas() { }
+    private static final float PI = 3.1415927f;
     /** Something to achieve: a counter of the show that must reach a figure. */
     public static final class Meta { public final String txt, clave; public final float n; Meta(String t, String c, float n) { txt = t; clave = c; this.n = n; } public boolean hecha(Plato p) { return p.esp.vale(clave) >= n; } }
     public static final class Escena {
@@ -43,10 +44,20 @@ public final class Peliculas {
             new Escena("pi2", "Motín a bordo", "La tripulación quiere cobrar. Trasto viene a negociar.", 150, m("Reparte 8 tortazos", "golpes", 8), m("Destroza 12 cosas", "rotos", 12), m("Provoca 3 explosiones", "explosiones", 3)),
             new Escena("pi3", "El tesoro", "Tres cofres. Ninguna llave.", 150, m("Rompe 3 cofres", "roto:cofre", 3), m("Provoca 5 explosiones", "explosiones", 5), m("Encadena un combo de x10", "combo", 10)),
             new Escena("pi4", "Gran final", "La última toma. Desde la cofa. Que se note el presupuesto.", 180, m("Sube a la cofa del barco", "zona:cofa", 1), m("Cae desde más de 12 metros", "altura", 12), m("Consigue 6.000 puntos", "total", 6000))),
+        new Pelicula("tiesos", "La noche de los tiesos", "Comedia de zombis", "Han salido de la tumba. Preguntan por el bufé.", 0x7ACB3A, 0x1C2440,
+            new Escena("ti1", "Levantarse con mal pie", "Los vecinos del cementerio se han despertado. A tortazos vuelven en sí.", 150, m("Cura a 4 zombis", "curados", 4), m("Rompe 5 lápidas", "roto:lapida", 5), m("Consigue 2.500 puntos", "total", 2500)),
+            new Escena("ti2", "Alergia al invernadero", "Un invernadero entero de cristal. Trasto ha traído los codos.", 150, m("Atraviesa un cristal", "atraviesa", 1), m("Rompe 10 cristales", "cristales", 10), m("Rompe 6 calabazas", "roto:calabaza", 6)),
+            new Escena("ti3", "La cena está servida", "Seis invitados que no estaban en la lista. Y muerden.", 180, m("Cura a 6 zombis", "curados", 6), m("Cura a 3 con un solo antídoto", "deGolpe", 3), m("Destroza 15 cosas", "rotos", 15)),
+            new Escena("ti4", "A medianoche, todos abajo", "Arriba del torreón se ve la luna. Y se baja rapidísimo.", 180, m("Llega a lo alto del torreón", "zona:torreon", 1), m("Cae desde más de 13 metros", "altura", 13), m("Consigue 6.000 puntos", "total", 6000))),
+        new Pelicula("nieve", "Nieve a la fuga", "Espías en la nieve", "El plan era perfecto. El hielo, no tanto.", 0x7CC4F4, 0x163A66,
+            new Escena("ni1", "Salto de esquí", "Trasto huye por la rampa. Los esquís llegan mañana.", 120, m("Vuela más de 1,5 segundos", "aire", 1.5f), m("Cae desde más de 7 metros", "altura", 7), m("Aterriza sobre algo blando", "blando", 1)),
+            new Escena("ni2", "Guerra de nieve", "Seis espías con abrigo blanco. Creen que no se les ve.", 150, m("Reparte 7 tortazos", "golpes", 7), m("Rompe 5 muñecos de nieve", "roto:muneco", 5), m("Consigue 5.000 puntos", "total", 5000)),
+            new Escena("ni3", "Hielo fino", "Pone «no pisar». Trasto ha entendido «no, ¡pisar!».", 150, m("Cae al lago helado", "cae:lago", 1), m("Abre 6 agujeros en el hielo", "hielo", 6), m("Encadena un combo de x10", "combo", 10)),
+            new Escena("ni4", "El alud", "Trece bolas de nieve, tres bidones y un tablón. ¿Qué puede salir bien?", 180, m("Baja 8 bolones rodando", "alud", 8), m("Provoca 4 explosiones", "explosiones", 4), m("Consigue 6.000 puntos", "total", 6000))),
     };
-    public static final int TOTAL = 60;
+    public static final int TOTAL = 84;
     /** Claquetas needed to open each film. */
-    public static final int[] ABRE = {0, 3, 8, 14, 20};
+    public static final int[] ABRE = {0, 3, 8, 14, 20, 26, 32};
 
     /** Extra people and props that a scene needs, and where it starts. */
     public static void prepara(Plato p, String e) {
@@ -71,6 +82,14 @@ public final class Peliculas {
             case "pi2": p.entrada.set(-2, 3.65f, -8); p.entradaYaw = 0; for (int i = 0; i < 6; i++) malo(p, i % 3 == 0 ? "pirata2" : "pirata", -4.4f + (i % 3) * 2.2f, 3.65f, -14.5f - (i / 3) * 2.4f); break;
             case "pi3": p.entrada.set(2, 1.3f, 27); for (int i = 0; i < 3; i++) p.pon("polvora", 5.4f + i * .8f, 1.3f, 21.4f, 0); p.pon("polvora", -8, 1.3f, 24.6f, 0); p.pon("polvora", 13, 1.3f, 34, 0); p.pon("dinamita", 3.2f, 1.3f, 23, 0); p.pon("dinamita", 3.6f, 1.3f, 22.8f, 0); p.pon("cofre", 6.2f, 1.3f, 22.6f, .5f); p.pon("cofre", -3.6f, 1.3f, 26.0f, -.4f); break;
             case "pi4": p.entrada.set(-2, 3.65f, -9.5f); p.entradaYaw = 0; break;
+            case "ti1": p.entrada.set(-7.2f, 0, 13.2f); p.entradaYaw = .9f; break;
+            case "ti2": p.entrada.set(15.5f, 0, 8.2f); p.entradaYaw = -.75f; for (int i = 0; i < 3; i++) p.gente("zombi", 22.4f + i * 1.1f, .13f, -4.6f + i * 3, 1); break;
+            case "ti3": p.entrada.set(2.6f, .31f, -14.4f); p.entradaYaw = 0; for (int i = 0; i < 6; i++) p.gente("zombi", -1.6f + (i % 3) * 1.1f, .31f, -9.6f + (i / 3) * 1.3f, 0); for (int i = 0; i < 3; i++) p.pon("antidoto", 4.0f + i * .35f, .31f, -14.6f, 0); break;
+            case "ti4": p.entrada.set(12.8f, 0, -13.2f); p.entradaYaw = 0; break;
+            case "ni1": p.entrada.set(-3, 17.72f, -41); p.entradaYaw = PI; break;
+            case "ni2": p.entrada.set(0, .02f, 23.5f); for (int i = 0; i < 6; i++) malo(p, "espia", -4.4f + i * 1.8f, .02f, 12 - (i % 2) * 2.4f); break;
+            case "ni3": p.entrada.set(-11, .02f, 10); p.entradaYaw = 1.5708f; for (int i = 0; i < 4; i++) p.pon("dinamita", -11.4f, .02f, 12 + i * .5f, i); for (int i = 0; i < 2; i++) p.pon("rojo", -18 - i * 4.4f, .02f, 5.4f + i * 5, 0); p.pon("bombona", -25, .02f, 6.4f, 0); break;
+            case "ni4": p.entrada.set(16.6f, .02f, -38.6f); p.entradaYaw = -.9f; for (int i = 0; i < 3; i++) p.pon("rojo", 24.5f + i * 3.4f, .02f, -5.5f + (i % 2) * 1.6f, 0); break;
             default:
         }
     }

@@ -9,7 +9,7 @@ import wallop.phys.Vehicle;
 /** Anything that moves and is not a person: furniture, barrels, bricks, glass, cars, cannons, rubble. */
 public final class Cosa {
     /** What it is made of: how it sounds, how it breaks. */
-    public static final int MADERA = 1, METAL = 2, CRISTAL = 3, PIEDRA = 4, PAJA = 5, TELA = 6, PLASTICO = 7, TIERRA = 8, CARNE = 9, AGUA = 10, HIERBA = 11, ARENA = 12;
+    public static final int MADERA = 1, METAL = 2, CRISTAL = 3, PIEDRA = 4, PAJA = 5, TELA = 6, PLASTICO = 7, TIERRA = 8, CARNE = 9, AGUA = 10, HIERBA = 11, ARENA = 12, NIEVE = 13;
 
     public final String id; public final Body b; public final ArrayList<Trozo> t = new ArrayList<>();
     public int sup = MADERA;

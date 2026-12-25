@@ -87,7 +87,7 @@ public final class Infeccion {
 
     void paso(float dt) {
         if (paso == null) plano(); tic++; if (tCartel > 0) tCartel -= dt; if (tMorder > 0) tMorder -= dt; if (oleadas) ronda(dt); boolean act = activa(); Actor y = p.yo;
-        if (act) campos(dt);
+        if (act) campos(dt); if (nTumbas > 0) brota(dt);
         for (int i = 0; i < todos.size(); i++) {
             Vecino v = todos.get(i); if (v.estado == INCUBA) { v.reloj -= dt; if (v.a != null) { v.a.zombi = Math.max(v.a.zombi, Math.min(.7f, 1 - v.reloj / 5)); if (v.reloj < 1.5f && v.a.estado == Actor.PIE && v.a.enSuelo) v.a.cae(p.az.nextFloat() - .5f, 1.4f, p.az.nextFloat() - .5f, 1, 0, 1); } if (v.reloj <= 0) convierte(v); } else if (v.reloj > 0) v.reloj -= dt;
             Figurante a = v.a; if (a == null) { if ((i + tic) % 15 == 0) lejos(v, .25f, act); continue; }
@@ -95,9 +95,16 @@ public final class Infeccion {
             if (a.culpa > 0 && a.estado == Actor.MUNECO) v.mia = true; else if (a.estado == Actor.PIE) v.mia = false;
             if (a.ko) { v.ko += dt; if (v.estado != SANO) { if (v.ko > .9f) cura(v, v.mia || a.culpa > 0); } else if (v.ko > 5) { a.ko = false; a.vida = 100; v.ko = 0; } } else v.ko = 0;
         }
-        if (!nubes.isEmpty()) for (int i = nubes.size() - 1; i >= 0; i--) { float[] n = nubes.get(i); n[3] -= dt; if (n[3] <= 0) { nubes.remove(i); continue; } if (tic % 6 == 0) for (Vecino v : todos) { if (v.estado == SANO || Math.abs(v.x - n[0]) > 3.4f || Math.abs(v.z - n[2]) > 3.4f) continue; if (v.a != null && Math.abs(v.a.pos.y + 1 - n[1]) > 3) continue; if (Math.hypot(v.x - n[0], v.z - n[2]) < 3.4f) cura(v, n[4] > 0); } if (y != null && y.pos.distXZ(new V(n[0], 0, n[2])) < 3.2f && Math.abs(y.pos.y + 1 - n[1]) < 3) alivia(70 * dt); if (tic % 3 == 0) verde(n[0], n[1] - .6f, n[2], 1.7f); }
+        if (!nubes.isEmpty()) for (int i = nubes.size() - 1; i >= 0; i--) { float[] n = nubes.get(i); n[3] -= dt; if (n[3] <= 0) { nubes.remove(i); continue; } if (tic % 6 == 0) for (Vecino v : todos) { if (v.estado == SANO || Math.abs(v.x - n[0]) > 3.4f || Math.abs(v.z - n[2]) > 3.4f) continue; if (v.a != null && Math.abs(v.a.pos.y + 1 - n[1]) > 3) continue; if (Math.hypot(v.x - n[0], v.z - n[2]) < 3.4f) { cura(v, n[4] > 0); if (n[4] > 0 && v.estado == SANO) p.esp.maximo("deGolpe", ++n[5]); } } if (y != null && y.pos.distXZ(new V(n[0], 0, n[2])) < 3.2f && Math.abs(y.pos.y + 1 - n[1]) < 3) alivia(70 * dt); if (tic % 3 == 0) verde(n[0], n[1] - .6f, n[2], 1.7f); }
         if (y != null) { if (yoZombi) { contagio -= dt * 2.4f; if (contagio <= 0) { yoZombi = false; contagio = 0; tMorder = 4; dice("Se te ha pasado", "Vuelves a ser tú", 3); p.son("cura", y.pos, .8f, 1); } } else if (contagio > 0) contagio = Math.max(0, contagio - dt * .9f); y.zom = yoZombi; float o = yoZombi ? 1 : contagio * .006f; y.zombi += V.clamp(o - y.zombi, -dt * 1.5f, dt * 1.5f); }
         if (p.abierto && tic % 12 == 0) reparte();
+    }
+    private int nTumbas, maxTumbas; private float tTumba = 6;
+    /** The graves of the set open now and then: never more than max walking at once, nor more than total in one take. */
+    void tumbas(int max, int total) { maxTumbas = max; nTumbas = total; }
+    private void brota(float dt) {
+        tTumba -= dt; if (tTumba > 0 || malos >= maxTumbas || p.tumbas.isEmpty() || p.yo == null) return; tTumba = 2.6f; V b = null; float bd = 1e9f; for (int i = 0; i < 6; i++) { V v = p.tumbas.get(az.nextInt(p.tumbas.size())); float d = Math.abs(v.distXZ(p.yo.pos) - 12) + az.nextFloat() * 5; if (v.distXZ(p.yo.pos) > 3.5f && d < bd) { bd = d; b = v; } } if (b == null) return; nTumbas--;
+        for (int i = 0; i < 3; i++) p.fx.polvo(b.x, b.y + .2f, b.z, 1.2f, .42f, .33f, .24f); p.fx.trozos(wallop.gfx.Chispas.ASTILLA, b.x, b.y + .15f, b.z, 26, 4, .07f, .30f, .23f, .16f, b.y); p.son("blando", b, 1, .7f); Actor a = p.gente("zombi", b.x, b.y + .05f, b.z, az.nextFloat() * 6); a.cae(az.nextFloat() - .5f, 4.2f, az.nextFloat() - .5f, 2, 0, 1); p.esp.mas("tumbas", 1);
     }
     private void alivia(float k) { contagio = Math.max(0, contagio - k); if (yoZombi && contagio < 5) { yoZombi = false; contagio = 0; tMorder = 4; } }
 
@@ -115,7 +122,7 @@ public final class Infeccion {
 
     /** True when it decides for them; false to let them stroll. */
     boolean piensa(Figurante f, float dt) {
-        Vecino v = f.vecino; if (v == null) return false; if (v.estado == INCUBA) { f.quiere.set(0, 0, 0); if (f.gesto.equals("quieto")) f.pone("dolor", 1); return true; } if (v.estado == ZOMBI) { zombi(f, v, dt); return true; } if (!activa()) return false; return sano(f, v, dt);
+        Vecino v = f.vecino; if (v == null) return false; if (p.yo == null) { f.quiere.set(0, 0, 0); return true; } if (v.estado == INCUBA) { f.quiere.set(0, 0, 0); if (f.gesto.equals("quieto")) f.pone("dolor", 1); return true; } if (v.estado == ZOMBI) { zombi(f, v, dt); return true; } if (!activa()) return false; return sano(f, v, dt);
     }
     private static final V D = new V();
     private void zombi(Figurante f, Vecino v, float dt) {
@@ -153,7 +160,7 @@ public final class Infeccion {
 
     /** A flask has broken. */
     private void verde(float x, float y, float z, float r) { wallop.gfx.Chispas f = p.fx; f.put(Chispas.HUMO + (tic / 3) % 4, x + f.rnd(r), y + f.rnd(.4f), z + f.rnd(r), f.rnd(.5f), f.rnd(.1f, .6f), f.rnd(.5f), f.rnd(1.0f, 1.9f), .5f, 1.5f).col(.12f, .75f, .26f, .30f).fis(.1f, .8f, f.rnd(.5f)).luz(1f, .35f, 0f); }
-    void nube(V c, boolean mia) { for (int i = 0; i < 14; i++) verde(c.x, c.y - .1f, c.z, .8f); nubes.add(new float[]{c.x, c.y, c.z, 2.6f, mia ? 1 : 0}); }
+    void nube(V c, boolean mia) { for (int i = 0; i < 14; i++) verde(c.x, c.y - .1f, c.z, .8f); nubes.add(new float[]{c.x, c.y, c.z, 2.6f, mia ? 1 : 0, 0}); }
     /** Down in one. */
     void bebe(Actor y) { Cosa c = y.lleva; if (c == null || !c.id.equals("antidoto")) return; y.suelta(false); p.quita(c); boolean malo = yoZombi || contagio > 30; yoZombi = false; contagio = 0; tMorder = 6; y.pone("ganar", 1.2f); p.son("trago", y.pos, .9f, 1); if (malo) p.esp.suma("antidoto", "¡Antídoto a tiempo!", 80, y.pos); }
 

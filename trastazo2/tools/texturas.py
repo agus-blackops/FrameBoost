@@ -204,9 +204,13 @@ def panel():
     vx = (X > .55) & (X < .7) & (Y > .3) & (Y < .45); vent = vx * (0.5 + 0.5 * np.sign(np.sin(Y * 2 * np.pi * 40))); b = fbm(5, 5, 161, 6); f = fbm(40, 40, 162, 3)
     v = 0.86 + c + 0.08 * b - vent * 0.45; save('panel', np.dstack([v] * 3), h + bolt * 0.18 - vent * 0.3, 0.38 + 0.16 * b + 0.05 * f, 1 - bolt * 0.6, depth=7)
 
+def nieve():
+    b = fbm(3, 3, 171, 7, 0.52); w = fbm(5, 14, 175, 5, x=X + 0.05 * fbm(2, 2, 177, 3)); f = np.random.RandomState(9).rand(N, N) - 0.5; g = blur(f, 0.6); br = sm(0.24, 0.34, blur(f, 0.5) + 0.0)
+    c = ramp(0.62 + 0.30 * b + 0.16 * w + 0.25 * g, 0xb9cbe0, 0xdbe6f1, 0xf2f6fa, 0xfdfeff); save('nieve', c, 0.5 + 0.30 * b + 0.14 * w + 0.10 * g, 0.80 - 0.05 * b - 0.55 * br, depth=9, ao=0.45)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    todo = [liso, tabla, madera, adobe, piedra, ladrillo, hormigon, asfalto, arena, tierra, hierba, pintado, metal, chapa, teja, paja, tela, cuero, carton, roca, lunar, losa, panel]
+    todo = [liso, tabla, madera, adobe, piedra, ladrillo, hormigon, asfalto, arena, tierra, hierba, pintado, metal, chapa, teja, paja, tela, cuero, carton, roca, lunar, losa, panel, nieve]
     for f in todo:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()
     print()

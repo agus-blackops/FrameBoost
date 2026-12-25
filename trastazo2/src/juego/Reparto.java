@@ -43,10 +43,13 @@ public final class Reparto {
         f("d_simon", "d_simon", "Simón Etría", 0, 1.2f, false, c(0xF0C4A0), c(0xE8A8A0), c(0xC87A78), c(0xF4ECE0), c(0x8A5434), c(0x7A3C1C), c(0x8A2436), c(0x3E7A4A));
         f("d_paco", "d_paco", "Paco Bobina", 18, .95f, false, c(0xD89A70), c(0x2E9A8A), c(0x5A5A66), c(0x1C1C1E), c(0x2A2420), c(0x3A2A1C), c(0xF08A2A), c(0x5A3A1C));
         f("zombi", "urbano", "Zombi", 7, .7f, false, PIEL, c(0x5A6A5A, 0x7A4A4A, 0x4A5A7A, 0x8A7A4A), c(0x3A3A40, 0x5A4A3A), c(0x4A3A30), c(0x2A2A30), PELO, c(0xC0B8A8), OJOS);
+        f("mayordomo", "oficinista", "Mayordomo", 4, .8f, false, PIEL, c(0x1A1A1E, 0x241C22), c(0x2A2A32, 0x1A1A1E), c(0xF4F2EC), c(0x1A1A1E), c(0xB8B4AC, 0x2A1A10, 0x8A8880), c(0x8A1A24, 0x1A1A1E), OJOS);
+        f("esquiador", "urbano", "Esquiador", 7, 1.05f, false, PIEL, c(0xE83A2A, 0x2A8AE0, 0xF0B020, 0x9A3AC8, 0x2AB07A), c(0x1E2A44, 0x3A3A44, 0x5A2A5A), c(0xF0F0F0, 0xF0B020, 0x2A2A2A), c(0xF0F0F4, 0xD8342A, 0x2A7AD0), PELO, c(0xF0F0F0), OJOS);
+        f("espia", "oficinista", "Espía", 4, .9f, true, PIEL, c(0xE4E8EE, 0xD0D8E2), c(0xE4E8EE, 0xC8D0DA), c(0x20242C), c(0x14161A), PELO, c(0x1A1C22, 0x8A1A24), OJOS);
         f("tecnico", "tecnico", "Técnico", 7, .9f, false, PIEL, c(0x2A2A30, 0x3A4A5A), c(0x6A5A3A, 0x3A3E48), c(0x2A2A2A), c(0xD84A2A, 0x3A6ACA, 0x2A2A2E), PELO, c(0x2A2A2A), OJOS);
     }
     public static boolean existe(String t) { return F.containsKey(t); }
     public static float[] colores(Ficha f, int semilla) { return f.color(new Random(semilla)); }
     public static Ficha ficha(String t) { Ficha x = F.get(t); if (x == null) throw new IllegalArgumentException("papel " + t); return x; }
-    public static final String[] TODOS = {"vaquero", "vaquera", "bandido", "tabernero", "urbano", "oficinista", "punk", "afro", "caballero", "aldeano", "aldeana", "astronauta", "marciano", "pirata", "pirata2", "directora", "zombi", "tecnico", "d_rita", "d_greta", "d_bombazo", "d_simon", "d_paco"};
+    public static final String[] TODOS = {"vaquero", "vaquera", "bandido", "tabernero", "urbano", "oficinista", "punk", "afro", "caballero", "aldeano", "aldeana", "astronauta", "marciano", "pirata", "pirata2", "directora", "zombi", "mayordomo", "esquiador", "espia", "tecnico", "d_rita", "d_greta", "d_bombazo", "d_simon", "d_paco"};
 }
