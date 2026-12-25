@@ -35,6 +35,8 @@ public final class Panel {
 
     // what holds it: cells that touch something firm, and cells of other panels
     public boolean[] firme; public final ArrayList<int[]> lazos = new ArrayList<>(); public final ArrayList<Panel> vecinos = new ArrayList<>();
+    /** Its own posts or its own foot have gone: what is next to it does not hold it any more. How much foot it had. */
+    public boolean suelto; public float pie;
     /** Whoever owns it. */
     public Object user;
 

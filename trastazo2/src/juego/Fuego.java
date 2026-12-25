@@ -33,7 +33,7 @@ final class Fuego {
     private final V v = new V(), l = new V(), ex = new V(), ey = new V();
 
     /** How easily each thing burns: 0 = never. */
-    static float arde(int mat) { return mat == Mat.TABLA || mat == Mat.MADERA ? 1 : mat == Mat.PAJA ? 2.2f : mat == Mat.CARTON ? 1.7f : 0; }
+    static float arde(int mat) { return mat == Mat.TABLA || mat == Mat.MADERA ? 1 : mat == Mat.PAJA ? 2.2f : mat == Mat.CARTON ? 1.7f : mat == Mat.TELA ? 2f : 0; }
     static float arde(Cosa c) {
         if (c.coche != null && c.coche.power > 0 || c.canon != null || c.panel != null || c.t.isEmpty()) return 0; if (c.explosion > 0) return .8f; if (c.id.equals("adorno") || c.id.equals("coche")) return arde(c.t.get(0).mat);
         return c.sup == Cosa.MADERA ? c.escombro && arde(c.t.get(0).mat) == 0 ? 0 : 1 : c.sup == Cosa.PAJA ? 2.2f : c.sup == Cosa.TELA ? 1.6f : 0;
@@ -59,10 +59,12 @@ final class Fuego {
         gente(x, y, z, R * .7f, q, mia);
     }
     private void calienta(Cosa c, float x, float y, float z, float R, float q, boolean mia) {
-        if (c.muerta) return; if (c.panel == null) { float e = arde(c); if (e > 0 && c.fuego <= 0) { float d = lejos(c.b.caja(), x, y, z); if (d < R) tuesta(c, q * e * (1.1f - d / R) * (.4f + az()), mia); } return; }
+        if (c.muerta) return; if (c.panel == null) { float e = arde(c); if (e > 0 && c.fuego <= 0) { float d = lejos(c, x, y, z); if (d < R) tuesta(c, q * e * (1.1f - d / R) * (.4f + az()), mia); } return; }
         c.b.toLocal(x, y, z, l); float lx = l.x + c.despX, ly = l.y + c.despY, lz = Math.max(0, Math.abs(l.z) - c.panel.hz); if (lz > R || Math.abs(lx) > c.panel.hx + R || Math.abs(ly) > c.panel.hy + R) return; Hoja h = hoja(c);
         for (int k = 0; k < h.n.length; k++) { if (h.edad[k] != -1) continue; float dx = h.zx(k) - lx, dy = h.zy(k) - ly, d = (float) Math.sqrt(dx * dx + dy * dy + lz * lz); if (d < R) sube(h, k, q * (1.1f - d / R) * (.35f + .85f * az()), mia); }
     }
+    /** How far a thing is; of a post, only the pole counts. */
+    private float lejos(Cosa c, float x, float y, float z) { if (!c.id.equals("poste")) return lejos(c.b.caja(), x, y, z); Trozo t = c.t.get(0); c.b.toLocal(x, y, z, l); float dy = Math.max(0, Math.abs(l.y) - t.sy); return Math.max(0, (float) Math.sqrt(l.x * l.x + dy * dy + l.z * l.z) - t.sx); }
     private static float lejos(float[] b, float x, float y, float z) { float dx = Math.max(0, Math.max(b[0] - x, x - b[3])), dy = Math.max(0, Math.max(b[1] - y, y - b[4])), dz = Math.max(0, Math.max(b[2] - z, z - b[5])); return (float) Math.sqrt(dx * dx + dy * dy + dz * dz); }
     /** Warms a zone, which may catch fire. What does not burn only gets sooty. */
     private void sube(Hoja h, int z, float q, boolean mia) {
@@ -73,7 +75,7 @@ final class Fuego {
     void tuesta(Cosa c, float q, boolean mia) {
         if (c.fuego > 0 || c.muerta) return; c.calor += q; if (mia && c.culpa < 3) c.culpa = 3; if (c.calor < 1 || !c.escombro && vivas >= tope() || c.escombro && arden.size() > 14) return; V m = c.b.pos(v); if (!aire(m.x, m.y + .2f, m.z)) return;
         if (c.explosion > 0) { if (c.mecha < 0) c.mecha = .6f + az() * 1.2f; return; }
-        c.fuego = c.fuego0 = (c.escombro ? 2.5f + 2.5f * az() : 4.5f + (float) Math.sqrt(Math.min(200, c.b.mass)) * .45f + 2 * az()) / (float) Math.sqrt(arde(c)); c.culpaFuego = mia; arden.add(c); if (!c.escombro) empieza(m.x, m.y, m.z, mia);
+        c.fuego = c.fuego0 = (c.escombro ? 2.5f + 2.5f * az() : 4.5f + (float) Math.sqrt(Math.min(200, c.b.mass)) * .45f + 2 * az() + (c.id.equals("poste") ? 1.5f + c.t.get(0).sy : 0)) / (float) Math.sqrt(arde(c)); c.culpaFuego = mia; arden.add(c); if (!c.escombro) empieza(m.x, m.y, m.z, mia);
     }
     private void empieza(float x, float y, float z, boolean mia) { if (t - tPrende > .45f) { tPrende = t; ruido("prende", x, y, z, .55f); } if (mia && t - tPuntos > 2.2f) { tPuntos = t; p.esp.suma("incendio", "¡Esto arde!", 70, new V(x, y, z)); } }
     private void ruido(String s, float x, float y, float z, float vol) { p.son(s, new V(x, y, z), vol, .88f + Plato.AZV.nextFloat() * .24f); }
@@ -81,7 +83,7 @@ final class Fuego {
     /** Water: puts out everything within r, and it takes a while to dry. */
     void apaga(float x, float y, float z, float r, boolean mia) {
         int n = 0; for (int i = 0; i < hojas.size(); i++) { Hoja h = hojas.get(i); if (h.c.muerta) continue; for (int k = 0; k < h.edad.length; k++) { if (h.edad[k] < -1) continue; h.c.b.toWorld(h.zx(k) - h.c.despX, h.zy(k) - h.c.despY, 0, v); if (v.dist(new V(x, y, z)) > r) continue; h.calor[k] = -2.5f; if (h.edad[k] >= 0) { h.edad[k] = -1; h.vivas--; vivas--; h.sucia = true; if (n++ % 2 == 0) vapor(v.x, v.y, v.z); } } }
-        for (int i = arden.size() - 1; i >= 0; i--) { Cosa c = arden.get(i); if (lejos(c.b.caja(), x, y, z) > r) continue; c.fuego = 0; c.calor = -2.5f; arden.remove(i); vapor(c.b.px, c.b.py, c.b.pz); n += 3; }
+        for (int i = arden.size() - 1; i >= 0; i--) { Cosa c = arden.get(i); if (lejos(c, x, y, z) > r) continue; c.fuego = 0; c.calor = -2.5f; arden.remove(i); vapor(c.b.px, c.b.py, c.b.pz); n += 3; }
         for (int i = charcos.size() - 1; i >= 0; i--) { float[] c = charcos.get(i); if (Math.hypot(c[0] - x, c[2] - z) < r && Math.abs(c[1] - y) < r) { charcos.remove(i); n += 3; vapor(c[0], c[1], c[2]); } }
         for (Actor a : p.actores) if (a.llamas > 0 && a.centro(v).dist(new V(x, y, z)) < r + .4f) { apaga(a); n += 3; }
         if (n > 0) { ruido("apaga", x, y, z, Math.min(1, .4f + n * .05f)); if (mia) p.esp.suma("apagado", "¡Fuego apagado!", 60 + Math.min(12, n) * 10, new V(x, y, z)); }
@@ -101,7 +103,7 @@ final class Fuego {
         if (a.calor > 0) a.calor = Math.max(0, a.calor - dt * .55f); else if (a.calor < 0) a.calor = Math.min(0, a.calor + dt); if (a.llamas <= 0) return;
         V m = a.centro(new V()); boolean rueda = a.estado == Actor.MUNECO && a.mu != null && a.mu.velocity(ex).len() > 1.1f; a.llamas -= dt * (rueda ? 2.6f : 1); a.hollin = Math.min(1, a.hollin + dt * .35f); if (m.y < p.w.water) { a.llamas = 0; a.calor = -2.5f; ruido("apaga", m.x, m.y, m.z, .7f); vapor(m.x, p.w.water, m.z); return; }
         if (a.llamas <= 0) { apaga(a); if (rueda && a.jugador) p.esp.suma("rueda", "¡Apagado rodando!", 80, m); return; }
-        a.tLlama -= dt; if (a.tLlama > 0) return; a.tLlama = .075f; int i = p.az.nextInt(wallop.anim.Esq.N); if (a.mu != null) v.set(a.mu.b[i].px, a.mu.b[i].py, a.mu.b[i].pz); else v.set(a.pose.pos[i]); p.fx.llama(v.x, v.y - .08f, v.z, .46f); if (p.az.nextInt(4) == 0) foco(m.x, m.y - .2f, m.z, 1.0f, .16f, a.jugador || a.culpa > 0);
+        a.tLlama -= dt; if (a.tLlama > 0) return; a.tLlama = .075f; int i = p.az.nextInt(wallop.anim.Esq.N); if (a.mu != null && a.mu.b[i] == null) i = 0; if (a.mu != null) v.set(a.mu.b[i].px, a.mu.b[i].py, a.mu.b[i].pz); else v.set(a.pose.pos[i]); p.fx.llama(v.x, v.y - .08f, v.z, .46f); if (p.az.nextInt(4) == 0) foco(m.x, m.y - .2f, m.z, 1.0f, .16f, a.jugador || a.culpa > 0);
     }
 
     // ------------------------------------------------------------------------------------------ every step ----
@@ -134,7 +136,7 @@ final class Fuego {
             for (int i = 0; i < 4; i++) { int zx = z % h.nx + (i == 0 ? 1 : i == 1 ? -1 : 0), zy = z / h.nx + (i == 2 ? 1 : i == 3 ? -1 : 0); if (zx < 0 || zy < 0 || zx >= h.nx || zy >= h.ny) continue; float s = i == 0 ? ux : i == 1 ? -ux : i == 2 ? uy : -uy; sube(h, zy * h.nx + zx, k * (s > 0 ? .045f + .085f * s : .045f + .028f * s) * (.3f + 1.4f * az()), h.mia); }
             float dx = az() * 2 - 1, dy = az() * 1.7f - .35f, dz = az() * 2 - 1, r = .25f + az() * 1.0f; dx = fx + dx * r; dy = fy + dy * r * 1.3f; dz = fz + dz * r;
             for (int i = 0; i < h.muros.size(); i++) { Cosa m = h.muros.get(i); if (m.muerta) continue; m.b.toLocal(dx, dy, dz, l); float lx = l.x + m.despX, ly = l.y + m.despY; if (Math.abs(l.z) > m.panel.hz + .26f || Math.abs(lx) > m.panel.hx + .1f || Math.abs(ly) > m.panel.hy + .1f) continue; Hoja o = hoja(m); sube(o, o.zona(lx, ly), .42f * k, h.mia); }
-            for (int i = 0; i < h.cosas.size(); i++) { Cosa m = h.cosas.get(i); if (m.muerta || m.fuego > 0) continue; float d = lejos(m.b.caja(), dx, dy, dz); if (d < .55f) tuesta(m, .20f * k * arde(m), h.mia); }
+            for (int i = 0; i < h.cosas.size(); i++) { Cosa m = h.cosas.get(i); if (m.muerta || m.fuego > 0) continue; float d = lejos(m, dx, dy, dz); if (d < .55f) tuesta(m, .20f * k * arde(m), h.mia); }
             gente(fx, fy, fz, .95f, .22f * k, h.mia);
             if (p.az.nextInt(1100) == 0) { pavesa(fx, fy, fz, h.mia); }
         }
@@ -166,10 +168,10 @@ final class Fuego {
         if (c.muerta || c.fuego <= 0) return false; float a = c.fuego; c.fuego -= dt; float[] b = c.b.caja(); if (!aire(c.b.px, c.b.py + .1f, c.b.pz)) { c.fuego = 0; c.calor = -2.5f; vapor(c.b.px, c.b.py, c.b.pz); return false; }
         float F = c.fuego0, sx = b[3] - b[0], sy = b[4] - b[1], sz = b[5] - b[2], g = V.clamp((sx + sy + sz) / 3, .2f, 1.3f); if (a > F * .55f && c.fuego <= F * .55f) tizna(c, .22f);
         float ritmo = c.escombro ? 4 : 5 + 5 * g; if ((int) (a * ritmo) != (int) (c.fuego * ritmo)) {
-            float k = Math.min(1, .35f + (F - c.fuego) * .5f) * Math.min(1, c.fuego * .8f + .2f), x = b[0] + sx * (.15f + .7f * az()), y = b[1] + sy * (.25f + .65f * az()), z = b[2] + sz * (.15f + .7f * az()); p.fx.llama(x, y - .05f, z, (c.escombro ? .30f : .42f + .5f * g) * k); if (p.az.nextInt(c.escombro ? 6 : 3) == 0) foco(x, y + .15f, z, .75f + .35f * g, .20f * k, c.culpaFuego);
+            float k = Math.min(1, .35f + (F - c.fuego) * .5f) * Math.min(1, c.fuego * .8f + .2f), x = b[0] + sx * (.15f + .7f * az()), y = b[1] + sy * (.25f + .65f * az()), z = b[2] + sz * (.15f + .7f * az()); if (!c.escombro && Math.max(sx, Math.max(sy, sz)) > 1.7f && !c.t.isEmpty()) { Trozo q = c.t.get(c.id.equals("poste") && az() < .4f ? 0 : p.az.nextInt(c.t.size())); q.q.rot(q.sx * (az() * 1.6f - .8f), q.sy * (az() * 1.7f - .85f), q.sz * (az() * 1.6f - .8f), v); c.b.toWorld(q.x + v.x, q.y + v.y, q.z + v.z, v); x = v.x; y = v.y; z = v.z; } p.fx.llama(x, y - .05f, z, (c.escombro ? .30f : .42f + .5f * g) * k); if (p.az.nextInt(c.escombro ? 6 : 3) == 0) foco(x, y + .15f, z, .75f + .35f * g, .20f * k, c.culpaFuego);
         }
         if (c.fuego > 0) return true; if (c.culpaFuego) c.culpa = Math.max(c.culpa, .5f);
-        if (c.escombro) { c.vida = Math.min(c.vida, .59f); return false; } if (c.id.equals("adorno")) { tizna(c, .5f); p.rot.suelta(c); } else if (!c.fijo || c.aguante > 0) p.romper(c, c.b.px, c.b.py, c.b.pz, 1.2f); return false;
+        if (c.escombro) { c.vida = Math.min(c.vida, .59f); return false; } if (c.id.equals("adorno")) { tizna(c, .5f); p.rot.suelta(c); } else if (c.id.equals("poste")) { c.calor = -99; if (c.aguante > 0) { c.b.toWorld(0, c.t.get(0).sy * (az() * .9f - .7f), 0, v); p.romper(c, v.x, v.y, v.z, 1.2f); } } else if (!c.fijo || c.aguante > 0) p.romper(c, c.b.px, c.b.py, c.b.pz, 1.2f); return false;
     }
     /** Darkens a prop for good. */
     private void tizna(Cosa c, float k) { p.rep.cambia(c); for (Trozo x : c.t) if (!x.glass) { x.r *= k; x.g *= k; x.b *= k; x.glow = 0; x.gloss = 0; } }

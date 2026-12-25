@@ -74,6 +74,13 @@ public final class Plato implements World.Listener {
         Q g = new Q(), q = new Q().mul(oq, new Q().euler(pitch, yaw, roll)); boolean suelo = sy <= sx && sy <= sz, lado = !suelo && sx < sz; if (suelo) g.axis(1, 0, 0, -1.5707964f); else if (lado) g.axis(0, 1, 0, 1.5707964f);     // which way the sheet lies in the box
         float hx = lado ? sz : sx, hy = suelo ? sz : sy, hz = suelo ? sy : lado ? sx : sz; Panel a = new Panel(hx, hy, hz, new float[]{0, 0, hx, hy}, mat, veta(mat), lado, casilla(hx * hy)); Cosa c = rot.panel(a, lugar(x, y, z), new Q().mul(q, g), sup, nombre, suelo); Trozo t = new Trozo(Mallas.CAJA, 0, 0, 0, sx, sy, sz, mat); t.q.conj(g); c.add(t); return t;
     }
+    /** Something tall that holds what is on it until it breaks: a post, a mast. The first piece is the pole, upright in the middle; the rest is what it carries (ornaments cannot be touched). */
+    public Cosa poste(String nombre, float aguante, int puntos, float x, float y, float z, float yaw, Trozo... ts) {
+        Body b = new Body(Body.STATIC); Cosa c = new Cosa("poste", b); c.nombre = nombre; c.aguante = aguante; c.puntos = puntos; c.fijo = true; c.agarrable = false; c.sup = ts[0].mat == Mat.METAL ? Cosa.METAL : Cosa.MADERA; for (Trozo t : ts) { if (!t.adorno) b.add(Roturas.solido(t, c.sup, Atrezo.C_FIJO)); c.add(t); }
+        b.at(lugar(x, y, z)).turn(new Q().mul(oq, new Q().axis(0, 1, 0, yaw))); b.fragile = aguante; b.fragileMin = 25; b.build(); w.add(b); cosas.add(c); return c;
+    }
+    /** A plain wooden post. */
+    public Trozo poste(float x, float y, float z, float r, float h) { Trozo t = new Trozo(Mallas.CILINDRO, 0, 0, 0, r, h, r, Mat.MADERA); poste("Poste", 6.5f, 25, x, y, z, 0, t); return t; }
     /** Triangular wall under a gable roof: sx is its thickness. */
     public Trozo hastial(String nombre, float x, float y, float z, float yaw, float sx, final float sy, final float sz, int mat, int sup) {
         Trozo t = fragil(nombre, x, y, z, 0, yaw, 0, sx, sy, sz, mat, sup); t.m = Mallas.TEJADO; Cosa c = cosas.get(cosas.size() - 1); final float k = 1 / (float) Math.sqrt(1 / (sz * sz) + 1 / (4 * sy * sy)); c.panel.rompe(new Panel.Forma() { @Override public float d(float X, float Y) { return (1 - Math.abs(X) / sz - (Y + sy) / (2 * sy)) * k; } }, 0, 0); w.remove(c.b); c.b.shapes.clear(); c.b.add(Shape.hull(tejado(sx, sy, sz)).turn(t.q).surf(sup).bits(Atrezo.C_FIJO, -1)); c.b.build(); w.add(c.b); return t;
@@ -113,7 +120,7 @@ public final class Plato implements World.Listener {
 
     /** Finishes the set: joins the scenery and lets everything settle. */
     public void lista() {
-        Lote no = new Lote(); V z = new V(); Q i = new Q(); for (Trozo t : pend) t.draw(entero, no, z, i); for (Cosa c : cosas) if (c.panel != null) c.draw(entero, no, 1); rot.lista(pend); rot.amarra(); for (Trozo t : pend) t.draw(fijo, no, z, i); pend.clear();
+        Lote no = new Lote(); V z = new V(); Q i = new Q(); for (Trozo t : pend) t.draw(entero, no, z, i); for (Cosa c : cosas) if (c.panel != null || c.id.equals("poste")) c.draw(entero, no, 1); rot.lista(pend); rot.amarra(); for (Trozo t : pend) t.draw(fijo, no, z, i); pend.clear();
         World.Listener l = w.listener; w.listener = null; for (Actor a : actores) a.cap.gravity = 0; for (int k = 0; k < 50; k++) w.step(1 / 60f); w.listener = l;
         for (Actor a : actores) { a.cap.gravity = 1; a.cap.setVel(0, 0, 0); a.cap.teleport(a.pos.x, a.pos.y + Actor.ALTO, a.pos.z); }        // people do not sink while things settle
         for (Cosa c : cosas) if (c.b.dynamic() && c.coche == null && c.b.speed() < .6f) { c.b.vx = c.b.vy = c.b.vz = c.b.wx = c.b.wy = c.b.wz = 0; }
@@ -241,7 +248,7 @@ public final class Plato implements World.Listener {
     // ---------------------------------------------------------------------------- breaking things ----
 
     public void romper(Cosa c, float x, float y, float z, float fuerza) {
-        if (c.muerta) return; if (c.panel != null) { if (c.fijo) rot.explosion(c, x, y, z, fuerza * .08f); else rot.choca(c, 6 + fuerza, x, y, z); return; } Body b = c.b; V v = new V(b.vx, b.vy, b.vz); boolean mia = c.culpa > 0; esp.roto(c, mia); Shape s0 = b.shapes.get(0); float hx = .2f, hy = .2f, hz = .2f; if (s0.type == Shape.HULL && s0.hull.hx > 0) { hx = s0.hull.hx; hy = s0.hull.hy; hz = s0.hull.hz; } else if (s0.type == Shape.HULL) { hx = hz = s0.hull.radius * .6f; hy = alto(s0.hull); } else hx = hy = hz = s0.r;
+        if (c.muerta) return; if (c.panel != null) { if (c.fijo) rot.explosion(c, x, y, z, fuerza * .08f); else rot.choca(c, 6 + fuerza, x, y, z); return; } if (c.id.equals("poste")) { rot.parte(c, x, y, z, fuerza); return; } Body b = c.b; V v = new V(b.vx, b.vy, b.vz); boolean mia = c.culpa > 0; esp.roto(c, mia); Shape s0 = b.shapes.get(0); float hx = .2f, hy = .2f, hz = .2f; if (s0.type == Shape.HULL && s0.hull.hx > 0) { hx = s0.hull.hx; hy = s0.hull.hy; hz = s0.hull.hz; } else if (s0.type == Shape.HULL) { hx = hz = s0.hull.radius * .6f; hy = alto(s0.hull); } else hx = hy = hz = s0.r;
         for (Shape s : b.shapes) if (s.type == Shape.HULL && s.hull.hx > 0) { hx = Math.max(hx, s.hull.hx); hy = Math.max(hy, s.hull.hy); hz = Math.max(hz, s.hull.hz); }
         Q q = b.rot(new Q()); V p = b.pos(new V()); w.wakeTouching(b); quita(c); Trozo base = c.t.get(0);
         if (c.id.equals("farol")) fuego.charco(p.x, p.y, p.z, mia);
@@ -271,7 +278,7 @@ public final class Plato implements World.Listener {
         for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) {
             float cx = -hx + (i + .5f) * 2 * hx / nx, cy = -hy + (j + .5f) * 2 * hy / ny, sx = hx / nx * (.75f + az.nextFloat() * .3f), sy = hy / ny * (.75f + az.nextFloat() * .3f);
             Body b = new Body().add(Shape.box(sx * .8f, sy * .8f, .012f).bits(Atrezo.C_ESCOMBRO, Atrezo.C_FIJO).mat(.4f, .1f, 900).surf(Cosa.CRISTAL)); Cosa c = new Cosa("escombro", b); c.sup = Cosa.CRISTAL; c.escombro = true; c.agarrable = false; c.vida = 3.5f + az.nextFloat() * 4;
-            Trozo t = base.copy(); t.m = Mallas.PINCHO; t.sx = sx * 1.25f; t.sy = sy * 1.2f; t.sz = .010f; t.a = Math.max(base.a, .22f); t.q.axis(0, 0, 1, az.nextFloat() * 6.28f); t.y = -sy * .2f; c.add(t);
+            Trozo t = base.copy(); t.m = Mallas.PINCHO; t.sx = sx * 1.25f; t.sy = sy * 1.2f; t.sz = .010f; t.a = Math.max(base.glass ? base.a : 0, .22f); t.glass = true; t.glow = 0; t.q.axis(0, 0, 1, az.nextFloat() * 6.28f); t.y = -sy * .2f; c.add(t);
             q.rot(cx, cy, 0, f).add(p); b.at(f).turn(q); b.build(); float d = (float) Math.hypot(cx - l.x, cy - l.y), k = 3.2f / (1 + d * 1.5f); V n = q.rot((cx - l.x) * k, (cy - l.y) * k, 0, new V()); b.vx = n.x + pv.x * .55f * (1 / (1 + d)) + az.nextFloat() - .5f; b.vy = n.y + pv.y * .3f + .5f; b.vz = n.z + pv.z * .55f * (1 / (1 + d)) + az.nextFloat() - .5f; b.wx = az.nextFloat() * 10 - 5; b.wy = az.nextFloat() * 10 - 5; b.wz = az.nextFloat() * 10 - 5; w.add(b); cosas.add(c);
         }
         for (int i = 0; i < 46 * fx.amount; i++) { q.rot((az.nextFloat() * 2 - 1) * hx, (az.nextFloat() * 2 - 1) * hy, 0, f).add(p); fx.put(Chispas.CRISTAL, f.x, f.y, f.z, pv.x * .4f + fx.rnd(2.2f), pv.y * .2f + fx.rnd(-.5f, 2.5f), pv.z * .4f + fx.rnd(2.2f), fx.rnd(.8f, 1.8f), fx.rnd(.02f, .06f), .02f).col(1.1f, 1.4f, 1.5f, .75f).fis(-13, .3f, fx.rnd(12)).luz(.5f, .35f, 0); }
