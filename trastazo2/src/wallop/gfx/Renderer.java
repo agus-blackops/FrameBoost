@@ -306,9 +306,9 @@ public final class Renderer {
         g.u4fv(u(p, "uB[0]"), 45, d.bones); g.u4fv(u(p, "uPal[0]"), 12, d.pal); g.u3f(u(p, "uAire"), d.viento[0], d.viento[1], d.viento[2]); g.u4f(u(p, "uFace"), d.face[0], d.face[1], d.face[2], d.face[3]); g.u4f(u(p, "uFace2"), d.face[4], d.face[5], d.face[6], d.face[7]);
         g.u4fv(u(p, "uDmg[0]"), 4, d.dmg); g.u4f(u(p, "uTint"), d.tint[0], d.tint[1], d.tint[2], d.tint[3]); g.u1i(u(p, "uPat"), d.pattern); g.u1f(u(p, "uZom"), d.dmg[15]);
         g.u4f(u(p, "uDedos"), d.dedos[0], d.dedos[1], d.dedos[2], d.dedos[3]); float x = d.x - cam.pos.x, y = d.y - cam.pos.y, z = d.z - cam.pos.z, l = (float) Math.sqrt(x * x + y * y + z * z) * cam.fov; boolean lejos = l > (quality == 0 ? 6 : quality == 1 ? 9 : 15) && !d.principal;
-        parte(d.piel, glassPart, lejos); if (d.extra != null) for (Piel e : d.extra) parte(e, glassPart, lejos);
+        parte(d.piel, glassPart, lejos, d.solo); if (d.extra != null) for (Piel e : d.extra) parte(e, glassPart, lejos, d.solo);
     }
-    private void parte(Piel q, boolean glassPart, boolean lejos) { int c = lejos ? q.count2 : q.count, s = lejos ? q.solid2 : q.solid, o = (glassPart ? s : 0) + (lejos ? q.count : 0), n = glassPart ? c - s : s; if (n <= 0) return; GL.gl.bindVao(q.vao); GL.gl.drawElements(GL.TRIANGLES, n, GL.USHORT, o * 2); calls++; }
+    private void parte(Piel q, boolean glassPart, boolean lejos, int solo) { if (solo != 0) { Piel.Trozo t = q.trozo(solo); int c = lejos ? t.count2 : t.count, s = lejos ? t.solid2 : t.solid, o = (glassPart ? s : 0) + (lejos ? t.count : 0), n = glassPart ? c - s : s; if (n <= 0) return; GL.gl.bindVao(t.vao); GL.gl.drawElements(GL.TRIANGLES, n, GL.USHORT, o * 2); calls++; return; } int c = lejos ? q.count2 : q.count, s = lejos ? q.solid2 : q.solid, o = (glassPart ? s : 0) + (lejos ? q.count : 0), n = glassPart ? c - s : s; if (n <= 0) return; GL.gl.bindVao(q.vao); GL.gl.drawElements(GL.TRIANGLES, n, GL.USHORT, o * 2); calls++; }
     /** What the hands do: fists when angry or running, spread when scared, otherwise half open. */
     private void manos(Piel.Dibujo d) {
         float dt = time - d.at, x = d.x - d.ax, z = d.z - d.az, q = dt <= 0 ? 0 : dt > .25f ? 1 : V.damp(12, dt); if (dt > 0 && dt < .25f) d.correr += (V.clamp((float) Math.sqrt(x * x + z * z) / dt * .22f - .35f, 0, 1) - d.correr) * V.damp(5, dt); else if (dt >= .25f) d.correr = 0;
@@ -361,7 +361,7 @@ public final class Renderer {
         m[r * 4] = z; m[12] = -p[r] * z; m[u * 4 + 1] = z; m[13] = -p[u] * z; m[ax * 4 + 2] = s * A; m[14] = -s * p[ax] * A + B; m[ax * 4 + 3] = s; m[15] = -s * p[ax]; frustum(m);
         g.use(pObjSh); g.uM4(u(pObjSh, "uVP"), 1, m); objects(pObjSh, statics, dyn, .05f); g.use(pCharSh); g.uM4(u(pCharSh, "uVP"), 1, m); for (Piel.Dibujo q : chars) if (!q.oculto && inside(q.x, q.y, q.z, q.r)) sombra(q, quality < 2 && !q.principal);
     }
-    private void sombra(Piel.Dibujo q, boolean le) { GL g = GL.gl; g.u4fv(u(pCharSh, "uB[0]"), 45, q.bones); g.u3f(u(pCharSh, "uAire"), q.viento[0], q.viento[1], q.viento[2]); g.u1f(u(pCharSh, "uTime"), time % 3600f); g.u4f(u(pCharSh, "uFace"), q.face[0], q.face[1], q.face[2], q.face[3]); g.u4f(u(pCharSh, "uFace2"), q.face[4], q.face[5], q.face[6], q.face[7]); g.u4f(u(pCharSh, "uDedos"), q.dedos[0], q.dedos[1], q.dedos[2], q.dedos[3]); parte(q.piel, false, le); if (q.extra != null) for (Piel e : q.extra) parte(e, false, le); }
+    private void sombra(Piel.Dibujo q, boolean le) { GL g = GL.gl; g.u4fv(u(pCharSh, "uB[0]"), 45, q.bones); g.u3f(u(pCharSh, "uAire"), q.viento[0], q.viento[1], q.viento[2]); g.u1f(u(pCharSh, "uTime"), time % 3600f); g.u4f(u(pCharSh, "uFace"), q.face[0], q.face[1], q.face[2], q.face[3]); g.u4f(u(pCharSh, "uFace2"), q.face[4], q.face[5], q.face[6], q.face[7]); g.u4f(u(pCharSh, "uDedos"), q.dedos[0], q.dedos[1], q.dedos[2], q.dedos[3]); parte(q.piel, false, le, q.solo); if (q.extra != null) for (Piel e : q.extra) parte(e, false, le, q.solo); }
 
     // --------------------------------------------------------------------------------------- post ----
 

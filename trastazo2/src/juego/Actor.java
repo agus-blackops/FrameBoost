@@ -35,6 +35,20 @@ public class Actor {
     float llamas, calor, hollin, tLlama;
     /** Whether it has caught it, and how green it looks. */
     public boolean zom; public float zombi;
+    /** Bones it has lost (as bits), blood on each one (0 to 4) and how small it is getting when it is time to go. */
+    int fuera; final byte[] sucio = new byte[Esq.N]; float mengua = 1, tPatada = -9, tCorte = -9, rastro;
+    private static final int PIERNAS = Esq.rama(Esq.MUSLO_I) | Esq.rama(Esq.MUSLO_D);
+    /** Without one of its legs it can only crawl. */
+    boolean repta() { return (fuera & PIERNAS) != 0; }
+    /** Whole again: everything grows back at once. */
+    void recompone() {
+        if (fuera == 0) return; fuera = 0; java.util.Arrays.fill(sucio, (byte) 0); if (mu != null) { V v = mu.velocity(new V()); mu.read(pose, 1); mu.stop(); mu = new Muneco(pl.w, this, Atrezo.C_MUNECO, ~0); mu.start(pose, v, new V()); mu.push(0, 1.5f, 0); quieto = 0; } talla();
+    }
+    /** Comes back into view as it was. */
+    void mutila(int bones) { fuera = bones; for (int i = 1; i < Esq.N; i++) if ((bones >> i & 1) != 0 && (bones >> Esq.PADRE[i] & 1) == 0) { sucio[Esq.PADRE[i]] = 4; sucio[i < Esq.MUSLO_I ? Esq.PECHO : 0] = 3; } talla(); }
+    /** The capsule that walks: low when it crawls. */
+    private void talla() { cap.shapes.get(0).at(0, repta() ? -.47f : 0, 0); Shape s = cap.shapes.get(0); s.r = repta() ? .22f : .27f; s.h = repta() ? .01f : .40f; cap.build(70); }
+    private void corta() { if (fuera != 0) Cortes.recorta(dib.bones, fuera); if (mengua < 1) Cortes.encoge(dib.bones, mengua, pose.pos[0].x, pose.pos[0].y - .1f, pose.pos[0].z); }
     public boolean ko, jugador, seco = true; float tQuejido = -9, tHueso = -9;
     public Cosa lleva; public Actor llevaA; public Joint mano; public float tLanza = -1f;
     public Cosa coche;
@@ -111,8 +125,8 @@ public class Actor {
         if (enSuelo && v > 3.4f && tTrop <= 0 && mano == null) {           // something small in the way of its feet
             World.Hit h = w.ray(c.px, c.py - ALTO + .16f, c.pz, c.vx / v, 0, c.vz / v, .32f + v * .05f, Atrezo.C_COSA | Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO, this); if (h != null && h.body.dynamic() && h.body.user != this && h.body.mass > .7f && h.body.mass < 140) { tropieza(5.2f, azar() * 5 - 2.5f); tTrop = .8f; }
         }
-        if (enSuelo && v > 1f) { float f = fase * 2 % 1f; if (f < faseAnt) pl.pisada(this, v, on); faseAnt = f; }
-        if (!enSuelo && aire > .2f && c.vy < 2.5f && mano == null) agarraBorde(.75f);
+        if (enSuelo && v > 1f && !repta()) { float f = fase * 2 % 1f; if (f < faseAnt) pl.pisada(this, v, on); faseAnt = f; }
+        if (!enSuelo && aire > .2f && c.vy < 2.5f && mano == null && !repta()) agarraBorde(.75f);
         if (pos.y < pl.w.water - 1.05f) caeAgua();
         if (pos.y < -25f) pl.fuera(this);
         if (altoMax - pos.y > 3.8f && c.vy < -9f) { cae(0, 0, 0, 0, 0, 0); }
@@ -125,7 +139,7 @@ public class Actor {
     float agacha, tAgua; private boolean mojado; /** Sliding, or flying after a slide. */ boolean desliza;
 
     public boolean salta(float fuerza) {
-        if (estado != PIE || coyote <= 0f || saltoCd > 0f) return false; if (mano == null && enSuelo && agarraBorde(1.25f)) return true;
+        if (estado != PIE || coyote <= 0f || saltoCd > 0f || repta()) return false; if (mano == null && enSuelo && agarraBorde(1.25f)) return true;
         cap.wake(); cap.vy = fuerza + Math.max(0, suelo != null ? suelo.vy : 0); cap.gravity = 1f; saltoCd = .18f; coyote = 0; enSuelo = false; altoMax = pos.y; agacha = 0; pl.son("salto", pos, .5f, 1f); return true;
     }
 
@@ -152,7 +166,7 @@ public class Actor {
         if (estado == COCHE && coche != null) { coche.dentro = null; if (coche.coche != null) coche.coche.throttle = 0; coche = null; }
         suelta(false); golpe = -1; tLanza = -1;
         V v = new V(vel).add(ex, ey, ez); if (estado == CANON) v.set(ex, ey, ez);
-        mu = new Muneco(pl.w, this, Atrezo.C_MUNECO, ~0); mu.start(pose, v, new V(sx, sy, sz)); pl.w.remove(cap);
+        mu = new Muneco(pl.w, this, Atrezo.C_MUNECO, ~0); if (fuera != 0) mu.sin(fuera); mu.start(pose, v, new V(sx, sy, sz)); pl.w.remove(cap);
         estado = MUNECO; tEstado = 0; tMuneco = 0; tAgua = 0; tSuelo = 0; quieto = 0; giros = 0; girando = 0; alturaCaida = Math.max(altoMax, pos.y); mu.b[Esq.PECHO].dir(0, 1, 0, ejeAnt); aire = Math.max(aire, 0f);
     }
     /** Hit by something: thrown in that direction. */
@@ -188,11 +202,11 @@ public class Actor {
         World.Hit h = pl.w.ray(mu.b[0].px, mu.b[0].py + .3f, mu.b[0].pz, 0, -1, 0, 1.6f, ~(Atrezo.C_ESCOMBRO | Atrezo.C_MUNECO | Atrezo.C_GENTE), this);
         if (h == null || pl.w.water > h.y + .9f) { if (pl.w.water > mu.b[0].py - .3f) { pl.sacaAgua(this); } else quieto = 0; return; }
         // is there room to stand?
-        if (pl.w.ray(h.x, h.y + .1f, h.z, 0, 1, 0, 1.55f, Atrezo.C_FIJO, this) != null && tMuneco < 6f) { quieto = 0; mu.push(az.nextFloat() - .5f, .5f, az.nextFloat() - .5f); return; }
-        if (pl.w.ray(h.x, h.y + .1f, h.z, 0, 1, 0, 1.55f, Atrezo.C_FIJO, this) != null) hueco(h);
-        mu.read(pose, 1f); bocaAbajo = mu.faceDown(); V d = V1; mu.b[Esq.CABEZA].pos(d).sub(mu.b[0].pos(V2)); if (!bocaAbajo) d.mul(-1); yaw = quiereYaw = (float) Math.atan2(-d.x, -d.z);
+        if (!repta() && pl.w.ray(h.x, h.y + .1f, h.z, 0, 1, 0, 1.55f, Atrezo.C_FIJO, this) != null && tMuneco < 6f) { quieto = 0; mu.push(az.nextFloat() - .5f, .5f, az.nextFloat() - .5f); return; }
+        if (!repta() && pl.w.ray(h.x, h.y + .1f, h.z, 0, 1, 0, 1.55f, Atrezo.C_FIJO, this) != null) hueco(h);
+        mu.read(pose, 1f); bocaAbajo = mu.faceDown(); V d = V1; mu.b[mu.b[Esq.CABEZA] == null ? Esq.PECHO : Esq.CABEZA].pos(d).sub(mu.b[0].pos(V2)); if (!bocaAbajo) d.mul(-1); yaw = quiereYaw = (float) Math.atan2(-d.x, -d.z);
         for (int i = 0; i < Esq.N; i++) deQ[i].set(pose.local[i]); deQ[0].set(pose.world[0]); deP.set(pose.pos[0]); mezcla = 0f;
-        mu.stop(); mu = null; pos.set(h.x, h.y, h.z); cap.at(h.x, h.y + ALTO, h.z); cap.setVel(0, 0, 0); cap.asleep = false; pl.w.add(cap); vel.set(0, 0, 0);
+        mu.stop(); mu = null; talla(); pos.set(h.x, h.y, h.z); cap.at(h.x, h.y + ALTO, h.z); cap.setVel(0, 0, 0); cap.asleep = false; pl.w.add(cap); vel.set(0, 0, 0);
         estado = LEVANTA; tEstado = 0; quieto = 0; altoMax = pos.y; aire = 0; aturdido *= .5f; pl.enPie(this);
     }
     /** Moves the place to stand out of a hole that is too low, to the nearest side where a person fits. */
@@ -222,10 +236,10 @@ public class Actor {
     }
     /** Takes a punch. */
     public void recibe(Actor de, float fx, float fz, float k) {
-        if (jugador && inmune > 0) return; if (de.jugador) culpa = 6; aturdido = Math.min(2.5f, aturdido + .5f); aguante -= k;
+        if (jugador && inmune > 0) return; boolean tirado = estado == MUNECO || repta(); if (de.jugador) culpa = 6; aturdido = Math.min(2.5f, aturdido + .5f); aguante -= k;
         if (aguante <= 0 || k > 1.2f && !jugador) { aguante = jugador ? 4.5f : 2 + az.nextInt(2); inmune = 2f; golpea(fx * 4.6f * k, 3.0f * k, fz * 4.6f * k, 12, de); if (de.jugador) pl.punos(this); }
         else { cap.wake(); cap.vx += fx * 3; cap.vz += fz * 3; pone("dolor", .4f); float ox = (float) -Math.sin(yaw), oz = (float) -Math.cos(yaw); tropieza((fx * ox + fz * oz) * 7, (fx * -oz + fz * ox) * 7); }
-        grito = .6f; pl.son("ay", pos, .8f, voz + az.nextFloat() * .1f);
+        grito = .6f; pl.son("ay", pos, .8f, voz + az.nextFloat() * .1f); if (pl.gore && zom && !jugador) pl.cortes.golpe(this, fx, fz, k, de.jugador, tirado);
     }
     float aguante = 2, inmune;
 
@@ -262,7 +276,7 @@ public class Actor {
     // ------------------------------------------------------------------------------- animation ----
 
     public void pone(String g, float seg) { gesto = g; tGesto = seg; }
-    public V centro(V o) { if (estado == MUNECO) return mu.center(o); return o.set(pos.x, pos.y + 1.0f, pos.z); }
+    public V centro(V o) { if (estado == MUNECO) return mu.center(o); return o.set(pos.x, pos.y + (repta() ? .3f : 1.0f), pos.z); }
 
     private static final float[] A = new float[Pose.N];
     /** From one movement to the next: what was left of the old one dies away like a spring, joint by joint. */
@@ -277,11 +291,12 @@ public class Actor {
         if (tGesto > 0) { tGesto -= dt; if (tGesto <= 0) gesto = "quieto"; }
         if (agacha > 0) agacha = Math.max(0, agacha - dt * 2.7f);
         dib.principal = jugador; cara(dt); float ma = estado == COCHE ? .85f : estado == TREPA ? .7f : mano != null ? .5f : -1; dib.agarra[0] = ma; dib.agarra[1] = ma < 0 && estado == PIE && gesto.equals("megafono") ? .85f : ma;
-        if (estado == MUNECO) { mu.read(pose, k); clave = -1; plantado = false; velS.set(vel); pose.skin(dib.bones); dib.x = pose.pos[0].x; dib.y = pose.pos[0].y; dib.z = pose.pos[0].z; return; }
+        if (estado == MUNECO) { mu.read(pose, k); clave = -1; plantado = false; velS.set(vel); pose.skin(dib.bones); corta(); dib.x = pose.pos[0].x; dib.y = pose.pos[0].y; dib.z = pose.pos[0].z; return; }
         float v = (float) Math.sqrt(vel.x * vel.x + vel.z * vel.z), w = 11f; float[] a = A; float fx = (float) -Math.sin(yaw), fz = (float) -Math.cos(yaw); int c = estado * 100000; boolean parado = false;
         if (estado == COCHE) { Gestos.conducir(a, coche == null ? 0 : coche.coche.steerNow * 1.8f); w = 16; }
         else if (estado == CANON) { Gestos.canon(a); w = 24; }
         else if (estado == TREPA) { float p = tEstado / .55f; Gestos.zero(a); Gestos.agachado(a, V.smooth(.35f, .75f, p)); a[Pose.BI] = a[Pose.BD] = 2.6f - 2.4f * V.smooth(.1f, .8f, p); a[Pose.BI + 3] = a[Pose.BD + 3] = .8f; a[Pose.PI] = 1.4f * V.smooth(.2f, .6f, p); a[Pose.PI + 3] = 1.8f * V.smooth(.2f, .6f, p); w = 20; }
+        else if (repta()) { Gestos.arrastra(a, fase, estado == LEVANTA ? 0 : v, t); w = 10; c += 6; }
         else if (estado == LEVANTA) { Gestos.levantarse(a, tEstado / dLevanta(), bocaAbajo); w = 20; }
         else if (!enSuelo && aire > .09f) { Gestos.salto(a, vel.y, t); w = 13; c += 1; }
         else if (desliza && enSuelo && v > 6.4f) { Gestos.esqui(a, t, V.clamp((v - 6.4f) * .25f, 0, 1)); c += 5; w = 9; }
@@ -293,7 +308,7 @@ public class Actor {
             if (mano != null || tLanza >= 0) { if (tLanza >= 0) Gestos.lanzar(a, tLanza); else Gestos.llevar(a, Math.min(1, tEstado * 8), miraY * .3f); c += 70000; }
             if (golpe == 4) { Gestos.mordisco(a, tGolpe); w = 18; } else if (golpe >= 0) { Gestos.golpe(a, golpe, tGolpe); w = 26; if (golpe == 2) parado = false; }
         }
-        mueve(a, c, w, dt); boolean pie = estado == PIE; float[] q = pose.a;
+        mueve(a, c, w, dt); boolean pie = estado == PIE && !repta(); float[] q = pose.a;
         // leans into what it is about to do, and shakes with the blows
         float pk = V.damp(7, dt); velS.x += (vel.x - velS.x) * pk; velS.z += (vel.z - velS.z) * pk; float ax = vel.x - velS.x, az2 = vel.z - velS.z, inc = 0, lado = 0;
         if (pie && enSuelo) { inc = V.clamp((ax * fx + az2 * fz) * .062f, -.26f, .32f); lado = V.clamp((ax * -fz + az2 * fx) * .055f, -.22f, .22f); }
@@ -305,7 +320,7 @@ public class Actor {
         }
         mira(dt, pie && !zom && miedo <= 0 && golpe < 0 && !gesto.equals("megafono") && (parado || v > .35f && v < 2.2f), q);
         pose.solve();
-        Body b = cap; if (pie || estado == LEVANTA) pose.root.set(b.ox + (b.px - b.ox) * k, b.oy + (b.py - b.oy) * k - ALTO, b.oz + (b.pz - b.oz) * k); else pose.root.set(pos);
+        Body b = cap; if (estado == PIE || estado == LEVANTA) pose.root.set(b.ox + (b.px - b.ox) * k, b.oy + (b.py - b.oy) * k - ALTO, b.oz + (b.pz - b.oz) * k); else pose.root.set(pos);
         pose.rot.axis(0, 1, 0, yaw); if (lado != 0) pose.rot.mul(pose.rot, Q1.axis(0, 0, 1, -lado));
         if (estado == COCHE && coche != null) { Q r = coche.b.rotAt(k, new Q()); V p = coche.b.posAt(k, new V()); V o = r.rot(-.38f, coche.id.equals("rover") ? .36f : .24f, .36f, new V()).add(p); pose.placeAt(o, new Q().mul(r, pose.local[0])); }
         else if (estado == CANON) { pose.placeAt(canonP, canonQ); }
@@ -314,10 +329,10 @@ public class Actor {
             float m = V.smooth(0, 1, mezcla); Q wq = new Q(pose.world[0]); V p = new V(pose.pos[0]); Q h = new Q(deQ[0]).nlerp(wq, m); V hp = new V(deP).lerp(p, m); for (int i = 1; i < Esq.N; i++) { Q l = new Q(deQ[i]).nlerp(pose.local[i], m); pose.local[i].set(l); } pose.placeAt(hp, h);
         }
         pies(dt, parado && v < .35f, pie && enSuelo);
-        pose.skin(dib.bones); dib.x = pose.pos[0].x; dib.y = pose.pos[0].y; dib.z = pose.pos[0].z;
+        pose.skin(dib.bones); corta(); dib.x = pose.pos[0].x; dib.y = pose.pos[0].y; dib.z = pose.pos[0].z;
     }
     private static final Q Q1 = new Q();
-    float dLevanta() { return jugador ? .75f : 1.05f; }
+    float dLevanta() { return jugador ? .75f : repta() ? .5f : 1.05f; }
     private void mueve(float[] a, int c, float w, float dt) {
         if (c != clave) { for (int i = 0; i < Pose.N; i++) { resto[i] = clave < 0 ? 0 : sale[i] - a[i]; restoV[i] = clave < 0 ? 0 : saleV[i] * .55f; } clave = c; }
         for (int i = 0; i < Pose.N; i++) {
@@ -375,7 +390,7 @@ public class Actor {
         if (grito > 0) bo = Math.max(bo, .9f); float k = V.damp(16, dt); boca += (bo - boca) * k; sonrisa += (so - sonrisa) * k; ceja += (ce - ceja) * k; cejas += (cj - cejas) * k; ojos += (oj - ojos) * k;
         if (az.nextInt(140) == 0) { mirX = (az.nextFloat() - .5f) * .016f; mirY = (az.nextFloat() - .5f) * .010f; }
         float[] f = dib.face; f[0] = b; f[1] = boca; f[2] = sonrisa; f[3] = ceja; f[4] = cejas; f[5] = ojos; f[6] = mirX; f[7] = mirY;
-        for (int i = 0; i < Esq.N; i++) dib.dmg[i] = Math.min(.95f, golpes[i] * .035f + hollin * .55f); dib.dmg[15] = zombi;
+        for (int i = 0; i < Esq.N; i++) dib.dmg[i] = Math.min(.95f, golpes[i] * .035f + hollin * .55f) + sucio[i]; dib.dmg[15] = zombi;
     }
     public float sonrisa0 = .45f;
 

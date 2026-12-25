@@ -12,6 +12,8 @@ public final class Esq {
     /** Turns the arms from the rest pose to hanging straight down. */
     static final Q CUELGA_I = new Q().axis(0, 0, 1, 0.7853982f), CUELGA_D = new Q().axis(0, 0, 1, -0.7853982f);
     public static final float PIERNA = 0.86f;            // hip to ankle
+    /** A bone and everything that hangs from it, as bits. */
+    public static int rama(int h) { int m = 1 << h; for (int i = h + 1; i < N; i++) if ((m >> PADRE[i] & 1) != 0) m |= 1 << i; return m; }
     static {
         float[][] p = {{0, .95f, 0}, {0, 1.08f, 0}, {0, 1.455f, .005f}};
         for (int i = 0; i < 3; i++) PIV[i] = new V(p[i][0], p[i][1], p[i][2]);

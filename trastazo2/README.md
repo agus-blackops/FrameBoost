@@ -19,14 +19,37 @@ aplicación y se instala al lado de la 1.2.
 
 ![Carteles de cinco películas](capturas/carteles.jpg)
 
+> ⚠️ **Aviso:** la infección zombi del mundo abierto contiene **desmembramiento y gore** (sangre, carne y huesos). El juego avisa antes de
+> entrar y deja jugarla sin gore. Las películas y el resto del juego no lo tienen.
+
 ## Descargar
 
-* **Android 13 o superior:** [`publicar/Trastazo2-v2.5-Android.apk`](publicar/Trastazo2-v2.5-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
-* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.5-Windows-64bits.zip`](dist/Trastazo2-v2.5-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
+* **Android 13 o superior:** [`publicar/Trastazo2-v2.6-Android.apk`](publicar/Trastazo2-v2.6-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
+* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.6-Windows-64bits.zip`](dist/Trastazo2-v2.6-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
   lleva su propio Java, no hay que instalar nada. Necesita OpenGL 3.3.
-* **Linux y macOS:** [`dist/Trastazo2-v2.5-Linux-Mac.zip`](dist/Trastazo2-v2.5-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
+* **Linux y macOS:** [`dist/Trastazo2-v2.6-Linux-Mac.zip`](dist/Trastazo2-v2.6-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
   superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3. También sirve en Windows con `Trastazo2.bat`.
 * **Para publicarlo:** textos, portadas, vídeo y APK firmado en [`publicar/`](publicar/PUBLICAR.md).
+
+## Novedades de la 2.6: gore en la infección zombi
+
+* **Desmembramiento:** en la infección del valle, las patadas, los coches, las bombas y las caídas fuertes arrancan brazos, piernas y
+  cabezas a los zombis. Cada miembro cae suelto, con su ropa, y se queda por el suelo un rato.
+* **Sangre, carne y hueso:** chorros, charcos que crecen, muñones con el hueso fuera y manchas en la ropa de los zombis y en la tuya.
+* **Siguen viniendo:** sin un brazo muerden igual; sin piernas se arrastran. Sin cabeza, se acabó.
+* **Curar o rematar:** el antídoto los cura y los deja enteros. Un golpe que no arranca nada también cura. Si caen a trozos, no hay cura:
+  cuentan como rematados y a la oleada siguiente llegan vecinos nuevos.
+* **Aviso antes de entrar:** una pantalla dice lo que hay y deja elegir *con gore* o *sin gore*. La tarjeta del valle lleva la etiqueta
+  puesta y en Ajustes hay un interruptor para el gore y otro para el aviso. Sin gore, la infección es la de la 2.5.
+* **Solo ahí:** las siete películas, *Explorar* y los otros platós siguen como estaban. Ni a Trasto ni a los vecinos sanos se les cae nada.
+
+<details><summary>⚠️ Ver la captura (contiene gore)</summary>
+
+![Lo nuevo de la 2.6](capturas/novedades26-gore.jpg)
+
+</details>
+
+![El aviso](capturas/aviso.jpg)
 
 ## Novedades de la 2.5: infección zombi y niveles nuevos
 
@@ -128,7 +151,7 @@ escenas otra vez. Las claquetas y los récords se conservan.
 * **Repetición a cámara lenta** con cámaras de cine, y **parte médico (de mentira)** con los huesos rotos.
 * **Plató libre:** el valle (mundo abierto, con infección zombi o sin ella), los siete decorados sin guion y un catálogo de atrezo y
   figurantes, amables o enfadados.
-* Partida guardada, ajustes de imagen, sonido y cámara, y sangre de mentira que se puede quitar.
+* Partida guardada, ajustes de imagen, sonido y cámara, y sangre de mentira y gore que se pueden quitar.
 
 ## Controles
 
@@ -186,6 +209,7 @@ bash test/run.sh Oido            # nivel, silencios y saturación de cada sonido
 bash test/run.sh Rompe carpeta montar silueta bomba derrumbe cosas repite coche golpes metal fuego tejado libre incendio llamas postes muralla tiendas cine sombras fogonazo   # fotos de todo lo que se rompe (JOPTS=-Dpc=true: con el OpenGL de PC)
 bash test/run.sh Paneles carpeta # paredes rotas sueltas, por materiales
 bash test/run.sh Peste reglas    # la infección cumple sus reglas; con un número, la deja correr esos segundos
+bash test/run.sh Gore reglas 0 1 2 3 4 5 6 7   # el gore cumple sus reglas (contiene imágenes con «fotos» y «partida»)
 bash test/run.sh Alud carpeta    # el alud: cuántos bolones llegan abajo
 bash test/run.sh Perfil 8 valle peste   # en qué se va el tiempo de cada paso
 bash test/run.sh Quietos         # nadie salta al empezar una escena

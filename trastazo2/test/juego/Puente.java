@@ -138,4 +138,12 @@ public final class Puente {
     public static int paredes(Plato p) { int n = 0; for (Cosa c : p.cosas) if (c.panel != null && c.fijo) n++; return n; }
     /** What is left of the dam, board by board. */
     public static String presa(Plato p) { StringBuilder s = new StringBuilder(); for (Cosa c : p.cosas) if ("Presa".equals(c.nombre) && c.panel != null) { int n = 0; for (byte b : c.panel.cel) if (b != 0) n++; s.append(c.b.type == wallop.phys.Body.STATIC ? "" : "~").append(n * 100 / c.panel.cel.length).append("% "); } return s.toString(); }
+    public static boolean gore(Juego j) { return j.pl != null && j.pl.gore; }
+    /** Waits for the set to be ready. */
+    public static boolean rodando(Juego j) { boolean c = j.ciego; j.ciego = true; for (int i = 0; i < 600 && j.estado != Juego.RODANDO; i++) j.cuadro(1 / 30f); j.ciego = c; return j.estado == Juego.RODANDO; }
+    /** Bombs, cuts and bites at random in the plague, to see that nothing breaks but the zombies. */
+    public static void destroza(Juego j, java.util.Random r) {
+        if (!gore(j) || j.pl.inf == null || j.estado != Juego.RODANDO) return; Plato p = j.pl; java.util.ArrayList<Actor> z = new java.util.ArrayList<>(); for (Actor a : p.actores) if (!a.jugador) z.add(a); if (z.isEmpty()) return; Actor a = z.get(r.nextInt(z.size())); wallop.math.V c = a.centro(new wallop.math.V());
+        switch (r.nextInt(9)) { case 0: case 1: p.explota(c.x + r.nextFloat() - .5f, c.y - .3f, c.z + r.nextFloat() - .5f, 1, r.nextBoolean()); break; case 2: case 3: if (a instanceof Figurante && ((Figurante) a).vecino != null) p.inf.hazZombi(((Figurante) a).vecino); break; case 4: case 5: case 6: p.cortes.arranca(a, 2 + r.nextInt(12), r.nextFloat() * 8 - 4, r.nextFloat() * 5, r.nextFloat() * 8 - 4, r.nextBoolean()); break; case 7: if (a instanceof Figurante && ((Figurante) a).vecino != null) p.inf.cura(((Figurante) a).vecino, true); break; default: if (r.nextInt(12) == 0) { j.ponGore(false); j.ponGore(true); } else if (r.nextInt(4) == 0) j.repite(false); }
+    }
 }

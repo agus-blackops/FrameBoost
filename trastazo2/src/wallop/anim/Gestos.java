@@ -66,6 +66,11 @@ public final class Gestos {
         float b = sin(t * 1.9f), c = sin(t * 2.7f + 1); a[EP] = .20f + .05f * b; a[EY] *= .4f; a[HP] = -.18f + .06f * c; a[HR] = .30f + .07f * b; a[HY] = .10f * c;
         arm(a, BI, 1.42f + .10f * b, .02f, 0, .22f + .10f * c, .45f + .15f * b); arm(a, BD, 1.22f + .12f * c, .06f, 0, .42f + .10f * b, .35f - .15f * c);
     }
+    /** Flat on its face, pulling itself along with whatever arms it has left. */
+    public static void arrastra(float[] a, float ph, float v, float t) {
+        zero(a); a[MODO] = 1; float s = sin(ph * 6.2832f), c = sin(ph * 6.2832f + 1.5708f), q = cl(v * 2), b = sin(t * 1.7f); a[CADERA] = -.77f; a[CP] = 1.36f + .03f * c * q; a[EP] = -.30f + .05f * c * q; a[HP] = -.72f + .07f * b; a[HR] = .22f * b; a[CR] = .10f * s * q; a[ER] = .12f * s * q; a[EY] = .16f * s * q; a[CY] = -.10f * s * q;
+        float l = .5f + .5f * s * q, r = 1 - l; arm(a, BI, 1.55f + 1.05f * l, .30f + .25f * (1 - l), 0, 1.15f * (1 - l) + .12f, .3f); arm(a, BD, 1.55f + 1.05f * r, .30f + .25f * (1 - r), 0, 1.15f * (1 - r) + .12f, .3f); leg(a, PI, -.06f + .08f * s * q, .10f, .15f, .10f, -1.0f); leg(a, PD, -.03f - .08f * s * q, .14f, .15f, .16f, -1.0f);
+    }
     /** Grabs, throws the head forward and closes the mouth. */
     public static void mordisco(float[] a, float t) {
         float w = sm(0, .24f, t) * (1 - sm(.30f, .42f, t)), h = sm(.28f, .42f, t) * (1 - sm(.60f, 1f, t)), in = sm(0, .15f, t) * (1 - sm(.75f, 1f, t)); a[EP] += -.22f * w + .45f * h; a[CP] += .16f * h; a[HP] += -.45f * w + .35f * h; a[HR] *= 1 - in * .7f;

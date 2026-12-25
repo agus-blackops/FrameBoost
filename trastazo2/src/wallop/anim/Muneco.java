@@ -60,21 +60,45 @@ public final class Muneco {
     /** Takes over from a posture: every part appears where the animation had it, with this velocity. */
     public void start(Pose p, V vel, V spin) {
         for (int h : HUESO) {
-            Body o = b[h]; V c = cen[h], pi = Esq.PIV[h];
+            Body o = b[h]; if (o == null) continue; V c = cen[h], pi = Esq.PIV[h];
             p.world[h].rot(c.x - pi.x, c.y - pi.y, c.z - pi.z, t).add(p.pos[h]);
             o.at(t).turn(p.world[h]); o.build(o.mass);
             float x = t.x - p.pos[0].x, y = t.y - p.pos[0].y, z = t.z - p.pos[0].z;
             o.vx = vel.x + spin.y * z - spin.z * y; o.vy = vel.y + spin.z * x - spin.x * z; o.vz = vel.z + spin.x * y - spin.y * x; o.wx = spin.x; o.wy = spin.y; o.wz = spin.z;
             o.asleep = false; w.add(o);
         }
-        for (int h : HUESO) if (h != 0) w.add(j[h]);
+        for (int h : HUESO) if (j[h] != null) w.add(j[h]);
     }
-    public void stop() { for (int h : HUESO) w.remove(b[h]); }
+    public void stop() { for (int h : HUESO) if (b[h] != null) w.remove(b[h]); }
+
+    // ------------------------------------------------------------------------------ parts that come off ----
+
+    /** Before starting: this body no longer has those bones. */
+    public void sin(int bones) { for (int h : HUESO) if ((bones >> h & 1) != 0) { b[h] = null; j[h] = null; } }
+    /** A limb on its own, still in the world: it bends where it always did. */
+    public static final class Resto {
+        public final Body[] b = new Body[Esq.N]; private final V[] cen; private final V t = new V(), u = new V(); private final Q q = new Q();
+        Resto(V[] c) { cen = c; }
+        public void read(Pose p, float k) {
+            for (int h = 0; h < Esq.N; h++) {
+                if (b[h] == null) { if (h == Esq.MANO_I || h == Esq.MANO_D) { int a = h - 1; if (b[a] != null) { V x = Esq.PIV[h], y = Esq.PIV[a]; p.world[h].set(p.world[a]); p.world[a].rot(x.x - y.x, x.y - y.y, x.z - y.z, u); p.pos[h].set(p.pos[a]).add(u); } } continue; }
+                V c = cen[h], pi = Esq.PIV[h]; b[h].rotAt(k, p.world[h]); b[h].posAt(k, t); p.world[h].rot(pi.x - c.x, pi.y - c.y, pi.z - c.z, u); p.pos[h].set(t).add(u);
+            }
+        }
+        public boolean asleep() { for (Body o : b) if (o != null && !o.asleep) return false; return true; }
+        public void quita(World w) { for (Body o : b) if (o != null) w.remove(o); }
+    }
+    /** Lets go of a bone and what hangs from it. Its parts stay in the world, limp. */
+    public Resto corta(int h) {
+        Resto r = new Resto(cen); if (j[h] != null) { w.remove(j[h]); j[h] = null; } int m = Esq.rama(h);
+        for (int i : HUESO) if ((m >> i & 1) != 0 && b[i] != null) { r.b[i] = b[i]; b[i] = null; if (j[i] != null) j[i].muscleMax = 0; j[i] = null; r.b[i].wake(); }
+        return r;
+    }
 
     /** Muscles aim for the posture p with strength s (0 = limp). */
     public void aim(Pose p, float s) {
         for (int h : HUESO) {
-            if (h == 0) continue;
+            if (h == 0 || j[h] == null) continue;
             float k = h == Esq.CABEZA ? 32 : h == Esq.PECHO ? 160 : h == Esq.MUSLO_I || h == Esq.MUSLO_D ? 130 : h == Esq.PIERNA_I || h == Esq.PIERNA_D ? 80 : h == Esq.PIE_I || h == Esq.PIE_D ? 22 : h == Esq.BRAZO_I || h == Esq.BRAZO_D ? 48 : 30;
             j[h].want.set(p.local[h]); j[h].muscleMax = k * s * strength;
         }
@@ -82,22 +106,22 @@ public final class Muneco {
     /** Copies where the parts are into a posture (smoothed between steps by k). */
     public void read(Pose p, float k) {
         for (int h : HUESO) {
-            Body o = b[h]; V c = cen[h], pi = Esq.PIV[h]; o.rotAt(k, p.world[h]); o.posAt(k, t);
+            Body o = b[h]; V c = cen[h], pi = Esq.PIV[h]; if (o == null) { int a = Esq.PADRE[h]; V y = Esq.PIV[a]; p.world[h].mul(p.world[a], p.local[h]); p.world[a].rot(pi.x - y.x, pi.y - y.y, pi.z - y.z, u); p.pos[h].set(p.pos[a]).add(u); continue; } o.rotAt(k, p.world[h]); o.posAt(k, t);
             p.world[h].rot(pi.x - c.x, pi.y - c.y, pi.z - c.z, u); p.pos[h].set(t).add(u);
         }
         for (int s = 0; s < 2; s++) { int h = s == 0 ? Esq.MANO_I : Esq.MANO_D, a = h - 1; p.world[h].mul(p.world[a], p.local[h].id()); V x = Esq.PIV[h], y = Esq.PIV[a]; p.world[a].rot(x.x - y.x, x.y - y.y, x.z - y.z, u); p.pos[h].set(p.pos[a]).add(u); }
         for (int i = 1; i < Esq.N; i++) { q.conj(p.world[Esq.PADRE[i]]); p.local[i].mul(q, p.world[i]).norm(); }
     }
     public V center(V o) { return b[Esq.PECHO].pos(o).lerp(b[0].pos(t), .5f); }
-    public V velocity(V o) { o.set(0, 0, 0); float m = 0; for (int h : HUESO) { Body x = b[h]; o.add(x.vx * x.mass, x.vy * x.mass, x.vz * x.mass); m += x.mass; } return o.mul(1f / m); }
-    public void push(float x, float y, float z) { for (int h : HUESO) { Body o = b[h]; o.wake(); o.vx += x; o.vy += y; o.vz += z; } }
+    public V velocity(V o) { o.set(0, 0, 0); float m = 0; for (int h : HUESO) { Body x = b[h]; if (x == null) continue; o.add(x.vx * x.mass, x.vy * x.mass, x.vz * x.mass); m += x.mass; } return o.mul(1f / m); }
+    public void push(float x, float y, float z) { for (int h : HUESO) { Body o = b[h]; if (o == null) continue; o.wake(); o.vx += x; o.vy += y; o.vz += z; } }
     /** Turns the whole body around its centre. */
     public void spin(float x, float y, float z) {
         center(t); float cx = t.x, cy = t.y, cz = t.z;
-        for (int h : HUESO) { Body o = b[h]; o.wake(); float rx = o.px - cx, ry = o.py - cy, rz = o.pz - cz; o.wx += x; o.wy += y; o.wz += z; o.vx += y * rz - z * ry; o.vy += z * rx - x * rz; o.vz += x * ry - y * rx; }
+        for (int h : HUESO) { Body o = b[h]; if (o == null) continue; o.wake(); float rx = o.px - cx, ry = o.py - cy, rz = o.pz - cz; o.wx += x; o.wy += y; o.wz += z; o.vx += y * rz - z * ry; o.vy += z * rx - x * rz; o.vz += x * ry - y * rx; }
     }
     public boolean asleep() { return b[0].asleep; }
     /** Is it touching anything? */
-    public boolean touching() { for (int h : HUESO) if (w.steps - b[h].touchStep < 3) return true; return false; }
+    public boolean touching() { for (int h : HUESO) if (b[h] != null && w.steps - b[h].touchStep < 3) return true; return false; }
     public boolean faceDown() { V d = b[Esq.PECHO].dir(0, 0, -1, t); return d.y < 0f; }
 }

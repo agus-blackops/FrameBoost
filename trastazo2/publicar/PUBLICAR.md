@@ -6,11 +6,20 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 
 | Archivo | Para | Marca la casilla |
 |---|---|---|
-| `dist/Trastazo2-v2.5-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
-| `publicar/Trastazo2-v2.5-Android.apk` | Android 13 o superior | Android |
-| `dist/Trastazo2-v2.5-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
+| `dist/Trastazo2-v2.6-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
+| `publicar/Trastazo2-v2.6-Android.apk` | Android 13 o superior | Android |
+| `dist/Trastazo2-v2.6-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
 
-**No subas `dist/pruebas-v2.5-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
+**No subas `dist/pruebas-v2.6-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
+
+## ⚠️ Desde la 2.6, el juego tiene gore
+
+La infección zombi del mundo abierto lleva desmembramiento, sangre, carne y huesos. El juego avisa antes de entrar y deja quitarlo, pero las
+tiendas clasifican por lo más fuerte que haya. **Hay que decirlo en las dos páginas y cambiar la edad**, también si ya las habías publicado.
+
+* La descripción empieza con el aviso. No lo quites.
+* No pongas capturas con gore en la portada ni como primera imagen. `novedades26-gore.jpg` es para el *devlog*, avisando.
+* En YouTube, un vídeo que enseñe el gore puede acabar con restricción de edad. El tráiler y los Shorts de ahora no lo enseñan.
 
 ## Imágenes
 
@@ -28,6 +37,7 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 
 - **Título:** `Trastazo 2 | Tráiler oficial | OUT NOW`
 - **Descripción:** `Tú te caes. Ellos graban. 7 películas, 28 escenas, una infección zombi y un especialista sin suerte. Viste a Trasto, elige quién dirige y estrena tu propia película. Gratis en itch.io y Game Jolt:` y debajo los enlaces de tus dos páginas.
+- Público: «No, no es contenido para niños».
 - **Miniatura:** `gamejolt-miniatura-1920x1080.jpg`.
 - Acaba diciendo «OUT NOW»: ponlo en público el mismo día que las páginas, no antes.
 - La música y los efectos son del propio juego, así que no debería haber reclamaciones de derechos por el sonido.
@@ -61,20 +71,23 @@ Están en `publicar/shorts/`: verticales (1080x1920), a 60 imágenes por segundo
 2. **Title:** `Trastazo 2` · **Project URL:** `trastazo-2` · **Classification:** Games · **Kind of project:** Downloadable · **Release status:** Released (o *In development* hasta que lo pruebes en tu móvil).
 3. **Pricing:** *$0 or donate* o *No payments*.
 4. Sube los tres archivos y marca su sistema.
-5. **Genre:** Action. **Tags:** `ragdoll`, `physics`, `3d`, `stunts`, `funny`, `sandbox`, `destruction`, `zombies`, `open-world`, `arcade`, `singleplayer`, `spanish`.
+5. **Genre:** Action. **Tags:** `ragdoll`, `physics`, `3d`, `stunts`, `funny`, `sandbox`, `destruction`, `zombies`, `gore`, `open-world`, `arcade`, `singleplayer`, `spanish`.
 6. **Generative AI disclosure:** **Yes**, y marca código, textos, gráficos y sonido. El juego se ha hecho con IA y ocultarlo puede traerte problemas.
 7. **Languages:** Spanish. **Inputs:** Keyboard, Mouse, Touchscreen.
-8. Pega la descripción, guarda como **Draft**, bájate el juego desde tu propia página, pruébalo y después pon **Public**.
+8. **Aviso de contenido:** en la pestaña **Metadata**, si aparece *Show content warning*, actívalo. Hay otra casilla, *Has sensitive content*,
+   que además esconde la página a quien no tenga activado el contenido adulto. La norma de Itch.io habla de «temas adultos fuertes» y no
+   dice nada claro del gore: si dudas, márcala o pregunta a soporte antes de publicar.
+9. Pega la descripción, guarda como **Draft**, bájate el juego desde tu propia página, pruébalo y después pon **Public**.
 
 ## Game Jolt
 
 1. Entra en <https://gamejolt.com/dashboard/games/add>.
 2. **Name:** `Trastazo 2` · **Genre:** Action · **Engine:** Other / propio.
 3. Pega la descripción y sube miniatura, cabecera, capturas y vídeo.
-4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.5.0` y sube los tres archivos.
-5. **Maturity:** `Teen`. Al cuestionario: violencia de dibujos animados, leve; sangre leve y no realista (viene puesta y se quita en
-   Ajustes); zombis de broma, que se curan en vez de morir; alcohol, solo referencias (botellas y un bar de decorado). Lo demás, no: violencia realista, gore, sexo, drogas, tabaco,
-   palabrotas y apuestas (las mesas de póquer son muebles).
+4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.6.0` y sube los tres archivos.
+5. **Maturity:** desde la 2.6 **ya no es `Teen`**. En el cuestionario di que **sí** hay sangre, gore y desmembramiento (a zombis con aspecto
+   de dibujo animado; se puede quitar), y acepta la clasificación que salga, aunque sea `Mature` o solo para adultos. Alcohol, solo
+   referencias (botellas y un bar de decorado). Lo demás, no: sexo, drogas, tabaco, palabrotas y apuestas (las mesas de póquer son muebles).
 6. Publica cuando lo hayas probado.
 
 ## Frase corta
@@ -86,6 +99,8 @@ Están en `publicar/shorts/`: verticales (1080x1920), a 60 imágenes por segundo
 ## Descripción en español
 
 ```
+AVISO: el modo Infección zombi del mundo abierto contiene desmembramiento y gore. El juego avisa antes de entrar y se puede jugar sin gore. El resto del juego no lo tiene.
+
 Eres Trasto, especialista de cine. Tu trabajo: caerte, estrellarte y salir volando. Cuanto peor, mejor queda en cámara.
 
 Pulsa TRASTAZO y suelta el cuerpo: la física hace el resto. Atraviesa cristales, salta en coche por un cartel de neón, sal disparado de un cañón en la Luna. Después mira la repetición a cámara lenta y lee el parte médico.
@@ -94,7 +109,7 @@ QUÉ TIENE
 - 7 películas: el Oeste, una ciudad de neón, un castillo, una base lunar, una isla pirata, una mansión con zombis y una estación de esquí.
 - 28 escenas y 84 claquetas por conseguir.
 - El valle, un mundo abierto: pueblo, granja, bosque, hospital y cementerio, de día o de noche.
-- Infección zombi por oleadas: cura a los vecinos a trastazos o con el antídoto antes de que caiga el valle.
+- Infección zombi por oleadas: cura a los vecinos a trastazos o con el antídoto antes de que caiga el valle. Con gore y desmembramiento, o sin ellos: tú eliges.
 - Vestuario: cambia el cuerpo, el pelo, el casco, el traje, los colores, la voz y el nombre de tu especialista.
 - 6 directores, cada uno con sus gustos y su forma de rodar.
 - Estrena tus películas: elige título y cartel, míralas enteras y lee las notas y las reseñas.
@@ -104,7 +119,7 @@ QUÉ TIENE
 - Coches que se abollan y pierden piezas, un rover lunar y cañones en los que cabes tú.
 - Repetición a cámara lenta con cámaras de cine.
 - Plató libre: monta tu propio desastre con objetos y personajes.
-- Sangre de mentira que se puede quitar.
+- Sangre y gore que se pueden quitar.
 - Motor propio (Wallop), hecho desde cero para este juego.
 
 REQUISITOS
@@ -122,6 +137,8 @@ Si algo falla, cuéntamelo en los comentarios con tu modelo de móvil o de tarje
 ## Descripción en inglés
 
 ```
+WARNING: the open-world Zombie outbreak mode contains dismemberment and gore. The game warns you before you enter and you can play it without gore. The rest of the game has none.
+
 You are Trasto, a movie stuntman. Your job: fall, crash and fly through the air. The worse it goes, the better it looks on camera.
 
 Press TRASTAZO to let your body go limp and let physics do the rest. Smash through windows, jump a car through a neon billboard, get shot out of a cannon on the Moon. Then watch the slow-motion replay and read your medical report.
@@ -130,7 +147,7 @@ FEATURES
 - 7 movies: the Wild West, a neon city, a castle, a Moon base, a pirate island, a zombie mansion and a ski resort.
 - 28 scenes with 84 goals.
 - The valley, an open world: town, farm, woods, hospital and graveyard, by day or by night.
-- Zombie outbreak in waves: cure the neighbours with a good whack or with the antidote before the valley falls.
+- Zombie outbreak in waves: cure the neighbours with a good whack or with the antidote before the valley falls. With gore and dismemberment or without: you choose.
 - Wardrobe: change your stuntman's body, hair, helmet, suit, colours, voice and name.
 - 6 directors, each with their own taste and filming style.
 - Release your movies: pick a title and a poster, watch them in full and read the scores and reviews.
@@ -140,7 +157,7 @@ FEATURES
 - Cars that dent and fall apart, a Moon rover and cannons you can fit inside.
 - Slow-motion replays with movie cameras.
 - Free set: build your own disaster with props and characters.
-- Fake blood that you can turn off.
+- Blood and gore that you can turn off.
 - Wallop, a custom engine made from scratch for this game.
 
 REQUIREMENTS
@@ -155,9 +172,43 @@ The game is in Spanish. Made with the help of AI.
 If something breaks, tell me in the comments, with your phone or graphics card model.
 ```
 
+## Texto de la actualización 2.6
+
+Para el *devlog* de Itch.io y la publicación de Game Jolt. Si ya habías publicado una versión, cambia los tres archivos por los nuevos **y
+la clasificación de edad**. Imagen: `../capturas/aviso.jpg` (sin gore) o `../capturas/novedades26-gore.jpg` (con gore).
+
+```
+Trastazo 2.6: gore en la infección zombi
+
+AVISO: contiene desmembramiento y gore. Se puede quitar.
+
+- DESMEMBRAMIENTO: patadas, coches y bombas arrancan brazos, piernas y cabezas a los zombis.
+- SANGRE, CARNE Y HUESO: chorros, charcos que crecen y ropa manchada, también la tuya.
+- SIGUEN VINIENDO: sin brazo muerden igual, sin piernas se arrastran.
+- CURAR O REMATAR: el antídoto los deja enteros. Si caen a trozos, no hay cura.
+- TÚ ELIGES: el juego avisa antes de entrar y deja jugar con gore o sin él. También se cambia en Ajustes.
+- Solo en la infección del valle. Las películas y el resto del juego no tienen gore.
+
+Tu partida, tu ropa y tus películas sirven.
+```
+
+```
+Trastazo 2.6: gore comes to the zombie outbreak
+
+WARNING: contains dismemberment and gore. You can turn it off.
+
+- DISMEMBERMENT: kicks, cars and bombs tear arms, legs and heads off the zombies.
+- BLOOD, FLESH AND BONE: sprays, growing pools and stained clothes, yours included.
+- THEY KEEP COMING: with one arm they still bite, with no legs they crawl.
+- CURE THEM OR FINISH THEM: the antidote makes them whole again. In pieces, there is no cure.
+- YOU CHOOSE: the game warns you before you enter and lets you play with or without gore. It is also in the settings.
+- Only in the valley outbreak. The movies and the rest of the game have no gore.
+
+Your save, outfits and movies still work.
+```
+
 ## Texto de la actualización 2.5
 
-Para el *devlog* de Itch.io y la publicación de Game Jolt. Si ya habías publicado una versión, cambia los tres archivos por los nuevos.
 Imagen: `../capturas/novedades25.jpg`.
 
 ```
@@ -311,6 +362,7 @@ El tráiler (`Trastazo2-Trailer-v2.2.mp4`) está rodado con la 2.2 (todavía sin
 ## Antes de poner la página en público
 
 - [ ] Instalar el APK de `publicar/` en tu móvil y jugar una escena entera.
+- [ ] Cambiar la clasificación de edad y poner el aviso de gore en las dos páginas.
 - [ ] Abrir `Trastazo2.exe` en un Windows de verdad.
 - [ ] Guardar `trastazo2.keystore` y `clave.txt` en dos sitios seguros.
 - [ ] Leer las condiciones de cada web: tienen edad mínima, y para cobrar dinero suelen pedir ser mayor de edad.

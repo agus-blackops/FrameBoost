@@ -145,7 +145,7 @@ public final class Plato implements World.Listener {
         t += dt; if (tiembla > 0) tiembla = Math.max(0, tiembla - dt * 1.9f);
         for (int i = 0; i < actores.size(); i++) actores.get(i).paso(dt);
         for (int i = 0; i < vivos.size(); i++) vivos.get(i).paso(dt);
-        if (inf != null) inf.paso(dt); w.step(dt);
+        if (inf != null) inf.paso(dt); cortes.paso(dt); w.step(dt);
         while (!cola.isEmpty()) { ArrayList<Runnable> q = new ArrayList<>(cola); cola.clear(); for (Runnable k : q) k.run(); }
         fuego.paso(dt); rot.paso();
         if (yo != null) { yo.centro(V8); boolean suelto = yo.estado == Actor.MUNECO; for (Zona z : zonas) if (z.dentro(V8)) { esp.maximo("zona:" + z.id, 1); if (suelto) esp.maximo("cae:" + z.id, 1); if (z.id.equals("cartel") && yo.estado == Actor.COCHE) esp.maximo("cartel", 1); } }
@@ -230,23 +230,26 @@ public final class Plato implements World.Listener {
             if (a.mu == null) return; int h = -1; for (int i = 0; i < Esq.N; i++) if (a.mu.b[i] == mio.body) h = i; if (h < 0) return;
             if (a.jugador && suave < 1f && sp > 5.5f) esp.blando(a);
             if (oa != null && sp < 5) return; float d = (sp - 3.2f) * suave * (oc != null && oc.b.dynamic() ? Math.min(1f, oc.b.mass / 25f) : 1f); if (d <= 0) return;
-            a.golpes[h] += d; if (!a.jugador) { a.vida -= d * 2.2f; if (a.vida <= 0 && !a.ko) { a.ko = true; esp.fuera(a); } }
+            a.golpes[h] += d; if (!a.jugador) { a.vida -= d * 2.2f; if (gore && a.zom && t - a.tCorte < 2.5f && (a.fuera >> Esq.CABEZA & 1) == 0 && !a.ko) a.vida = Math.max(a.vida, 4); if (a.vida <= 0 && !a.ko) { a.ko = true; esp.fuera(a); } }
             if (d > 4.6f && !a.roto[h] && t - a.tHueso > .12f) { a.roto[h] = true; a.tHueso = t; esp.hueso(a, h, m.x, m.y, m.z); son("crac", V9.set(m.x, m.y, m.z), .9f, .9f + az.nextFloat() * .3f); }
             if (a.jugador && d > 2) { tiembla(Math.min(.6f, d * .07f)); esp.trastazo(d, m.x, m.y, m.z); }
             if (d > 3 && t - a.tQuejido > .5f) { a.tQuejido = t; a.grito = .5f; son("ay", a.pos, .9f, a.voz); }
             if (a.seco && d > 5.5f && !m.cede) sangra(a, m, side);
+            if (gore && a.zom && d > 5.2f) { final int hh = h; final float dd = d, vx = mio.body.vx, vy = mio.body.vy, vz = mio.body.vz; despues(new Runnable() { @Override public void run() { cortes.impacto(a, hh, dd, vx, vy, vz, a.culpa > 0); } }); }
             return;
         }
         if (a.estado != Actor.PIE && a.estado != Actor.LEVANTA && a.estado != Actor.TREPA) return;
         // something hit a person who was standing
         float om = o.invM == 0 ? 0 : o.mass; if (oa != null) { if (oa.estado != Actor.MUNECO) return; om = 45; } if (om < 3f) return;
         float ov = (float) Math.sqrt(o.vx * o.vx + o.vy * o.vy + o.vz * o.vz); if (ov < 2.6f || sp < 3.0f) return; float f = Math.min(1.1f, om / 40f + .15f) * suave; if (sp * f < 2.6f) return;
-        final float ix = o.vx * f * .8f, iy = Math.max(o.vy * f, 0) + 2.0f + sp * f * .16f, iz = o.vz * f * .8f; final float dano = sp * f * 3; final Object quien = o.user;
-        despues(new Runnable() { @Override public void run() { if (a.estado == Actor.MUNECO || a.estado == Actor.COCHE) return; a.golpea(ix, iy, iz, dano, quien); a.grito = .7f; son("ay", a.pos, .9f, a.voz); if (!a.jugador) esp.atropello(a, oc); } });
+        final float ix = o.vx * f * .8f, iy = Math.max(o.vy * f, 0) + 2.0f + sp * f * .16f, iz = o.vz * f * .8f; final float dano = sp * f * 3, q = sp * Math.min(1, (om + 4) / 22) * suave, alto = m.y - a.pos.y, wx = o.vx, wy = o.vy, wz = o.vz; final Object quien = o.user;
+        despues(new Runnable() { @Override public void run() { if (a.estado == Actor.MUNECO || a.estado == Actor.COCHE) return; a.golpea(ix, iy, iz, dano, quien); a.grito = .7f; son("ay", a.pos, .9f, a.voz); if (!a.jugador) esp.atropello(a, oc); if (gore && a.zom) cortes.atropello(a, q, alto, wx, wy, wz, a.culpa > 0); } });
     }
     private void rebota(Actor a, Cosa tr, float up) { if (a.estado == Actor.PIE) { if (a.saltoCd > 0) return; a.cap.wake(); a.cap.vy = up; a.saltoCd = .25f; a.enSuelo = false; a.aire = .1f; a.altoMax = a.pos.y; } else if (a.estado == Actor.MUNECO) { V v = a.mu.velocity(new V()); if (v.y > 1) return; a.mu.push(0, up * .85f - v.y, 0); } son("muelle", a.pos, .9f, 1f); if (a.jugador) esp.suma("rebote", "¡Boing!", 40, a.pos); for (Trozo t : tr.t) if (t.y > .1f) t.y = .17f; }
     /** Stage blood: small red marks, only if it is switched on. */
     public boolean sangre = true;
+    /** Limbs that come off and blood by the bucket: only in the plague of the valley, and only for whoever has asked for it. */
+    public boolean gore; void ponGore(boolean si) { gore = si; if (!si) { cortes.limpia(); if (inf != null) inf.cose(); } } final Cortes cortes = new Cortes(this);
     /** The take is over: nobody fights any more. */
     public boolean paz;
     private void sangra(Actor a, World.Impact m, int side) {
@@ -304,7 +307,7 @@ public final class Plato implements World.Listener {
         float R = 5.4f * k; ArrayList<Body> near = w.near(x, y, z, R, new ArrayList<Body>()); ArrayList<Actor> hechos = new ArrayList<>();
         for (Body b : near) {
             float dx = b.px - x, dyy = b.py - y + .35f, dz = b.pz - z, d = (float) Math.sqrt(dx * dx + dyy * dyy + dz * dz) + .01f, f = V.clamp(1 - d / (R + .6f), 0, 1); if (f <= 0 || b.removed) continue; dx /= d; dyy /= d; dz /= d;
-            if (b.user instanceof Actor) { Actor a = (Actor) b.user; if (mia && !a.jugador) a.culpa = 6; if (hechos.contains(a)) continue; hechos.add(a); float s = 15f * f + 3; if (!a.jugador) esp.volado(a, mia); a.golpea(dx * s, Math.max(dyy, .25f) * s + 3.5f * f, dz * s, 45 * f * k, this); a.mu.spin(az.nextFloat() * 8 - 4, 0, az.nextFloat() * 8 - 4); if (a.mu != null) for (int i : new int[]{1, 0, 2}) a.golpes[i] += 5 * f; continue; }
+            if (b.user instanceof Actor) { Actor a = (Actor) b.user; if (mia && !a.jugador) a.culpa = 6; if (hechos.contains(a)) continue; hechos.add(a); float s = 15f * f + 3; if (!a.jugador) esp.volado(a, mia); a.golpea(dx * s, Math.max(dyy, .25f) * s + 3.5f * f, dz * s, 45 * f * k, this); a.mu.spin(az.nextFloat() * 8 - 4, 0, az.nextFloat() * 8 - 4); if (a.mu != null) for (int i : new int[]{1, 0, 2}) a.golpes[i] += 5 * f; if (gore && a.zom) cortes.bomba(a, dx, dyy, dz, f, mia); continue; }
             if (!(b.user instanceof Cosa)) continue; Cosa c = (Cosa) b.user; if (c.muerta) continue; if (mia) c.culpa = 6;
             if (c.explosion > 0) { if (c.mecha < 0 || c.mecha > .4f) c.mecha = .08f + d * .05f + az.nextFloat() * .1f; } else if (c.aguante > 0 && f > .3f && !c.escombro && !c.id.equals("bolon")) { romper(c, x, y, z, 12 * f); continue; } else if (c.sup == Cosa.MADERA && f > .15f && c.fuego <= 0 && !c.escombro && az.nextInt(3) == 0) fuego.tuesta(c, 2, mia);
             if (c.chapa != null && f > .12f) { c.chapa.bomba(this, x, y, z, Math.min(1.3f, f * k)); if (c.muerta) continue; }
@@ -347,8 +350,8 @@ public final class Plato implements World.Listener {
     public void dibuja(float dt, float k) {
         r.statics = fijo; r.env = env; r.begin(); w.water = env.water;
         float lx = r.cam.pos.x, lz = r.cam.pos.z; for (int i = 0; i < cosas.size(); i++) { Cosa c = cosas.get(i); if (c.muerta) continue; if (abierto && lejos(c, lx, lz)) continue; if (c.sala == null || !c.tapada(r.cam.pos, c.b.px, c.b.pz)) c.draw(r.dyn, r.glass, k); if (c.luzRadio > 0) { V p = c.b.toWorld(0, c.luzY, 0, V9); r.light(p.x, p.y, p.z, c.luzRadio, c.luzR, c.luzG, c.luzB); } if (c.dentro != null && c.coche != null && env.stars > 0) { V p = c.b.toWorld(0, .3f, -4.5f, V9); r.light(p.x, p.y, p.z, 8, 5, 4.6f, 3.6f); } }
-        for (int i = 0; i < actores.size(); i++) { Actor a = actores.get(i); a.anima(dt, k); r.chars.add(a.dib); }
-        for (int i = 0; i < vivos.size(); i++) vivos.get(i).dibuja(r.dyn, r.glass); if (inf != null) inf.dibuja(r.dyn, k);
+        for (int i = 0; i < actores.size(); i++) { Actor a = actores.get(i); a.anima(dt, k); r.chars.add(a.dib); if (a.fuera != 0 && a.mengua >= 1) Cortes.munones(a.dib, r.dyn, r.cam.pos); }
+        for (int i = 0; i < vivos.size(); i++) vivos.get(i).dibuja(r.dyn, r.glass); if (inf != null) inf.dibuja(r.dyn, k); cortes.dibuja(k);
         luces();
     }
     /** In the open, small things are not worth drawing from far away. */

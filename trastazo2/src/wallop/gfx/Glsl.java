@@ -135,9 +135,9 @@ final class Glsl {
         + "vec3 ondea(vec3 p, float ty) { if (ty > 8.5 && ty < 9.5) { float k = clamp((1.38 - p.y) / 0.95, 0.0, 1.0); p.z += k * (0.018 + 0.030 * sin(uTime * 3.1 + p.y * 7.0 + p.x * 5.0) + 0.012 * sin(uTime * 7.3 - p.y * 15.0)); }\n"
         + "  else if (ty > 9.5 && ty < 10.5) { float k = max(abs(p.x) - 0.05, 0.0); p.z += k * (0.16 * sin(uTime * 3.4) - 0.05); p.y += k * k * 0.25 * sin(uTime * 3.4 + 0.6); } return p; }\n"
         + "vec3 sopla(vec3 b, float ty) { if (ty < 8.5 || ty > 9.5) return vec3(0.0); float k = clamp((1.38 - b.y) / 0.95, 0.0, 1.0), f = length(uAire); return uAire * pow(k, 1.3) * 1.5 + vec3(0.0, f * k * 0.10, 0.0) + k * f * 0.16 * vec3(sin(uTime * 17.0 + b.y * 13.0), sin(uTime * 21.0 + b.x * 17.0 + b.y * 9.0), cos(uTime * 15.0 + b.y * 11.0)); }\n"
-        + "float gDobla; vec3 gA, gB, gC;\n"
-        + "void skin(vec3 p, vec3 n, out vec3 P, out vec3 N) { vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);\n"
-        + "  for (int i = 0; i < 4; i++) { int k = int(aBone[i] + 0.5) * 3; float w = aWei[i]; a += uB[k] * w; b += uB[k + 1] * w; c += uB[k + 2] * w; }\n"
+        + "float gDobla, gCo; vec3 gA, gB, gC;\n"
+        + "void skin(vec3 p, vec3 n, out vec3 P, out vec3 N) { vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0); gCo = 0.0;\n"
+        + "  for (int i = 0; i < 4; i++) { int k = int(aBone[i] + 0.5) * 3; float w = aWei[i]; if (dot(uB[k].xyz, uB[k].xyz) < 0.01) gCo += w; a += uB[k] * w; b += uB[k + 1] * w; c += uB[k + 2] * w; }\n"
         + "  vec4 q = vec4(p, 1.0); P = vec3(dot(a, q), dot(b, q), dot(c, q)); N = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)); gA = a.xyz; gB = b.xyz; gC = c.xyz; gDobla = 3.0 - dot(a.xyz, a.xyz) - dot(b.xyz, b.xyz) - dot(c.xyz, c.xyz); }\n";
     /** Where the edge of a lid is: height angle over the middle of the eye. x: from the inner corner (-1) to the outer (1). */
     private static final String PARPADO = "uniform vec4 uFace, uFace2;\n"
@@ -165,16 +165,16 @@ final class Glsl {
     static final String CHAR_VS =
         "layout(location=0) in vec4 aPos; layout(location=1) in vec4 aNor; layout(location=2) in vec4 aBone; layout(location=3) in vec4 aWei; layout(location=4) in vec4 aM;\n"
         + "uniform mat4 uVP; uniform vec4 uDmg[4];\n" + SKIN + GESTO
-        + "out vec3 vP, vN, vB, vBN, vT; flat out vec3 vM; out float vAo, vD, vDo;\n"
-        + "void main() { vB = aPos.xyz / 8192.0; vBN = aNor.xyz; vec3 n = vBN, b = gesto(vB, aM, n); skin(ondea(b, aM.y), n, vP, vN); vP += sopla(b, aM.y); vM = vec3(aM.xy, aM.w / 255.0); vAo = aM.z / 255.0; vD = 0.0; vDo = max(gDobla, 0.0); vec3 t = cross(n, vec3(0.03 - vB.z, 0.0, vB.x)); vT = vec3(dot(gA, t), dot(gB, t), dot(gC, t));\n"
-        + "  for (int i = 0; i < 4; i++) { int k = int(aBone[i] + 0.5); vD += uDmg[k / 4][k - (k / 4) * 4] * aWei[i]; }\n"
+        + "out vec3 vP, vN, vB, vBN, vT; flat out vec3 vM; out float vAo, vD, vDo, vCo, vS;\n"
+        + "void main() { vB = aPos.xyz / 8192.0; vBN = aNor.xyz; vec3 n = vBN, b = gesto(vB, aM, n); skin(ondea(b, aM.y), n, vP, vN); vP += sopla(b, aM.y); vM = vec3(aM.xy, aM.w / 255.0); vAo = aM.z / 255.0; vD = 0.0; vS = 0.0; vCo = gCo; vDo = max(gDobla, 0.0); vec3 t = cross(n, vec3(0.03 - vB.z, 0.0, vB.x)); vT = vec3(dot(gA, t), dot(gB, t), dot(gC, t));\n"
+        + "  for (int i = 0; i < 4; i++) { int k = int(aBone[i] + 0.5); float q = uDmg[k / 4][k - (k / 4) * 4]; vD += fract(q) * aWei[i]; vS += floor(q) * aWei[i]; }\n"
         + "  gl_Position = uVP * vec4(vP, 1.0); }\n";
     static final String CHAR_SH_VS =
         "layout(location=0) in vec4 aPos; layout(location=2) in vec4 aBone; layout(location=3) in vec4 aWei; layout(location=4) in vec4 aM; uniform mat4 uVP;\n" + SKIN + GESTO
         + "void main() { vec3 P, N, n = vec3(0.0), b = gesto(aPos.xyz / 8192.0, aM, n); skin(ondea(b, aM.y), n, P, N); P += sopla(b, aM.y); gl_Position = uVP * vec4(P, 1.0); }\n";
 
     static final String CHAR_FS =
-        "in vec3 vP, vN, vB, vBN, vT; flat in vec3 vM; in float vAo, vD, vDo; out vec4 o;\n"
+        "in vec3 vP, vN, vB, vBN, vT; flat in vec3 vM; in float vAo, vD, vDo, vCo, vS; out vec4 o;\n"
         + "uniform sampler2DArray uTA, uTN; uniform vec4 uPal[12]; uniform vec4 uTint; uniform int uPat; uniform float uGlass, uZom;\n" + PARPADO + LIGHT
         + "float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }\n"
         + "float star(vec2 p, float r) { float a = atan(p.x, p.y), s = 1.2566; a = mod(a + s * 0.5, s) - s * 0.5; vec2 q = length(p) * vec2(sin(abs(a)), cos(a)); return (dot(q - vec2(0.0, r), normalize(vec2(1.18, 0.36)))); }\n"
@@ -259,6 +259,9 @@ final class Glsl {
         + "    else if (ty != 12) { c *= mix(1.0, 0.62 + 0.38 * m2, uZom); c = mix(c, vec3(0.085, 0.065, 0.040), uZom * smoothstep(0.58, 0.80, m1) * 0.8); } }\n"
         + "  if (relieveK > 0.0) n = relieve(n, alto);\n"
         + "  if (vD > 0.02) { vec3 q = vB * 26.0; float k = sin(q.x + sin(q.y * 1.7)) * sin(q.y * 1.3 + sin(q.z)) * sin(q.z * 1.1 + q.x * 0.6) * 0.5 + 0.5; float m = smoothstep(1.02 - vD, 1.25 - vD, k + 0.15); c = mix(c, uTint.rgb, m * uTint.a); rough = mix(rough, 0.9, m * uTint.a); }\n"
+        // blood on skin and clothes, and the raw flesh where something is missing
+        + "  if (vS > 0.02 && ty != 3) { float b1 = az(vB.xy * 15.0 + vB.z * 12.0 + 7.0), b2 = az(vB.xy * 52.0 - vB.z * 41.0), m = smoothstep(0.0, 0.10, b1 * 0.72 + b2 * 0.28 - 1.02 + vS * 0.19); c = mix(c, vec3(0.085, 0.0025, 0.002) * (0.6 + 0.8 * b2), m * 0.94); rough = mix(rough, 0.24, m); metal *= 1.0 - m; }\n"
+        + "  if (vCo > 0.01) { float b2 = az(vB.xy * 70.0 + vB.z * 55.0), m = smoothstep(0.02, 0.22, vCo + (b2 - 0.5) * 0.16); c = mix(c, mix(vec3(0.060, 0.002, 0.002), vec3(0.19, 0.014, 0.010), b2), m); rough = mix(rough, 0.20, m); metal *= 1.0 - m; em *= 1.0 - m; }\n"
         + "  c = shade(vP, n, normalize(vN), c, rough, metal, ao, wrap) + em; vec3 v = normalize(uCam - vP); if (piel) { float nl = dot(n, uSun); c += uPal[pal].rgb * vec3(0.85, 0.20, 0.10) * uSunCol * gSol * 0.085 * smoothstep(-0.30, 0.10, nl) * (1.0 - smoothstep(0.10, 0.55, nl)) * ao; }\n"
         + "  if (dot(pelo, pelo) > 0.5) { vec3 H = normalize(v + uSun); float th = dot(pelo, H), a = sqrt(max(1.0 - th * th, 0.0)), nl = clamp(dot(n, uSun) * 1.5 + 0.35, 0.0, 1.0); th = dot(pelo, normalize(v + vec3(0.0, 1.0, 0.0))); float b = sqrt(max(1.0 - th * th, 0.0));\n"
         + "    c += (uSunCol * gSol * nl * (0.045 * pow(a, 120.0) + (uPal[pal].rgb * 0.9 + 0.02) * 0.16 * pow(a, 26.0)) + mix(uHor, uZen, 0.5) * (uPal[pal].rgb + 0.05) * 0.30 * pow(b, 22.0)) * ao; }\n"

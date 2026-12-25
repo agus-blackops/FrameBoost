@@ -17,7 +17,7 @@ import wallop.phys.World;
 
 /** The whole game: which screen is on, the take being filmed, the cameras and the controls. */
 public final class Juego {
-    public static final int CARGA = 0, TITULO = 1, PELIS = 2, ESCENAS = 3, CLAQUETA = 4, RODANDO = 5, PAUSA = 6, CORTEN = 7, REPE = 8, PARTE = 9, AJUSTES = 10, MONTANDO = 11, LIBRES = 12, VESTUARIO = 13, DIRECTORES = 14, CARTEL = 15, CINE = 16, FICHA = 17;
+    public static final int CARGA = 0, TITULO = 1, PELIS = 2, ESCENAS = 3, CLAQUETA = 4, RODANDO = 5, PAUSA = 6, CORTEN = 7, REPE = 8, PARTE = 9, AJUSTES = 10, MONTANDO = 11, LIBRES = 12, VESTUARIO = 13, DIRECTORES = 14, CARTEL = 15, CINE = 16, FICHA = 17, AVISO = 18;
     private static final float H = 1 / 60f;
     public final Entrada in = new Entrada(); public final Ui ui = new Ui(); public final Renderer r = new Renderer(); public final Sonido son = new Sonido(); public final Guardado g = new Guardado();
     public Plato pl; public int estado = CARGA; public float t, tEstado;
@@ -55,7 +55,7 @@ public final class Juego {
     /** Back button or Escape. True when the game should close. */
     public boolean atras() {
         switch (estado) {
-            case TITULO: return true; case PELIS: va(TITULO); break; case LIBRES: va(TITULO); break; case ESCENAS: va(PELIS); break; case RODANDO: if (catalogo) catalogo = false; else va(PAUSA); break; case PAUSA: va(RODANDO); break; case AJUSTES: g.guarda(); va(volver); break;
+            case TITULO: return true; case PELIS: va(TITULO); break; case LIBRES: va(TITULO); break; case AVISO: va(LIBRES); break; case ESCENAS: va(PELIS); break; case RODANDO: if (catalogo) catalogo = false; else va(PAUSA); break; case PAUSA: va(RODANDO); break; case AJUSTES: g.guarda(); va(volver); break;
             case REPE: finRepe(); break; case PARTE: va(esc != null ? ESCENAS : TITULO); break; case VESTUARIO: dejaVestuario(); break; case DIRECTORES: va(ESCENAS); break; case CARTEL: dejaEstreno(); break; case CINE: finCine(); break; case FICHA: va(ESCENAS); break; case CLAQUETA: accion(); break; default: } return false;
     }
     void va(int e) { if (e == TITULO && (estado == PAUSA || estado == PARTE)) desmonta(); if (estado == DIRECTORES || estado == VESTUARIO) { viste(); pl.yo.quiereYaw = pl.entradaYaw + 3.1416f; } estado = e; tEstado = 0; if (e == ESCENAS) cuenta(); son.m.tapado = e == PAUSA ? .85f : 0; if (e != RODANDO) callaMotores(); if (e == TITULO || e == PELIS || e == ESCENAS || e == LIBRES || e == VESTUARIO || e == DIRECTORES || e == CARTEL || e == FICHA) son.musica("estudio"); }
@@ -103,11 +103,14 @@ public final class Juego {
     void rueda(Peliculas.Escena e) { enValle = false; toma0 = null; guardada = false; esc = e; peli = e.peli; g.ultima(peli.id); estado = MONTANDO; tEstado = 0; espera = 0; }
     /** The open valley, quiet or with the plague loose in it. */
     String set() { return set; }
+    /** The plague: first the warning, unless they have asked not to see it again. */
+    void infeccion() { if (g.avisa) va(AVISO); else valle(true); }
+    void ponGore(boolean si) { g.gore = si; if (pl != null && pl.gore != (si && enValle && conPeste && pl.inf != null && pl.inf.oleadas)) pl.ponGore(!pl.gore); }
     void valle(boolean peste) { esc = null; enValle = true; conPeste = peste; estado = MONTANDO; tEstado = 0; espera = 0; }
     void libre(Peliculas.Pelicula p) { enValle = false; esc = null; peli = p; g.ultima(p.id); estado = MONTANDO; tEstado = 0; espera = 0; }
     private void empieza() { toma = g.toma(esc.id); claquetasAntes = g.claquetas(esc.id); java.util.Arrays.fill(hecha, false); java.util.Arrays.fill(tHecha, 0); reloj = esc.tiempo; tTodo = 0; frase = nombra(pl.director.animo(az)); va(CLAQUETA); son.musica(pl.musica); pl.rep.graba = false; }
     void accion() { if (estado != CLAQUETA) return; pl.rep.graba = true; pl.rep.limpia(pl); pl.rep.monta = esc != null; pl.esp.limpia(); va(RODANDO); corte = true; cy = pl.entradaYaw; cp = .22f; son.toca("claqueta", null, 1, 1); son.toca("accion", null, .8f, 1); }
-    private void accionLibre() { reloj = 0; java.util.Arrays.fill(hecha, false); son.musica(enValle && conPeste ? "tiesos" : pl.musica); son.toca("claqueta", null, 1, 1); if (enValle && conPeste) pl.inf.empieza(); }
+    private void accionLibre() { reloj = 0; java.util.Arrays.fill(hecha, false); son.musica(enValle && conPeste ? "tiesos" : pl.musica); son.toca("claqueta", null, 1, 1); if (enValle && conPeste) { pl.gore = g.gore; pl.cortes.az.setSeed(System.nanoTime()); pl.inf.empieza(); } }
     void otraToma() { if (esc != null) rueda(esc); else if (enValle) valle(conPeste); else libre(peli); }
 
     // --------------------------------------------------------------------------------- simulation ----

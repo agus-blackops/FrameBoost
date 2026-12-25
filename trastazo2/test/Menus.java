@@ -9,6 +9,7 @@ public class Menus {
     static void pasa(float s) { Puente.ciego(j, true); for (float a = 0; a < s; a += 1 / 30f) j.cuadro(1 / 30f); Puente.ciego(j, false); j.cuadro(1 / 60f); }
     static void toca(float x, float y) { j.in.echa(Entrada.ABAJO, 0, x * W, y * H); j.cuadro(1 / 60f); j.in.echa(Entrada.ARRIBA, 0, x * W, y * H); j.cuadro(1 / 60f); }
     static void pulsa(String id) { if (!Puente.pulsa(j, id)) { System.out.println("MAL no hay boton " + id); System.exit(1); } j.cuadro(1 / 60f); j.cuadro(1 / 60f); }
+    static void mira(String q, boolean ok) { System.out.println((ok ? "ok   " : "MAL  ") + q); if (!ok) System.exit(1); }
     static void foto(String n) { j.cuadro(1 / 60f); Sin.save(o + "/" + n + ".png"); }
     public static void main(String[] a) throws Exception {
         o = a[0]; W = Integer.parseInt(a[1]); H = Integer.parseInt(a[2]); Sin.open(W, H); final File casa = new File(System.getProperty("casa", "build/menus" + W + a[3])); casa.mkdirs(); final boolean toque = Boolean.getBoolean("toque"); Plataforma.p = new PlataformaPc() { public File home() { return casa; } public boolean touch() { return toque; } };
@@ -23,6 +24,11 @@ public class Menus {
             case "pelis": Puente.va(j, Juego.PELIS); pasa(1); foto("pelis"); Puente.todo(j); pasa(.5f); foto("pelis2"); break;
             case "catalogo": Puente.libre(j, "nieve"); pasa(1.5f); Puente.catalogo(j, true); for (int i = 0; i < 7; i++) { pasa(.2f); pulsa("t" + i); pasa(.2f); foto("cat" + i); } Puente.catalogo(j, false); break;
             case "nuevas": for (int i = 5; i < 7; i++) { j.peli = Peliculas.TODAS[i]; Puente.escenas(j, j.peli); pasa(.4f); foto("esc" + i); } for (String x : new String[]{"ti1", "ti3", "ni2", "ni4"}) for (Peliculas.Pelicula p : Peliculas.TODAS) for (Peliculas.Escena e : p.escenas) if (e.id.equals(x)) { j.peli = p; Puente.empieza(j, e); pasa(1.6f); foto("hud_" + x); } break;
+            case "aviso": {
+                Puente.va(j, Juego.LIBRES); pasa(1); foto("libres"); pulsa("vz"); mira("sale el aviso", j.estado == Juego.AVISO); pasa(1); foto("aviso"); pulsa("atras"); mira("volver no entra", j.estado == Juego.LIBRES); pasa(1); pulsa("vz"); pasa(.7f); pulsa("singore"); mira("arranca", Puente.rodando(j)); mira("sin gore", !Puente.gore(j) && !j.g.gore); pasa(1); foto("singore");
+                Puente.va(j, Juego.LIBRES); pasa(1); foto("libres2"); pulsa("vz"); mira("avisa otra vez", j.estado == Juego.AVISO); pasa(.7f); pulsa("noavisa"); foto("aviso2"); pulsa("congore"); mira("arranca", Puente.rodando(j)); mira("con gore", Puente.gore(j) && j.g.gore && !j.g.avisa); pasa(2); foto("congore"); Guardado q = new Guardado(); mira("guardado", q.gore && !q.avisa);
+                j.g.look.nombre = "Trasto"; Puente.va(j, Juego.PAUSA); pulsa("aju"); pasa(.5f); foto("ajustes"); pulsa("go"); mira("se quita en marcha", !Puente.gore(j) && !j.g.gore); pulsa("go"); mira("vuelve en marcha", Puente.gore(j)); pulsa("av"); mira("vuelve a avisar", j.g.avisa); pulsa("av"); Puente.va(j, Juego.LIBRES); pasa(1); pulsa("vz"); mira("sin aviso entra directo", j.estado != Juego.AVISO && Puente.rodando(j) && Puente.gore(j));
+                Puente.va(j, Juego.LIBRES); pasa(1); pulsa("vp"); mira("explorar no tiene gore", Puente.rodando(j) && !Puente.gore(j)); Puente.libre(j, "neon"); mira("los otros platos tampoco", Puente.rodando(j) && !Puente.gore(j)); break; }
             default: throw new IllegalArgumentException(a[k]);
         }
         System.out.println("MENUS BIEN"); System.exit(0);

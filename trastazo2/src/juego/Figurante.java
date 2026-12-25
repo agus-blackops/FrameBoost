@@ -44,7 +44,7 @@ public final class Figurante extends Actor {
         if (evita <= 0 && piensa <= 0) { piensa = .15f; if (libre(dx, dz) < 1.1f && l > 1.2f) { float bi = -1, best = 0; for (int i = 1; i <= 5; i++) for (int s = -1; s <= 1; s += 2) { float a = i * .5f * s, c = (float) Math.cos(a), n = (float) Math.sin(a), ex = dx * c - dz * n, ez = dx * n + dz * c, f = Math.min(3f, libre(ex, ez)) - i * .22f; if (f > bi) { bi = f; best = a; } } giro = best; evita = .45f + az.nextFloat() * .3f; } }
         if (evita > 0) { float c = (float) Math.cos(giro), n = (float) Math.sin(giro), ex = dx * c - dz * n; dz = dx * n + dz * c; dx = ex; }
         quiere.set(dx * v, 0, dz * v); quiereYaw = (float) Math.atan2(-dx, -dz); if (vel.len2() < .3f) choca += dt; else choca = Math.max(0, choca - dt);
-        if (choca > 1 && enSuelo && prisa) { salta(5.6f); choca = 0; }
+        if (choca > 1 && enSuelo && prisa && !repta()) { salta(5.6f); choca = 0; }
     }
     /** Only the two nearest may throw punches. */
     private boolean turno(float d) { int n = 0; for (Actor a : pl.actores) if (a != this && a instanceof Figurante && ((Figurante) a).enemigo && a.estado == PIE && !a.ko && a.pos.distXZ(pl.yo.pos) < d) n++; return n < 2; }

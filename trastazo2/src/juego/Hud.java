@@ -77,7 +77,7 @@ final class Hud {
     private void peste(Ui u, Infeccion f) {
         float x = 22, y = 54, l = 172; boolean act = f.activa() || f.oleadas; if (f.p.abierto) { mapa(u, f, x, y, l); x += l + 12; } else if (!act) return; if (act) {
             if (f.oleadas) { String s = f.oleada > 0 ? "Oleada " + f.oleada : "Prepárate"; float w = u.ancho(Ui.TITULO, s, 21) + 26; u.caja(x, y, w, 34, 10, TINTA, .72f); u.texto(Ui.TITULO, s, x + 13, y + 18, 21, Ui.IZQ, AMAR, 1); y += 40; if (f.record > 1) { u.texto(Ui.TEXTO, "Récord: " + f.record, x + 6, y + 8, 14, Ui.IZQ, CREMA, .9f, TINTA, 1.8f); y += 24; } }
-            chapa(u, "zombi", f.malos + f.incuban, x, y, 0x7ACB5A); chapa(u, "persona", f.sanos, x, y + 40, CREMA); y += 86;
+            chapa(u, "zombi", f.malos + f.incuban, x, y, 0x7ACB5A); chapa(u, "persona", f.sanos, x, y + 40, CREMA); if (f.p.gore) { chapa(u, "hueso", f.rematados, x, y + 80, 0xE85A4A); y += 40; } y += 86;
         } contagio(u, f, 22, f.p.abierto ? 54 + l + 34 : y + 6);
         Infeccion.Vecino v = act ? f.cercano(f.p.yo.pos) : null; if (v != null && !f.yoZombi) { float d = (float) Math.hypot(v.x - f.p.yo.pos.x, v.z - f.p.yo.pos.z); if (d > 26) rumbo(u, new V(v.x, f.suelo(v.x, v.z) + 1.9f, v.z), d); }
         if (f.tCartel > 0) { float a = Math.min(1, f.tCartel * 2), w = Math.max(u.ancho(Ui.TITULO, f.cartel, 40), u.ancho(Ui.TEXTO, f.debajo, 19)) + 70, cx = u.w * .5f; u.alfa = a; u.caja(cx - w / 2, 126, w, 92, 16, TINTA, .78f); u.texto(Ui.TITULO, f.cartel, cx, 158, 40, Ui.CEN, f.cartel.startsWith("¡V") || f.cartel.startsWith("Ha") ? VERDE : AMAR, 1); u.texto(Ui.TEXTO, f.debajo, cx, 195, 19, Ui.CEN, CREMA, 1); u.alfa = 1; }

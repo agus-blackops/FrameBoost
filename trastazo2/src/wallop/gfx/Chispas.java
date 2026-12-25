@@ -22,7 +22,7 @@ public final class Chispas {
     int ondas(float[] o) { int c = 0; for (int k = 0; k < 32; k += 4) if (onda[k + 3] > 0) { System.arraycopy(onda, k, o, c * 4, 4); c++; } return c; }
     public void onda(float px, float pz, float k) { onda[ko] = px; onda[ko + 1] = pz; onda[ko + 2] = 0; onda[ko + 3] = Math.min(1.4f, k); ko = (ko + 4) % 32; }
     private int n;
-    private final float[] m = new float[MARKS * 16], mLife = new float[MARKS]; private int mk, mn;
+    private final float[] m = new float[MARKS * 16], mLife = new float[MARKS], mTam = new float[MARKS], mCrece = new float[MARKS]; private int mk, mn;
     private final Random q = new Random(3);
     public float wind = 0.4f;
     /** How many particles effects may ask for (quality). */
@@ -72,6 +72,7 @@ public final class Chispas {
             if (y[k] < floor[k]) { y[k] = floor[k]; if (vy[k] < 0f) vy[k] *= -0.3f; vx[k] *= 0.6f; vz[k] *= 0.6f; vr[k] *= 0.5f; if (str[k] > 0f && vx[k] * vx[k] + vz[k] * vz[k] < 0.2f) str[k] = 0f; }
         }
         for (int k = 0; k < 32; k += 4) if (onda[k + 3] > 0) { onda[k + 2] += dt; if (onda[k + 2] > 4.5f) onda[k + 3] = 0; }
+        for (int k = 0; k < mn; k++) if (mCrece[k] > 0f) { float s = m[k * 16 + 3] += Math.min(mCrece[k], (mTam[k] - m[k * 16 + 3]) * 1.5f) * dt; if (s > mTam[k] * .985f) mCrece[k] = 0; }
         for (int k = 0; k < mn; k++) if (mLife[k] > 0f) { mLife[k] -= dt; if (mLife[k] < 1f) m[k * 16 + 11] = Math.max(0f, m[k * 16 + 11] - dt * m[k * 16 + 11] / Math.max(mLife[k], 0.01f)); }
     }
     private void move(int f, int t) {
@@ -100,7 +101,7 @@ public final class Chispas {
     /** Leaves a mark on a surface. sx, sy: proportions. life 0 = stays. glow > 0 = painted light, not shaded. */
     public void mark(int c, float px, float py, float pz, float nx, float ny, float nz, float size, float turn, float sx, float sy, float cr, float cg, float cb, float ca, float lifeT, float glow) {
         Q k = new Q().fromTo(new V(0, 0, 1), new V(nx, ny, nz)), t = new Q().axis(0, 0, 1, turn); k.mul(new Q(k), t);
-        int o = mk * 16; mLife[mk] = lifeT; mk = (mk + 1) % MARKS; mn = Math.min(MARKS, Math.max(mn, mk == 0 ? MARKS : mk));
+        int o = mk * 16; mCrece[mk] = 0; mLife[mk] = lifeT; mk = (mk + 1) % MARKS; mn = Math.min(MARKS, Math.max(mn, mk == 0 ? MARKS : mk));
         float e = 0.012f + (mk % 7) * 0.0012f;
         m[o] = px + nx * e; m[o + 1] = py + ny * e; m[o + 2] = pz + nz * e; m[o + 3] = size; m[o + 4] = k.x; m[o + 5] = k.y; m[o + 6] = k.z; m[o + 7] = k.w; m[o + 8] = cr; m[o + 9] = cg; m[o + 10] = cb; m[o + 11] = ca; m[o + 12] = c; m[o + 13] = sx; m[o + 14] = sy; m[o + 15] = glow;
     }
@@ -119,6 +120,8 @@ public final class Chispas {
             case 4: fuego(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
             case 5: agua(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
             case 7: llama(e[o + 1], e[o + 2], e[o + 3], e[o + 4]); break;
+            case 8: sangre(e[o + 1], e[o + 2], e[o + 3], e[o + 4], e[o + 5], e[o + 6], e[o + 7], e[o + 8]); break;
+            case 9: mancha((int) e[o + 1], e[o + 2], e[o + 3], e[o + 4], e[o + 5], e[o + 6], e[o + 7], e[o + 8], e[o + 9], e[o + 10], e[o + 11], e[o + 12]); break;
             default: confeti(e[o + 1], e[o + 2], e[o + 3], (int) e[o + 4]);
         }
     }
@@ -139,6 +142,17 @@ public final class Chispas {
         nota(2, c, px, py, pz, num, sp, size, cr, cg, cb, fl);
         num = (int) (num * amount) + 1;
         for (int j = 0; j < num; j++) { float k = rnd(.8f, 1.15f); put(c, px + rnd(.15f), py + rnd(.15f), pz + rnd(.15f), rnd(sp), rnd(sp * .1f, sp * 1.1f), rnd(sp), rnd(1.1f, 2.6f), size * rnd(.5f, 1.3f), size * .8f).col(cr * k, cg * k, cb * k, 1f).fis(-13f, .4f, rnd(12f)).luz(.9f, 0f, 0f).suelo(fl + .02f); }
+    }
+    /** Blood thrown at a speed (vx, vy, vz). k: how much; below .3, just the drops of a jet. fl: height of the floor. */
+    public void sangre(float px, float py, float pz, float ux, float uy, float uz, float k, float fl) {
+        nota(8, px, py, pz, ux, uy, uz, k, fl); int c = (int) (38 * k * amount) + 1; float d = k < .3f ? .5f : 1.6f + k;
+        for (int j = 0; j < c; j++) { float s = rnd(.25f, 1.1f), w = rnd(.7f, 1.2f); put(GOTA, px + rnd(.04f), py + rnd(.04f), pz + rnd(.04f), ux * s + rnd(d), uy * s + rnd(d * .8f) + .4f, uz * s + rnd(d), rnd(.55f, 1.1f), rnd(.012f, .030f), .010f).col(.15f * w, .004f * w, .003f * w, 1f).fis(-12.5f, .25f, 0).luz(.8f, 0f, .035f).suelo(fl + .015f); }
+        if (k < .3f) return;
+        for (int j = 0; j < 2 + 3 * k * amount; j++) put(HUMO + q.nextInt(4), px + rnd(.08f), py + rnd(.08f), pz + rnd(.08f), ux * .22f + rnd(.6f), uy * .15f + rnd(.5f), uz * .22f + rnd(.6f), rnd(.18f, .42f), .06f + .06f * k, .20f + .22f * k).col(.13f, .004f, .003f, .20f).fis(-1.2f, 3.2f, rnd(1f)).luz(1f, 0f, 0f);
+    }
+    /** A stain that spreads up to tam (grow: metres per second; 0 = at once). */
+    public void mancha(int c, float px, float py, float pz, float nx, float ny, float nz, float tam, float turn, float sx, float sy, float grow) {
+        nota(9, c, px, py, pz, nx, ny, nz, tam, turn, sx, sy, grow); int k = mk; mark(c, px, py, pz, nx, ny, nz, grow > 0 ? tam * .25f : tam, turn, sx, sy, .075f, .0022f, .0018f, .95f, 55, 0); mTam[k] = tam; mCrece[k] = grow;
     }
     public void explosion(float px, float py, float pz, float k) {
         nota(3, px, py, pz, k); fogonazo(px, py + .9f * Math.min(1, k), pz, 20 + 10 * k, 520 * k, 285 * k, 115 * k, .45f); java.util.ArrayList<float[]> reg = registro; registro = null;

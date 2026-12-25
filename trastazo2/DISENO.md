@@ -118,6 +118,22 @@ telas de verdad, las olas que empujan y la gente más lista.
 * **Alud** (`Platos2.nieve`). Trece bolones de 210 kg detrás de una presa de cuatro paneles: si cede uno, ceden todos.
 * **Claquetas.** 84 en total; las películas nuevas se abren con 26 y 32.
 
+## Trastazo 2.6: desmembramiento y gore en la infección
+
+**Pedido por el usuario:** «Advierte que la infección zombi en mundo abierto tiene desmembramiento y gore y agrégale eso».
+
+* **Dónde.** Solo en la infección del valle y solo a los zombis (`Plato.gore`). Ni películas, ni *Explorar*, ni vecinos sanos, ni Trasto,
+  aunque esté convertido.
+* **Cortar** (`Cortes`). El miembro se lleva sus cuerpos físicos (`Muneco.corta`) y sus triángulos (`Piel.trozo`); al dueño se le encogen
+  esos huesos hasta la articulación. El sombreado reconoce un hueso encogido y pinta carne, así que muñones, sombras y repeticiones salen
+  de los mismos datos que la pose.
+* **Quién corta.** Patadas de Trasto (la mitad; tres de cada cuatro si el zombi está en el suelo), atropellos, bombas, objetos lanzados y
+  caídas de verdad. Los puñetazos no, y una caída por un puñetazo o una patada tampoco: así sigue habiendo curas a trastazos.
+* **Curar o rematar.** Fuera de combate y entero, se cura. Con algo de menos, rematado. El antídoto cura y recompone, salvo sin cabeza.
+* **Topes** según la calidad: miembros, trozos y cuerpos. Lo viejo se encoge y desaparece antes de un minuto.
+* **Aviso.** Pantalla `AVISO` antes de entrar, sin opción marcada de antemano; etiqueta en la tarjeta; dos interruptores en Ajustes. Quitar
+  el gore a media partida limpia lo que hubiera y deja a todos enteros.
+
 ## Motor Wallop (Java, sin librerías de motor)
 
 | Parte | Qué hace |
