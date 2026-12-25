@@ -87,7 +87,7 @@ public final class Renderer {
         pAo = prog(Glsl.FULL_VS, Glsl.AO_FS); pAoB = prog(Glsl.FULL_VS, Glsl.AOBLUR_FS); pDown = prog(Glsl.FULL_VS, Glsl.DOWN_FS); pUp = prog(Glsl.FULL_VS, Glsl.UP_FS); pRays = prog(Glsl.FULL_VS, Glsl.RAYS_FS); pFinal = prog(Glsl.FULL_VS, Glsl.FINAL_FS); pFxaa = prog(Glsl.FULL_VS, Glsl.FXAA_FS);
         Mallas.make();
         inst = g.buffer(); empty = g.vao();
-        for (Mesh m : Mesh.all) m.upload(inst);
+        for (Mesh m : Mesh.all) if (m != null) { if (m.suelta) m.vao = 0; else m.upload(inst); }
         for (Piel p : pieles.values()) p.upload();
         bMark = g.buffer(); vMark = quads(bMark); bPart = g.buffer(); vPart = quads(bPart);
         water();
@@ -271,11 +271,11 @@ public final class Renderer {
     private void objects(int p, Lote a, Lote b, float minSize) {
         GL g = GL.gl;
         for (int k = 0; k < Mesh.all.size(); k++) {
-            Mesh m = Mesh.all.get(k); int n = 0; buf.clear();
+            Mesh m = Mesh.all.get(k); if (m == null) continue; int n = 0; buf.clear();
             if (a != null) n = gather(a, k, n, minSize);
             if (b != null) n = gather(b, k, n, minSize);
             if (n == 0) continue;
-            buf.flip(); stream(inst); g.bindVao(m.vao); g.u1f(u(p, "uBox"), m.box ? 1f : 0f); g.u1f(u(p, "uWrap"), m.wrap ? 1f : 0f);
+            if (m.vao == 0) m.upload(inst); buf.flip(); stream(inst); g.bindVao(m.vao); g.u1f(u(p, "uBox"), m.box ? 1f : 0f); g.u1f(u(p, "uSuelta"), m.suelta ? 1f : 0f); g.u1f(u(p, "uWrap"), m.wrap ? 1f : 0f);
             g.drawElementsInst(GL.TRIANGLES, m.count, GL.USHORT, 0, n); drawn += n; calls++;
         }
     }

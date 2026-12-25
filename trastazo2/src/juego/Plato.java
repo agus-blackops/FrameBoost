@@ -12,6 +12,8 @@ import wallop.phys.*;
 public final class Plato implements World.Listener {
     public final World w = new World();
     public final Renderer r; public final Lote fijo = new Lote();
+    /** The scenery as it is before anything breaks, for the takes of older versions, which did not know what a broken wall was. */
+    public final Lote entero = new Lote(); final Roturas rot = new Roturas(this);
     public final ArrayList<Cosa> cosas = new ArrayList<>(); public final ArrayList<Actor> actores = new ArrayList<>();
     public final Chispas fx = new Chispas();
     public final Espectaculo esp = new Espectaculo();
@@ -53,9 +55,9 @@ public final class Plato implements World.Listener {
     /** Fixed piece. solid: people and things collide with it. */
     public Trozo pieza(Mesh m, float x, float y, float z, float sx, float sy, float sz, int mat, int sup, boolean solid) { return pieza(m, x, y, z, 0, 0, 0, sx, sy, sz, mat, sup, solid); }
     public Trozo pieza(Mesh m, float x, float y, float z, float pitch, float yaw, float roll, float sx, float sy, float sz, int mat, int sup, boolean solid) {
-        Trozo t = new Trozo(m, 0, 0, 0, sx, sy, sz, mat); V p = lugar(x, y, z); Q q = new Q().mul(oq, new Q().euler(pitch, yaw, roll)); t.x = p.x; t.y = p.y; t.z = p.z; t.q.set(q); pend.add(t);
+        Trozo t = new Trozo(m, 0, 0, 0, sx, sy, sz, mat); V p = lugar(x, y, z); Q q = new Q().mul(oq, new Q().euler(pitch, yaw, roll)); t.x = p.x; t.y = p.y; t.z = p.z; t.q.set(q); t.adorno = !solid; pend.add(t);
         if (solid) {
-            Shape s; if (m == Mallas.CUNA) s = Shape.hull(Hull.wedge(sx, sy, sz)); else if (m == Mallas.TEJADO) s = Shape.hull(new Hull(new float[]{-sx, -sy, -sz, sx, -sy, -sz, sx, -sy, sz, -sx, -sy, sz, -sx, sy, 0, sx, sy, 0}, new int[][]{{0, 1, 2, 3}, {0, 4, 5, 1}, {4, 3, 2, 5}, {0, 3, 4}, {1, 5, 2}}));
+            Shape s; if (m == Mallas.CUNA) s = Shape.hull(Hull.wedge(sx, sy, sz)); else if (m == Mallas.TEJADO) s = Shape.hull(tejado(sx, sy, sz));
             else if (m == Mallas.CILINDRO || m == Mallas.BARRIL || m == Mallas.TRONCO || m == Mallas.CACTUS || m == Mallas.TUBO) s = Shape.hull(Hull.prism(10, Math.max(sx, .05f), Math.max(sx * (m == Mallas.TRONCO ? .72f : 1f), .05f), sy)); else if (m == Mallas.ESFERA || m == Mallas.PENA || m == Mallas.PENA2 || m == Mallas.COPA) s = Shape.sphere(Math.min(sx, Math.min(sy, sz)) * .92f);
             else s = Shape.box(sx, sy, sz);
             s.surf(sup).bits(Atrezo.C_FIJO, -1); s.friction = .8f; s.bounce = .02f; Body b = new Body(Body.STATIC).add(s).at(p).turn(q); b.user = SUP; b.build(); w.add(b);
@@ -65,6 +67,19 @@ public final class Plato implements World.Listener {
     static final Object SUP = new Object();
     private final ArrayList<Trozo> pend = new ArrayList<>();
     public Trozo caja(float x, float y, float z, float sx, float sy, float sz, int mat, int sup) { return pieza(Mallas.CAJA, x, y, z, sx, sy, sz, mat, sup, true); }
+    /** Like caja(), but thin: a wall, a floor or a roof that breaks where it is hit. */
+    public Trozo fragil(String nombre, float x, float y, float z, float sx, float sy, float sz, int mat, int sup) { return fragil(nombre, x, y, z, 0, 0, 0, sx, sy, sz, mat, sup); }
+    public Trozo fragil(String nombre, float x, float y, float z, float pitch, float yaw, float roll, float sx, float sy, float sz, int mat, int sup) {
+        Q g = new Q(), q = new Q().mul(oq, new Q().euler(pitch, yaw, roll)); boolean suelo = sy <= sx && sy <= sz, lado = !suelo && sx < sz; if (suelo) g.axis(1, 0, 0, -1.5707964f); else if (lado) g.axis(0, 1, 0, 1.5707964f);     // which way the sheet lies in the box
+        float hx = lado ? sz : sx, hy = suelo ? sz : sy, hz = suelo ? sy : lado ? sx : sz; Panel a = new Panel(hx, hy, hz, new float[]{0, 0, hx, hy}, mat, veta(mat), lado, casilla(hx * hy)); Cosa c = rot.panel(a, lugar(x, y, z), new Q().mul(q, g), sup, nombre, suelo); Trozo t = new Trozo(Mallas.CAJA, 0, 0, 0, sx, sy, sz, mat); t.q.conj(g); c.add(t); return t;
+    }
+    /** Triangular wall under a gable roof: sx is its thickness. */
+    public Trozo hastial(String nombre, float x, float y, float z, float yaw, float sx, final float sy, final float sz, int mat, int sup) {
+        Trozo t = fragil(nombre, x, y, z, 0, yaw, 0, sx, sy, sz, mat, sup); t.m = Mallas.TEJADO; Cosa c = cosas.get(cosas.size() - 1); final float k = 1 / (float) Math.sqrt(1 / (sz * sz) + 1 / (4 * sy * sy)); c.panel.rompe(new Panel.Forma() { @Override public float d(float X, float Y) { return (1 - Math.abs(X) / sz - (Y + sy) / (2 * sy)) * k; } }, 0, 0); w.remove(c.b); c.b.shapes.clear(); c.b.add(Shape.hull(tejado(sx, sy, sz)).turn(t.q).surf(sup).bits(Atrezo.C_FIJO, -1)); c.b.build(); w.add(c.b); return t;
+    }
+    private static Hull tejado(float sx, float sy, float sz) { return new Hull(new float[]{-sx, -sy, -sz, sx, -sy, -sz, sx, -sy, sz, -sx, -sy, sz, -sx, sy, 0, sx, sy, 0}, new int[][]{{0, 1, 2, 3}, {0, 4, 5, 1}, {4, 3, 2, 5}, {0, 3, 4}, {1, 5, 2}}); }
+    private static boolean veta(int mat) { return mat == Mat.TABLA || mat == Mat.MADERA || mat == Mat.PAJA; }
+    private static float casilla(float area) { return area > 26 ? .15f : area > 12 ? .13f : .11f; }
     /** Only seen, not touched. */
     public Trozo adorno(Mesh m, float x, float y, float z, float sx, float sy, float sz, int mat) { return pieza(m, x, y, z, sx, sy, sz, mat, 0, false); }
     public void barrera(float x, float y, float z, float sx, float sy, float sz) { V p = lugar(x, y, z); Body b = new Body(Body.STATIC).add(Shape.box(sx, sy, sz).surf(Cosa.PIEDRA)).at(p).turn(oq); b.shapes.get(0).friction = 0; b.build(); w.add(b); }
@@ -74,10 +89,10 @@ public final class Plato implements World.Listener {
     public void muro(float x, float y, float z, float yaw, float largo, float alto, float grueso, int mat, int sup, int color, float[]... huecos) {
         float gx = ox, gy = oy, gz = oz, ga = oa; V p = lugar(x, y, z); en(p.x, p.y, p.z, ga + yaw);
         java.util.Arrays.sort(huecos, new java.util.Comparator<float[]>() { @Override public int compare(float[] a, float[] b) { return Float.compare(a[0], b[0]); } });
-        float u = 0; for (float[] h : huecos) { trozoMuro(u, h[0], 0, alto, largo, grueso, mat, sup, color); trozoMuro(h[0], h[1], 0, h[2], largo, grueso, mat, sup, color); trozoMuro(h[0], h[1], h[3], alto, largo, grueso, mat, sup, color); u = h[1]; }
-        trozoMuro(u, largo, 0, alto, largo, grueso, mat, sup, color); en(gx, gy, gz, ga);
+        ArrayList<float[]> l = new ArrayList<>(); float u = 0; for (float[] h : huecos) { trozoMuro(l, u, h[0], 0, alto, largo, alto); trozoMuro(l, h[0], h[1], 0, h[2], largo, alto); trozoMuro(l, h[0], h[1], h[3], alto, largo, alto); u = h[1]; } trozoMuro(l, u, largo, 0, alto, largo, alto);
+        float[] q = new float[l.size() * 4]; for (int i = 0; i < l.size(); i++) System.arraycopy(l.get(i), 0, q, i * 4, 4); Panel a = new Panel(largo * .5f, alto * .5f, grueso, q, mat, veta(mat), false, casilla(largo * alto * .25f)); Cosa c = rot.panel(a, lugar(0, alto * .5f, 0), oq, sup, "Pared", false); for (float[] e : l) c.add(new Trozo(Mallas.CAJA, e[0], e[1], 0, e[2], e[3], grueso, mat).col(color).bis(.012f)); en(gx, gy, gz, ga);
     }
-    private void trozoMuro(float u0, float u1, float v0, float v1, float largo, float g, int mat, int sup, int color) { if (u1 - u0 < .02f || v1 - v0 < .02f) return; caja((u0 + u1) * .5f - largo * .5f, (v0 + v1) * .5f, 0, (u1 - u0) * .5f, (v1 - v0) * .5f, g, mat, sup).col(color).bis(.012f); }
+    private static void trozoMuro(ArrayList<float[]> l, float u0, float u1, float v0, float v1, float largo, float alto) { if (u1 - u0 < .02f || v1 - v0 < .02f) return; l.add(new float[]{(u0 + u1) * .5f - largo * .5f, (v0 + v1) * .5f - alto * .5f, (u1 - u0) * .5f, (v1 - v0) * .5f}); }
 
     public Cosa pon(String id, float x, float y, float z, float yaw) { return pon(Atrezo.make(id), x, y, z, yaw); }
     /** Puts a prop with its base at height y. */
@@ -94,7 +109,7 @@ public final class Plato implements World.Listener {
 
     /** Finishes the set: joins the scenery and lets everything settle. */
     public void lista() {
-        Lote no = new Lote(); V z = new V(); Q i = new Q(); for (Trozo t : pend) t.draw(fijo, no, z, i); pend.clear();
+        Lote no = new Lote(); V z = new V(); Q i = new Q(); for (Trozo t : pend) t.draw(entero, no, z, i); for (Cosa c : cosas) if (c.panel != null) c.draw(entero, no, 1); rot.lista(pend); rot.amarra(); for (Trozo t : pend) t.draw(fijo, no, z, i); pend.clear();
         World.Listener l = w.listener; w.listener = null; for (Actor a : actores) a.cap.gravity = 0; for (int k = 0; k < 50; k++) w.step(1 / 60f); w.listener = l;
         for (Actor a : actores) { a.cap.gravity = 1; a.cap.setVel(0, 0, 0); a.cap.teleport(a.pos.x, a.pos.y + Actor.ALTO, a.pos.z); }        // people do not sink while things settle
         for (Cosa c : cosas) if (c.b.dynamic() && c.coche == null && c.b.speed() < .6f) { c.b.vx = c.b.vy = c.b.vz = c.b.wx = c.b.wy = c.b.wz = 0; }
@@ -111,6 +126,7 @@ public final class Plato implements World.Listener {
         for (int i = 0; i < vivos.size(); i++) vivos.get(i).paso(dt);
         w.step(dt);
         while (!cola.isEmpty()) { ArrayList<Runnable> q = new ArrayList<>(cola); cola.clear(); for (Runnable k : q) k.run(); }
+        rot.paso();
         if (yo != null) { yo.centro(V8); boolean suelto = yo.estado == Actor.MUNECO; for (Zona z : zonas) if (z.dentro(V8)) { esp.maximo("zona:" + z.id, 1); if (suelto) esp.maximo("cae:" + z.id, 1); if (z.id.equals("cartel") && yo.estado == Actor.COCHE) esp.maximo("cartel", 1); } }
         cosas(dt); esp.paso(dt); fx.update(dt);
         for (int i = flash.size() - 1; i >= 0; i--) if ((flash.get(i)[7] -= dt) <= 0) flash.remove(i);
@@ -123,8 +139,8 @@ public final class Plato implements World.Listener {
         int esc = 0;
         for (int i = cosas.size() - 1; i >= 0; i--) {
             Cosa c = cosas.get(i); Body b = c.b; if (c.muerta) { cosas.remove(i); continue; }
-            if (c.culpa > 0) c.culpa -= dt; if (c.escombro) esc++;
-            if (c.vida > 0) { c.vida -= dt; if (c.vida < .6f) c.encoge = Math.max(.01f, c.vida / .6f); if (c.vida <= 0) { quita(c); continue; } }
+            if (c.culpa > 0) c.culpa -= dt; if (c.escombro && c.vida > .6f) esc++;
+            if (c.vida > 0) { c.vida -= dt; if (c.vida < .6f && c.panel == null) c.encoge = Math.max(.01f, c.vida / .6f); if (c.vida <= 0) { if (c.panel != null) deshace(c); quita(c); continue; } }
             if (c.mecha > 0) { c.mecha -= dt; if (c.id.equals("dinamita") && az.nextInt(3) == 0) { V p = b.toWorld(.03f, .27f, 0, new V()); fx.chispas(p.x, p.y, p.z, 0, 1, 0, 2, 2.5f); } if (c.mecha <= 0) { revienta(c); continue; } }
             if (c.fuego > 0) { c.fuego -= dt; if (az.nextInt(3) == 0) fx.fuego(b.px, b.py, b.pz, .9f); if (c.fuego <= 0) { if (c.explosion > 0) revienta(c); else if (!c.fijo) romper(c, b.px, b.py, b.pz, 2); continue; } }
             if (b.oy > w.water && b.py <= w.water && b.vy < -1.5f) { fx.agua(b.px, w.water, b.pz, V.clamp(b.mass / 60f, .3f, 1.6f)); son("agua", b.pos(new V()), .7f, 1.1f); }
@@ -134,6 +150,8 @@ public final class Plato implements World.Listener {
         }
         if (esc > 170) for (Cosa c : cosas) if (c.escombro && c.vida > .6f) { c.vida = .6f; if (--esc <= 150) break; }
     }
+    /** Old pieces of wall go in a cloud of dust. */
+    private void deshace(Cosa c) { float[] q = c.panel.cajas(), k = polvo(c.sup); V v = new V(); for (int i = 0; i < Math.min(q.length, 24); i += 4) { c.b.toWorld(q[i] - c.despX, q[i + 1] - c.despY, 0, v); fx.polvo(v.x, v.y, v.z, .5f + q[i + 2] * .5f, k[0], k[1], k[2]); } }
     public void quita(Cosa c) { if (c.muerta) return; c.muerta = true; if (c.dentro != null) { Actor a = c.dentro; a.cae(0, 3, 0, 0, 0, 0); } if (c.coche != null) w.vehicles.remove(c.coche); w.remove(c.b); if (c.pista != null) c.pista.muere = rep.reloj; }
 
     // ------------------------------------------------------------------------------------ impacts ----
@@ -161,6 +179,10 @@ public final class Plato implements World.Listener {
 
     private void golpeDe(final Cosa c, World.Impact m, Body o, Cosa oc, Actor oa, int side) {
         if (c.muerta || c.aguante <= 0 || oc != null && oc.escombro && o.mass < 4) return;
+        if (c.panel != null) {
+            final float x = m.x, y = m.y, z = m.z, sp = m.speed; if (!c.fijo) { if (sp > c.aguante) despues(new Runnable() { @Override public void run() { if (!c.muerta) rot.choca(c, sp, x, y, z); } }); return; }
+            if (!m.cede || oa != null && oa.estado != Actor.MUNECO) return; final World.Impact n = new World.Impact(); n.x = x; n.y = y; n.z = z; n.speed = sp; final Body ob = o; final Cosa co = oc; final Actor ac = oa; despues(new Runnable() { @Override public void run() { rot.atraviesa(c, n, ob, co, ac); } }); return;
+        }
         float om = o.type == Body.STATIC || o.invM == 0 ? Math.max(400, c.b.mass) : o.mass; if (oa != null) om = Math.max(om, 45);
         if (oc != null && oc.blando) om *= .3f; golpeCosa(c, m.speed, m.x, m.y, m.z, om);
     }
@@ -172,7 +194,7 @@ public final class Plato implements World.Listener {
     }
 
     private void golpeA(final Actor a, World.Impact m, Shape mio, final Body o, final Cosa oc, Actor oa, int side) {
-        float sp = m.speed; float suave = o.user instanceof Cosa && ((Cosa) o.user).blando ? .25f : oc != null && oc.sup == Cosa.CRISTAL ? .45f : (oc == null && (oa == null) && (side > 0 ? m.b : m.a).surface == Cosa.PAJA ? .25f : 1f);
+        float sp = m.speed; float suave = o.user instanceof Cosa && ((Cosa) o.user).blando ? .25f : m.cede && oc != null && oc.panel != null ? .5f : oc != null && oc.sup == Cosa.CRISTAL ? .45f : (oc == null && (oa == null) && (side > 0 ? m.b : m.a).surface == Cosa.PAJA ? .25f : 1f);
         if (oc != null && oc.rebote > 0 && (side > 0 ? -m.ny : m.ny) > .5f && sp > 1.2f) { final float up = oc.rebote; final Cosa tr = oc; despues(new Runnable() { @Override public void run() { rebota(a, tr, up); } }); return; }
         if (a.estado == Actor.MUNECO) {
             if (a.mu == null) return; int h = -1; for (int i = 0; i < Esq.N; i++) if (a.mu.b[i] == mio.body) h = i; if (h < 0) return;
@@ -182,7 +204,7 @@ public final class Plato implements World.Listener {
             if (d > 4.6f && !a.roto[h] && t - a.tHueso > .12f) { a.roto[h] = true; a.tHueso = t; esp.hueso(a, h, m.x, m.y, m.z); son("crac", V9.set(m.x, m.y, m.z), .9f, .9f + az.nextFloat() * .3f); }
             if (a.jugador && d > 2) { tiembla(Math.min(.6f, d * .07f)); esp.trastazo(d, m.x, m.y, m.z); }
             if (d > 3 && t - a.tQuejido > .5f) { a.tQuejido = t; a.grito = .5f; son("ay", a.pos, .9f, a.voz); }
-            if (a.seco && d > 5.5f) sangra(a, m, side);
+            if (a.seco && d > 5.5f && !m.cede) sangra(a, m, side);
             return;
         }
         if (a.estado != Actor.PIE && a.estado != Actor.LEVANTA && a.estado != Actor.TREPA) return;
@@ -206,7 +228,7 @@ public final class Plato implements World.Listener {
     // ---------------------------------------------------------------------------- breaking things ----
 
     public void romper(Cosa c, float x, float y, float z, float fuerza) {
-        if (c.muerta) return; Body b = c.b; V v = new V(b.vx, b.vy, b.vz); boolean mia = c.culpa > 0; esp.roto(c, mia); Shape s0 = b.shapes.get(0); float hx = .2f, hy = .2f, hz = .2f; if (s0.type == Shape.HULL && s0.hull.hx > 0) { hx = s0.hull.hx; hy = s0.hull.hy; hz = s0.hull.hz; } else if (s0.type == Shape.HULL) { hx = hz = s0.hull.radius * .6f; hy = alto(s0.hull); } else hx = hy = hz = s0.r;
+        if (c.muerta) return; if (c.panel != null) { if (c.fijo) rot.explosion(c, x, y, z, fuerza * .08f); else rot.choca(c, 6 + fuerza, x, y, z); return; } Body b = c.b; V v = new V(b.vx, b.vy, b.vz); boolean mia = c.culpa > 0; esp.roto(c, mia); Shape s0 = b.shapes.get(0); float hx = .2f, hy = .2f, hz = .2f; if (s0.type == Shape.HULL && s0.hull.hx > 0) { hx = s0.hull.hx; hy = s0.hull.hy; hz = s0.hull.hz; } else if (s0.type == Shape.HULL) { hx = hz = s0.hull.radius * .6f; hy = alto(s0.hull); } else hx = hy = hz = s0.r;
         for (Shape s : b.shapes) if (s.type == Shape.HULL && s.hull.hx > 0) { hx = Math.max(hx, s.hull.hx); hy = Math.max(hy, s.hull.hy); hz = Math.max(hz, s.hull.hz); }
         Q q = b.rot(new Q()); V p = b.pos(new V()); w.wakeTouching(b); quita(c); Trozo base = c.t.get(0);
         if (c.sup == Cosa.CRISTAL && c.id.equals("cristal")) { cristales(p, q, hx, hy, x, y, z, v, base, c.culpa); return; }
@@ -215,15 +237,9 @@ public final class Plato implements World.Listener {
         if (c.sup == Cosa.PAJA) { fx.trozos(Chispas.PAJA, p.x, p.y, p.z, 40, 3f, .12f, .85f, .68f, .28f, p.y - .4f); fx.polvo(p.x, p.y, p.z, 1.4f, .85f, .72f, .38f); son("blando", p, 1f, 1f); return; }
         if (c.sup == Cosa.TELA) { fx.trozos(Chispas.PAPEL, p.x, p.y, p.z, 10, 2f, .06f, .7f, .55f, .35f, p.y - .3f); return; }
         if (c.sup == Cosa.PIEDRA) { fx.polvo(p.x, p.y, p.z, 1f, .6f, .5f, .42f); for (int i = 0; i < 6; i++) escombro(Mallas.PENA, p, q, az.nextFloat() * .2f - .1f, az.nextFloat() * .2f - .1f, az.nextFloat() * .2f - .1f, .07f, .06f, .06f, base, v, x, y, z, 2f, Cosa.PIEDRA, c.culpa); son("piedra", p, .9f, 1.3f); return; }
-        // wood: boards along its longest side, and splinters
-        int n = V9i(hx * hy * hz * 60); float[] L = {hx, hy, hz}; int ax = hx >= hy && hx >= hz ? 0 : (hy >= hz ? 1 : 2);
-        for (int i = 0; i < n; i++) {
-            float lx = (az.nextFloat() * 2 - 1) * hx * .8f, ly = (az.nextFloat() * 2 - 1) * hy * .8f, lz = (az.nextFloat() * 2 - 1) * hz * .8f, len = Math.max(.12f, L[ax] * (.35f + az.nextFloat() * .45f)); boolean cara = az.nextInt(3) > 0; float a = .05f + az.nextFloat() * .05f, e = .015f + az.nextFloat() * .012f;
-            float sx = ax == 0 ? len : (cara ? a : e), sy = ax == 1 ? len : (ax == 0 ? (cara ? a : e) : e), sz = ax == 2 ? len : (cara ? e : a); escombro(Mallas.CAJA, p, q, lx, ly, lz, sx, sy, sz, base, v, x, y, z, 2.2f + fuerza * .12f, Cosa.MADERA, c.culpa);
-        }
+        rot.madera(c, p, q, v, x, y, z, fuerza); if (c.id.equals("deposito")) { for (int i = 0; i < 4; i++) fx.agua(p.x + (az.nextFloat() - .5f) * 3, Math.max(piso(p), p.y - 4.5f) + .1f, p.z + (az.nextFloat() - .5f) * 3, 2.2f); fx.agua(p.x, p.y, p.z, 2.4f); son("agua", p, 1f, .7f); }
         fx.trozos(Chispas.ASTILLA, p.x, p.y, p.z, 14, 3.5f, .07f, .75f * base.r, .55f * base.g, .34f * base.b, p.y - hy); fx.polvo(p.x, p.y, p.z, .9f, .62f, .5f, .36f); son("romper", p, V.clamp(.4f + hx * hy * 2, .4f, 1f), .9f + az.nextFloat() * .25f); if (c.id.equals("piano")) son("piano", p, 1f, 1f);
     }
-    private static int V9i(float v) { return v < 5 ? 5 : (v > 13 ? 13 : (int) v); }
     float piso(V p) { World.Hit h = w.ray(p.x, p.y + .2f, p.z, 0, -1, 0, 6, Atrezo.C_FIJO, null); return h == null ? -50 : h.y; }
 
     /** One loose bit of rubble. */
@@ -259,7 +275,8 @@ public final class Plato implements World.Listener {
             if (c.explosion > 0) { if (c.mecha < 0 || c.mecha > .4f) c.mecha = .08f + d * .05f + az.nextFloat() * .1f; } else if (c.aguante > 0 && f > .3f && !c.escombro) { romper(c, x, y, z, 12 * f); continue; } else if (c.sup == Cosa.MADERA && f > .15f && c.fuego <= 0 && !c.escombro && az.nextInt(3) == 0) c.fuego = 3 + az.nextFloat() * 4;
             float s = Math.min(26f, 900f * k * f / (b.mass + 25)); b.wake(); b.vx += dx * s; b.vy += Math.max(dyy, .3f) * s; b.vz += dz * s; b.wx += az.nextFloat() * 8 - 4; b.wz += az.nextFloat() * 8 - 4;
         }
-        for (Body b : w.nearStatic(x, y, z, R * .8f, new ArrayList<Body>())) if (b.user instanceof Cosa) { Cosa c = (Cosa) b.user; if (mia) c.culpa = 6; if (c.aguante > 0 && c.explosion <= 0) romper(c, x, y, z, 10); }
+        for (Body b : w.nearStatic(x, y, z, R * .8f, new ArrayList<Body>())) if (b.user instanceof Cosa) { Cosa c = (Cosa) b.user; if (mia) c.culpa = 6; if (c.panel != null) rot.explosion(c, x, y, z, k); else if (c.aguante > 0 && c.explosion <= 0) romper(c, x, y, z, 10); }
+        rot.explosionAdornos(x, y, z, R * .5f);
     }
 
     // ----------------------------------------------------------------------------- things people do ----

@@ -25,7 +25,7 @@ import wallop.math.V;
  * camera on another day. It does not need the simulation, only the set of its film.
  */
 public final class Toma {
-    private static final int FIRMA = 0x54325431, VER = 1;
+    private static final int FIRMA = 0x54325431, VER = 2;        // 1: before walls could be broken
     public String esc = "", director = "pilar", actor = "Trasto"; public int claquetas, puntos;
     /** What happened in the whole take, with the names of Espectaculo. */
     public final LinkedHashMap<String, Float> datos = new LinkedHashMap<>();
@@ -35,7 +35,7 @@ public final class Toma {
     public int valor() { return puntos + claquetas * 1500; }
 
     /** The look of a prop: its pieces, and the wheels or the barrel that move apart. */
-    static final class Modelo { Trozo[] t; int ruedas; float[] at = {}; float radio; float[] rueda, llanta; Trozo[] tubo; float ty, tp; float[] luz; private float[] caja;
+    static final class Modelo { boolean muro; Trozo[] t; int ruedas; float[] at = {}; float radio; float[] rueda, llanta; Trozo[] tubo; float ty, tp; float[] luz; private float[] caja;
         /** Box around everything that cannot be seen through: from and to. */
         float[] caja() { if (caja != null) return caja; float[] b = {1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f}; V a = new V(); for (Trozo x : t) { if (x.glass) continue; for (int i = 0; i < 8; i++) { x.q.rot((i & 1) == 0 ? -x.sx : x.sx, (i & 2) == 0 ? -x.sy : x.sy, (i & 4) == 0 ? -x.sz : x.sz, a); b[0] = Math.min(b[0], a.x + x.x); b[1] = Math.min(b[1], a.y + x.y); b[2] = Math.min(b[2], a.z + x.z); b[3] = Math.max(b[3], a.x + x.x); b[4] = Math.max(b[4], a.y + x.y); b[5] = Math.max(b[5], a.z + x.z); } } return caja = b; } }
     static final class Objeto { Modelo m; float nace, muere; float[] d; int n; float[] giro; }
@@ -44,7 +44,7 @@ public final class Toma {
 
     /** Some seconds of film. Times go from 0 to dur; pico is the best moment. */
     public static final class Corte {
-        public float dur, pico, cuando; public int valor; final ArrayList<Objeto> objetos = new ArrayList<>(); final ArrayList<Persona> gente = new ArrayList<>(); final ArrayList<float[]> efectos = new ArrayList<>(); final ArrayList<Ruido> ruidos = new ArrayList<>(); float[][] centro = {};
+        public float dur, pico, cuando; public int valor; final ArrayList<Objeto> objetos = new ArrayList<>(); final ArrayList<Persona> gente = new ArrayList<>(); final ArrayList<float[]> efectos = new ArrayList<>(); final ArrayList<Ruido> ruidos = new ArrayList<>(); float[][] centro = {}; boolean vieja;
         private float ult = -1;
 
         /** Where the star is: its hips. */
@@ -61,7 +61,7 @@ public final class Toma {
         public void dibuja(Plato p, float t, Renderer r, Sonido son, float vol) {
             if (t < ult) ult = t; ArrayList<float[]> reg = p.fx.registro; p.fx.registro = null; for (float[] e : efectos) if (e[0] > ult && e[0] <= t) p.fx.repite(e, 1); p.fx.registro = reg;
             if (son != null) { V v = new V(); for (Ruido e : ruidos) if (e.t > ult && e.t <= t) son.toca(e.s, e.lugar ? v.set(e.x, e.y, e.z) : null, e.vol * vol, e.tono); } ult = t;
-            r.statics = p.fijo; r.env = p.env; r.begin(); V a = new V(), v = new V(); Q qa = new Q(), qb = new Q(), w = new Q(), e = new Q();
+            r.statics = vieja ? p.entero : p.fijo; r.env = p.env; r.begin(); V a = new V(), v = new V(); Q qa = new Q(), qb = new Q(), w = new Q(), e = new Q();
             for (Objeto q : objetos) {
                 if (t < q.nace || t > q.muere || q.n == 0) continue; float[] d = q.d; int lo = 0, hi = q.n - 1; while (lo < hi) { int m = (lo + hi + 1) / 2; if (d[m * 8] <= t) lo = m; else hi = m - 1; }
                 int o = lo * 8, f = Math.min(lo + 1, q.n - 1) * 8; float k = d[f] > d[o] ? V.clamp((t - d[o]) / (d[f] - d[o]), 0, 1) : 0; a.set(d[o + 1] + (d[f + 1] - d[o + 1]) * k, d[o + 2] + (d[f + 2] - d[o + 2]) * k, d[o + 3] + (d[f + 3] - d[o + 3]) * k); qa.set(d[o + 4], d[o + 5], d[o + 6], d[o + 7]); qb.set(d[f + 4], d[f + 5], d[f + 6], d[f + 7]); qa.nlerp(qb, k);
@@ -81,7 +81,7 @@ public final class Toma {
         /** foto: being inside a car also counts. */
         int estorba(float t, V a, V b, boolean foto) {
             int n = 0; Q q = new Q(); V p = new V(), d = new V(); float[] o = new float[3], v = new float[3]; for (Objeto x : objetos) {
-                if (t < x.nace || t > x.muere || x.n == 0) continue; int lo = 0, hi = x.n - 1; while (lo < hi) { int m = (lo + hi + 1) / 2; if (x.d[m * 8] <= t) lo = m; else hi = m - 1; } int i = lo * 8; float[] c = x.m.caja(); if (c[0] > c[3]) continue; float gr = Math.max(c[3] - c[0], Math.max(c[4] - c[1], c[5] - c[2])), lx = x.d[i + 1] - a.x, lz = x.d[i + 3] - a.z, bl = a.dist(b); if (lx * lx + lz * lz > (gr + bl) * (gr + bl)) continue;
+                if (t < x.nace || t > x.muere || x.n == 0) continue; int lo = 0, hi = x.n - 1; while (lo < hi) { int m = (lo + hi + 1) / 2; if (x.d[m * 8] <= t) lo = m; else hi = m - 1; } int i = lo * 8; if (x.m.muro) continue; float[] c = x.m.caja(); if (c[0] > c[3]) continue; float gr = Math.max(c[3] - c[0], Math.max(c[4] - c[1], c[5] - c[2])), lx = x.d[i + 1] - a.x, lz = x.d[i + 3] - a.z, bl = a.dist(b); if (lx * lx + lz * lz > (gr + bl) * (gr + bl)) continue;
                 q.set(-x.d[i + 4], -x.d[i + 5], -x.d[i + 6], x.d[i + 7]); q.rot(a.x - x.d[i + 1], a.y - x.d[i + 2], a.z - x.d[i + 3], p); q.rot(b.x - a.x, b.y - a.y, b.z - a.z, d); o[0] = p.x; o[1] = p.y; o[2] = p.z; v[0] = d.x; v[1] = d.y; v[2] = d.z; float k0 = 0, k1 = 1; boolean dentro = true; for (int k = 0; k < 3; k++) { if (o[k] < c[k] || o[k] > c[k + 3]) dentro = false; if (Math.abs(v[k]) < 1e-5f) { if (o[k] < c[k] || o[k] > c[k + 3]) k1 = -1; continue; } float e = (c[k] - o[k]) / v[k], f = (c[k + 3] - o[k]) / v[k]; k0 = Math.max(k0, Math.min(e, f)); k1 = Math.min(k1, Math.max(e, f)); }
                 if (!dentro && k0 <= k1 || dentro && foto && x.m.ruedas > 0) n++;
             }
@@ -139,19 +139,19 @@ public final class Toma {
         else { float s = (float) Math.sqrt(1 + c - a - b) * 2; q.w = (m[j + 4] - m[j + 1]) / s; q.x = (m[j + 2] + m[j + 8]) / s; q.y = (m[j + 6] + m[j + 9]) / s; q.z = s / 4; }
         float l = (float) Math.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w); q.x /= l; q.y /= l; q.z /= l; q.w /= l;
     }
-    private static void trozos(Trozo[] t, DataOutputStream o) throws IOException { o.writeShort(t.length); for (Trozo x : t) { o.writeUTF(x.m.name); o.writeByte(x.mat); o.writeBoolean(x.glass); for (float f : new float[]{x.x, x.y, x.z, x.sx, x.sy, x.sz, x.bev, x.q.x, x.q.y, x.q.z, x.q.w, x.r, x.g, x.b, x.a, x.tile, x.seed, x.glow, x.gloss}) o.writeFloat(f); } }
-    private static Trozo[] trozos(DataInputStream in) throws IOException { Trozo[] t = new Trozo[in.readUnsignedShort()]; for (int i = 0; i < t.length; i++) { Mesh m = malla(in.readUTF()); int mat = in.readByte(); boolean g = in.readBoolean(); float[] f = new float[19]; for (int k = 0; k < 19; k++) f[k] = in.readFloat(); Trozo x = t[i] = new Trozo(m, f[0], f[1], f[2], f[3], f[4], f[5], mat); x.bev = f[6]; x.q.set(f[7], f[8], f[9], f[10]); x.r = f[11]; x.g = f[12]; x.b = f[13]; x.a = f[14]; x.tile = f[15]; x.seed = f[16]; x.glow = f[17]; x.gloss = f[18]; x.glass = g; } return t; }
-    private static Mesh malla(String n) throws IOException { for (Mesh m : Mesh.all) if (m.name.equals(n)) return m; throw new IOException("malla " + n); }
+    private static void trozos(Trozo[] t, DataOutputStream o) throws IOException { o.writeShort(t.length); for (Trozo x : t) { o.writeUTF(x.m.name); o.writeByte(x.mat); o.writeBoolean(x.glass); for (float f : new float[]{x.x, x.y, x.z, x.sx, x.sy, x.sz, x.bev, x.q.x, x.q.y, x.q.z, x.q.w, x.r, x.g, x.b, x.a, x.tile, x.seed, x.glow, x.gloss}) o.writeFloat(f); o.writeInt(x.geo == null ? 0 : x.geo.b.length); if (x.geo != null) o.write(x.geo.b); } }
+    private static Trozo[] trozos(DataInputStream in, int ver) throws IOException { Trozo[] t = new Trozo[in.readUnsignedShort()]; for (int i = 0; i < t.length; i++) { Mesh m = malla(in.readUTF()); int mat = in.readByte(); boolean g = in.readBoolean(); float[] f = new float[19]; for (int k = 0; k < 19; k++) f[k] = in.readFloat(); Trozo x = t[i] = new Trozo(m, f[0], f[1], f[2], f[3], f[4], f[5], mat); x.bev = f[6]; x.q.set(f[7], f[8], f[9], f[10]); x.r = f[11]; x.g = f[12]; x.b = f[13]; x.a = f[14]; x.tile = f[15]; x.seed = f[16]; x.glow = f[17]; x.gloss = f[18]; x.glass = g; if (ver > 1) { int n = cuenta(in, 1 << 20); if (n > 0) { byte[] b = new byte[n]; in.readFully(b); x.geo = new Geo(b); } } } return t; }
+    private static Mesh malla(String n) throws IOException { Mesh m = Mesh.busca(n); if (m == null) throw new IOException("malla " + n); return m; }
     private static byte[] modelo(Modelo m) throws IOException {
-        ByteArrayOutputStream b = new ByteArrayOutputStream(); DataOutputStream o = new DataOutputStream(b); Sale s = new Sale(o); trozos(m.t, o); o.writeByte(m.ruedas); if (m.ruedas > 0) { s.floats(m.at); o.writeFloat(m.radio); s.floats(m.rueda); s.floats(m.llanta); } o.writeBoolean(m.tubo != null); if (m.tubo != null) { trozos(m.tubo, o); o.writeFloat(m.ty); o.writeFloat(m.tp); } s.floats(m.luz == null ? new float[0] : m.luz); return b.toByteArray();
+        ByteArrayOutputStream b = new ByteArrayOutputStream(); DataOutputStream o = new DataOutputStream(b); Sale s = new Sale(o); o.writeBoolean(m.muro); trozos(m.t, o); o.writeByte(m.ruedas); if (m.ruedas > 0) { s.floats(m.at); o.writeFloat(m.radio); s.floats(m.rueda); s.floats(m.llanta); } o.writeBoolean(m.tubo != null); if (m.tubo != null) { trozos(m.tubo, o); o.writeFloat(m.ty); o.writeFloat(m.tp); } s.floats(m.luz == null ? new float[0] : m.luz); return b.toByteArray();
     }
 
     static Toma lee(byte[] b) throws IOException {
-        DataInputStream c = new DataInputStream(new java.io.ByteArrayInputStream(b)); if (c.readInt() != FIRMA || c.readInt() != VER) throw new IOException("no es una toma"); DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(new InflaterInputStream(c), 1 << 16)); Toma t = new Toma(); t.esc = in.readUTF(); t.director = in.readUTF(); t.actor = in.readUTF(); t.claquetas = in.readInt(); t.puntos = in.readInt(); int n = cuenta(in, 9999); for (int i = 0; i < n; i++) t.datos.put(in.readUTF(), in.readFloat());
-        n = cuenta(in, 16); for (int i = 0; i < n; i++) t.cortes.add(corte(in)); return t;
+        DataInputStream c = new DataInputStream(new java.io.ByteArrayInputStream(b)); int ver; if (c.readInt() != FIRMA || (ver = c.readInt()) < 1 || ver > VER) throw new IOException("no es una toma"); DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(new InflaterInputStream(c), 1 << 16)); Toma t = new Toma(); t.esc = in.readUTF(); t.director = in.readUTF(); t.actor = in.readUTF(); t.claquetas = in.readInt(); t.puntos = in.readInt(); int n = cuenta(in, 9999); for (int i = 0; i < n; i++) t.datos.put(in.readUTF(), in.readFloat());
+        n = cuenta(in, 16); for (int i = 0; i < n; i++) t.cortes.add(corte(in, ver)); return t;
     }
-    private static Corte corte(DataInputStream in) throws IOException {
-        Corte k = new Corte(); k.dur = in.readFloat(); k.pico = in.readFloat(); k.cuando = in.readFloat(); k.valor = in.readInt(); Modelo[] mod = new Modelo[cuenta(in, 9999)]; for (int i = 0; i < mod.length; i++) { Modelo m = mod[i] = new Modelo(); m.t = trozos(in); m.ruedas = in.readByte(); if (m.ruedas > 0) { m.at = floats(in); m.radio = in.readFloat(); m.rueda = floats(in); m.llanta = floats(in); } if (in.readBoolean()) { m.tubo = trozos(in); m.ty = in.readFloat(); m.tp = in.readFloat(); } float[] l = floats(in); m.luz = l.length == 0 ? null : l; }
+    private static Corte corte(DataInputStream in, int ver) throws IOException {
+        Corte k = new Corte(); k.vieja = ver == 1; k.dur = in.readFloat(); k.pico = in.readFloat(); k.cuando = in.readFloat(); k.valor = in.readInt(); Modelo[] mod = new Modelo[cuenta(in, 9999)]; for (int i = 0; i < mod.length; i++) { Modelo m = mod[i] = new Modelo(); if (ver > 1) m.muro = in.readBoolean(); m.t = trozos(in, ver); m.ruedas = in.readByte(); if (m.ruedas > 0) { m.at = floats(in); m.radio = in.readFloat(); m.rueda = floats(in); m.llanta = floats(in); } if (in.readBoolean()) { m.tubo = trozos(in, ver); m.ty = in.readFloat(); m.tp = in.readFloat(); } float[] l = floats(in); m.luz = l.length == 0 ? null : l; }
         int n = cuenta(in, 99999); for (int i = 0; i < n; i++) { Objeto q = new Objeto(); int c = in.readInt(); if (c < 0 || c >= mod.length) throw new IOException("toma dañada"); q.m = mod[c]; q.nace = in.readFloat(); q.muere = in.readFloat(); q.n = cuenta(in, 99999); q.d = new float[q.n * 8]; for (int h = 0; h < 8; h++) { float e = h == 0 ? 1000 : (h < 4 ? 2000 : 16384); int[] v = enteros(in, q.n); for (int f = 0; f < q.n; f++) q.d[f * 8 + h] = v[f] / e; } rueda(q); k.objetos.add(q); }
         n = cuenta(in, 999); for (int i = 0; i < n; i++) {
             Persona q = new Persona(); q.estrella = in.readBoolean(); q.piel = new String[cuenta(in, 20)]; for (int h = 0; h < q.piel.length; h++) q.piel[h] = in.readUTF(); q.pal = floats(in); q.dibujo = in.readInt(); int m = cuenta(in, 99999); q.t = new float[m]; q.m = new float[m][204]; int[] v = enteros(in, m); for (int f = 0; f < m; f++) q.t[f] = v[f] / 1000f;

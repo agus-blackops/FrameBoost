@@ -6,7 +6,11 @@ import java.util.Random;
 /** Unit meshes built by code. Everything fits in -1..1 and is scaled by its instance. */
 public final class Mallas {
     private Mallas() { }
-    public static Mesh CAJA, ESFERA, CILINDRO, CONO, TRONCO, CUNA, TORO, ANILLO, RUEDA, PENA, PENA2, COPA, PALMA, CAPSULA, BARRIL, BOTELLA, CUPULA, CARTEL, HOJA, VELA, TEJADO, MEDIO, PINCHO, CACTUS, CORONA, CASCO, TUBO, BANCO;
+    public static Mesh CAJA, ESFERA, CILINDRO, CONO, TRONCO, CUNA, TORO, ANILLO, RUEDA, PENA, PENA2, COPA, PALMA, CAPSULA, BARRIL, BOTELLA, CUPULA, CARTEL, HOJA, VELA, TEJADO, MEDIO, PINCHO, CACTUS, CORONA, CASCO, TUBO, BANCO, DUELA;
+    /** End of a broken board (it sticks out towards +X from a flat base), and lumps of wall. */
+    public static final Mesh[] ASTILLA = new Mesh[4], LASCA = new Mesh[6];
+    /** How many there are; the ones made later are loose. */
+    static int FIJAS;
 
     private static final class B {
         final ArrayList<float[]> v = new ArrayList<>(); final ArrayList<int[]> t = new ArrayList<>();
@@ -194,6 +198,24 @@ public final class Mallas {
         b.smooth(); return b.done("casco", false, false);
     }
 
+    private static Mesh astilla(int k) {
+        java.util.Random r = new java.util.Random(40 + k); B b = new B(); int n = 5; float[] y = new float[n + 1]; y[0] = -1; y[n] = 1; for (int i = 1; i < n; i++) y[i] = -1 + 2f * i / n + (r.nextFloat() - .5f) * .22f;
+        for (int i = 0; i < n; i++) { float L = i % 2 == k % 2 ? .35f + .65f * r.nextFloat() : -.75f + .8f * r.nextFloat(), m = y[i] + (y[i + 1] - y[i]) * (.25f + .5f * r.nextFloat()), z = (r.nextFloat() - .5f) * 1.2f; float[] e0 = {L, m, z + .22f}, e1 = {L, m, z - .22f}, a = {-1, y[i], 1}, c = {-1, y[i + 1], 1}, d = {-1, y[i + 1], -1}, f = {-1, y[i], -1};
+            b.flat(a, e0, c); b.flat4(c, e0, e1, d); b.flat(d, e1, f); b.flat4(f, e1, e0, a); }
+        return b.done("astilla" + k, false, false);
+    }
+    /** Stone, brick or mud broken off a wall: a crooked slab. */
+    private static Mesh lasca(int k) {
+        java.util.Random r = new java.util.Random(70 + k); B b = new B(); int n = 5 + k % 3; float[][] f = new float[n][], g = new float[n][]; for (int i = 0; i < n; i++) { double a = (i + r.nextDouble() * .7) * 6.2832 / n; float q = .72f + .28f * r.nextFloat(), w = .7f + .3f * r.nextFloat(); f[i] = new float[]{(float) Math.cos(a) * q, (float) Math.sin(a) * q, 1}; g[i] = new float[]{(float) Math.cos(a + .1) * w, (float) Math.sin(a + .1) * w, -1}; }
+        for (int i = 0; i < n; i++) { int j = (i + 1) % n; b.flat(new float[]{0, 0, 1}, f[i], f[j]); b.flat(new float[]{0, 0, -1}, g[j], g[i]); b.flat4(f[i], g[i], g[j], f[j]); }
+        return b.done("lasca" + k, false, false);
+    }
+    /** One stave of a barrel: a bent board, long on Y, that bulges towards +Z. */
+    private static Mesh duela() {
+        B b = new B(); int n = 6; float[][][] q = new float[n + 1][][]; for (int i = 0; i <= n; i++) { float y = -1 + 2f * i / n, z = (1 - y * y) * 1.2f - .6f, w = .82f + .18f * (1 - y * y); q[i] = new float[][]{{-w, y, z + .4f}, {w, y, z + .4f}, {w, y, z - .4f}, {-w, y, z - .4f}}; }
+        for (int i = 0; i < n; i++) for (int k = 0; k < 4; k++) { int j = (k + 1) & 3; b.flat4(q[i][k], q[i][j], q[i + 1][j], q[i + 1][k]); } b.flat4(q[0][3], q[0][2], q[0][1], q[0][0]); b.flat4(q[n][0], q[n][1], q[n][2], q[n][3]); return b.done("duela", false, false);
+    }
+
     /** Builds all of them (no GPU needed). */
     public static void make() {
         if (CAJA != null) return;
@@ -215,6 +237,7 @@ public final class Mallas {
         BOTELLA = lathe("botella", 14, false, 0, -1, .9f, -1, 1, -.93f, 1, .10f, .85f, .32f, .38f, .52f, .34f, .92f, .44f, .93f, .44f, 1, 0, 1);
         CUPULA = lathe("cupula", 28, false, arc(10, 0, 90));
         CORONA = lathe("corona", 24, true, .82f, -1, 1, -1, 1, 1, .82f, 1, .82f, -1);
-        BANCO = CAJA;
+        BANCO = CAJA; DUELA = duela(); for (int i = 0; i < ASTILLA.length; i++) ASTILLA[i] = astilla(i); for (int i = 0; i < LASCA.length; i++) LASCA[i] = lasca(i);
+        FIJAS = Mesh.all.size();
     }
 }

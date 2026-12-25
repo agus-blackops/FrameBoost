@@ -40,6 +40,7 @@ final class GLAndroid extends GL {
     public void deleteBuffer(int b) { one[0] = b; GLES30.glDeleteBuffers(1, one, 0); }
     public int vao() { GLES30.glGenVertexArrays(1, one, 0); return one[0]; }
     public void bindVao(int v) { GLES30.glBindVertexArray(v); }
+    public void deleteVao(int v) { one[0] = v; GLES30.glDeleteVertexArrays(1, one, 0); }
     public void attrib(int i, int n, int t, boolean m, int s, int o) { GLES30.glVertexAttribPointer(i, n, t, m, s, o); }
     public void attribInt(int i, int n, int t, int s, int o) { GLES30.glVertexAttribIPointer(i, n, t, s, o); }
     public void enableAttrib(int i) { GLES30.glEnableVertexAttribArray(i); }

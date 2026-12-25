@@ -37,6 +37,7 @@ public final class @NAME@ extends GL {
     public void deleteBuffer(int b) { @CLS@.glDeleteBuffers(b); }
     public int vao() { return @CLS@.glGenVertexArrays(); }
     public void bindVao(int v) { @CLS@.glBindVertexArray(v); }
+    public void deleteVao(int v) { @CLS@.glDeleteVertexArrays(v); }
     public void attrib(int i, int n, int t, boolean m, int s, int o) { @CLS@.glVertexAttribPointer(i, n, t, m, s, (long) o); }
     public void attribInt(int i, int n, int t, int s, int o) { @CLS@.glVertexAttribIPointer(i, n, t, s, (long) o); }
     public void enableAttrib(int i) { @CLS@.glEnableVertexAttribArray(i); }

@@ -30,6 +30,9 @@ public final class Body {
     public boolean asleep;
     /** Glass and the like: hit faster than this it does not stop what hits it (0 = solid). The listener still hears of the impact. */
     public float fragile;
+    /** For walls: only what weighs this much gets through (a limb counts as the whole body), and what is really heavy needs half the speed. 0 = anything. */
+    public float fragileMin;
+    float cede(Shape o) { if (fragile <= 0f) return 1e9f; if (fragileMin <= 0f) return fragile; float m = o.body.mass; return o.group == 0 && m < fragileMin ? 1e9f : (m > 150f ? fragile * .55f : fragile); }
     float still;
     int sleepGroup, island, index = -1;
     World world;
@@ -109,6 +112,8 @@ public final class Body {
     public Q rot(Q o) { return o.set(qx, qy, qz, qw); }
     public V vel(V o) { return o.set(vx, vy, vz); }
     public float speed() { return (float) Math.sqrt(vx * vx + vy * vy + vz * vz); }
+    /** Box around it in the world: from and to. */
+    public float[] caja() { return new float[]{minX, minY, minZ, maxX, maxY, maxZ}; }
     /** Local direction to world. */
     public V dir(float x, float y, float z, V o) { return o.set(R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z); }
     public V toWorld(float x, float y, float z, V o) { dir(x, y, z, o); o.x += px; o.y += py; o.z += pz; return o; }

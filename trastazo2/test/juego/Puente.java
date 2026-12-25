@@ -5,6 +5,14 @@ import wallop.math.V;
 /** Lets the tests reach inside the game. */
 public final class Puente {
     public static void rueda(Juego j, Peliculas.Escena e) { j.rueda(e); }
+    // breaking things in a bare set (test/Rompe.java)
+    public static Actor estrella(Plato p, float x, float y, float z) { Actor a = new Actor(p, "trasto", x, y, z, 0); a.jugador = true; p.actores.add(a); p.yo = a; return a; }
+    public static void lanza(Actor a, float vx, float vy, float vz) { a.cae(vx, vy, vz, 0, 0, 0); }
+    public static void explota(Plato p, float x, float y, float z, float k) { p.explota(x, y, z, k, true); }
+    public static String cuenta(Plato p) { int m = 0, a = 0, e = 0, r = 0; for (Cosa c : p.cosas) { if (c.panel != null && c.fijo) m++; if (c.cuelga != null) a++; if (c.escombro) e++; if (c.id.equals("resto")) r++; } return m + " paredes, " + a + " adornos, " + e + " escombros, " + r + " restos grandes, " + p.cosas.size() + " cosas, " + Geo.cuantas() + " formas"; }
+    public static Cosa coche(Plato p, String id, int n) { for (Cosa c : p.cosas) if (c.id.equals(id) && n-- == 0) return c; return null; }
+    /** Cells of the walls that hang in the air, held by nothing: there must be none once things have settled. */
+    public static int vuelan(Plato p) { return p.rot.vuelan(); }
     /** How far above the floor everybody has their feet; the star first. */
     public static float[] alturas(Juego j) { java.util.ArrayList<Actor> l = new java.util.ArrayList<>(j.pl.actores); l.remove(j.pl.yo); l.add(0, j.pl.yo); float[] h = new float[l.size()]; for (int i = 0; i < h.length; i++) { Actor a = l.get(i); wallop.phys.World.Hit q = j.pl.w.ray(a.pos.x, a.pos.y + .9f, a.pos.z, 0, -1, 0, 9, Atrezo.C_FIJO | Atrezo.C_COSA, a); h[i] = q == null || a.estado != Actor.PIE ? 0 : a.pos.y - q.y; } return h; }
     public static void azar(Juego j, long n) { j.pl.az.setSeed(n * 7919); int k = 0; for (Actor a : j.pl.actores) a.az.setSeed(n * 104729 + k++); }

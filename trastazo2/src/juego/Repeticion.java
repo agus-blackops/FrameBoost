@@ -11,7 +11,7 @@ public final class Repeticion {
     static final float PASO = 1 / 30f, MAX = 22f; private static final int CAP = 660;
 
     /** Path of a prop: time, position, rotation. */
-    public static final class Pista { Cosa c; float[] d = new float[64]; int n, ini; float nace, muere = 1e9f, ult = -9; }
+    public static final class Pista { Cosa c; Trozo[] foto; float[] d = new float[64]; int n, ini; float nace, muere = 1e9f, ult = -9; }
     /** Path of a person: bones and face. */
     public static final class PistaA { Actor a; final float[] fin = new float[16]; float[][] m = new float[CAP][]; float[] t = new float[CAP]; int n; }
     private final ArrayList<Pista> pistas = new ArrayList<>(); private final ArrayList<PistaA> gente = new ArrayList<>(); private final ArrayList<float[]> efectos = new ArrayList<>();
@@ -42,12 +42,12 @@ public final class Repeticion {
     }
     /** Copies what happened between a and b so that it can live on its own. */
     private Toma.Corte corta(Plato p, float a, float b, float pico) {
-        Toma.Corte k = new Toma.Corte(); k.dur = b - a; k.pico = pico - a; k.cuando = a; java.util.IdentityHashMap<Cosa, Toma.Modelo> mod = new java.util.IdentityHashMap<>();
+        Toma.Corte k = new Toma.Corte(); k.dur = b - a; k.pico = pico - a; k.cuando = a; java.util.IdentityHashMap<Object, Toma.Modelo> mod = new java.util.IdentityHashMap<>();
         ArrayList<float[]> ce = new ArrayList<>(); for (float[] c : centro) if (c[0] > a - .05f && c[0] < b + .05f) ce.add(new float[]{c[0] - a, c[1], c[2], c[3]}); k.centro = ce.toArray(new float[0][]);
         for (Pista q : pistas) {
             if (q.n == 0 || q.nace > b || q.muere < a) continue; int n = Math.min(q.n, CAP), base = q.n > CAP ? q.n % CAP : 0, i0 = 0, i1 = n - 1; while (i0 + 1 < n && q.d[(base + i0 + 1) % CAP * 8] <= a) i0++; while (i1 > i0 && q.d[(base + i1 - 1) % CAP * 8] >= b) i1--;
             Toma.Objeto o = new Toma.Objeto(); o.nace = q.nace <= a ? -1 : q.nace - a; o.muere = q.muere >= b ? 1e6f : q.muere - a; o.n = i1 - i0 + 1; o.d = new float[o.n * 8]; for (int i = 0; i < o.n; i++) { System.arraycopy(q.d, (base + i0 + i) % CAP * 8, o.d, i * 8, 8); o.d[i * 8] = Math.max(-9, o.d[i * 8] - a); }
-            Toma.Modelo m = mod.get(q.c); if (m == null) { m = new Toma.Modelo(); Cosa c = q.c; m.t = copia(c.t); if (c.luzRadio > 0) m.luz = new float[]{c.luzR, c.luzG, c.luzB, c.luzRadio, c.luzY}; if (c.canon != null) { m.tubo = copia(c.tubo); m.ty = c.canon.yaw; m.tp = c.canon.pitch; } if (c.coche != null) { m.ruedas = c.coche.n; m.radio = c.coche.radius; m.rueda = c.rueda.clone(); m.llanta = c.llanta.clone(); m.at = new float[m.ruedas * 3]; for (int i = 0; i < m.ruedas; i++) { m.at[i * 3] = c.coche.at[i].x; m.at[i * 3 + 1] = c.coche.at[i].y - c.susp[i]; m.at[i * 3 + 2] = c.coche.at[i].z; } } mod.put(c, m); }
+            Object cual = q.foto != null ? q.foto : q.c; Toma.Modelo m = mod.get(cual); if (m == null) { m = new Toma.Modelo(); Cosa c = q.c; m.t = q.foto != null ? q.foto : copia(c.t); m.muro = c.panel != null && c.fijo || c.cuelga != null && c.fijo; if (c.luzRadio > 0) m.luz = new float[]{c.luzR, c.luzG, c.luzB, c.luzRadio, c.luzY}; if (c.canon != null) { m.tubo = copia(c.tubo); m.ty = c.canon.yaw; m.tp = c.canon.pitch; } if (c.coche != null) { m.ruedas = c.coche.n; m.radio = c.coche.radius; m.rueda = c.rueda.clone(); m.llanta = c.llanta.clone(); m.at = new float[m.ruedas * 3]; for (int i = 0; i < m.ruedas; i++) { m.at[i * 3] = c.coche.at[i].x; m.at[i * 3 + 1] = c.coche.at[i].y - c.susp[i]; m.at[i * 3 + 2] = c.coche.at[i].z; } } mod.put(cual, m); }
             o.m = m; Toma.rueda(o); k.objetos.add(o);
         }
         V s = new V(); int cerca = 0; for (int paso = 0; paso < 2; paso++) for (PistaA q : gente) {
@@ -74,6 +74,8 @@ public final class Repeticion {
         if (picoT >= 0 && reloj - picoT >= LUEGO) cierra(p); while (!ruidos.isEmpty() && ruidos.get(0).t < reloj - MAX) ruidos.remove(0);
         if (pistas.size() > 900) for (int i = 0; i < pistas.size(); i++) if (pistas.get(i).muere < reloj - MAX) { pistas.remove(i--); }
     }
+    /** It is about to look different: what has been recorded keeps the look it had. */
+    void cambia(Cosa c) { Pista q = c.pista; if (q == null || !graba) return; muestra(q, c, reloj); q.foto = copia(c.t); q.muere = reloj; Pista n = c.pista = new Pista(); n.c = c; n.nace = reloj; pistas.add(n); muestra(n, c, reloj); }
     private void muestra(Pista q, Cosa c, float t) { float[] d = hueco(q); int o = (q.n - 1) % CAP * 8; d[o] = t; d[o + 1] = c.b.px; d[o + 2] = c.b.py; d[o + 3] = c.b.pz; d[o + 4] = c.b.qx; d[o + 5] = c.b.qy; d[o + 6] = c.b.qz; d[o + 7] = c.b.qw; q.ult = t; }
     private void copia(Pista q, float t) { int p = (q.n - 1) % CAP * 8; float[] v = java.util.Arrays.copyOfRange(q.d, p, p + 8); float[] d = hueco(q); int o = (q.n - 1) % CAP * 8; System.arraycopy(v, 0, d, o, 8); d[o] = t; q.ult = t; }
     private float[] hueco(Pista q) { q.n++; int need = Math.min(q.n, CAP) * 8; if (need > q.d.length) q.d = java.util.Arrays.copyOf(q.d, Math.min(CAP * 8, q.d.length * 2)); return q.d; }
@@ -93,7 +95,7 @@ public final class Repeticion {
             if (t < q.nace || t > q.muere || q.n == 0) continue; int n = Math.min(q.n, CAP), lo = 0, hi = n - 1, base = q.n > CAP ? q.n % CAP : 0;
             while (lo < hi) { int m = (lo + hi + 1) / 2; if (q.d[(base + m) % CAP * 8] <= t) lo = m; else hi = m - 1; }
             int o = (base + lo) % CAP * 8, e = (base + Math.min(lo + 1, n - 1)) % CAP * 8; float[] d = q.d; float k = d[e] > d[o] ? V.clamp((t - d[o]) / (d[e] - d[o]), 0, 1) : 0;
-            a.set(d[o + 1] + (d[e + 1] - d[o + 1]) * k, d[o + 2] + (d[e + 2] - d[o + 2]) * k, d[o + 3] + (d[e + 3] - d[o + 3]) * k); qa.set(d[o + 4], d[o + 5], d[o + 6], d[o + 7]); qb.set(d[e + 4], d[e + 5], d[e + 6], d[e + 7]); qa.nlerp(qb, k); q.c.draw(r.dyn, r.glass, a, qa); if (q.c.luzRadio > 0) r.light(a.x, a.y + q.c.luzY, a.z, q.c.luzRadio, q.c.luzR, q.c.luzG, q.c.luzB);
+            a.set(d[o + 1] + (d[e + 1] - d[o + 1]) * k, d[o + 2] + (d[e + 2] - d[o + 2]) * k, d[o + 3] + (d[e + 3] - d[o + 3]) * k); qa.set(d[o + 4], d[o + 5], d[o + 6], d[o + 7]); qb.set(d[e + 4], d[e + 5], d[e + 6], d[e + 7]); qa.nlerp(qb, k); if (q.foto != null) q.c.draw(r.dyn, r.glass, a, qa, q.foto); else q.c.draw(r.dyn, r.glass, a, qa); if (q.c.luzRadio > 0) r.light(a.x, a.y + q.c.luzY, a.z, q.c.luzRadio, q.c.luzR, q.c.luzG, q.c.luzB);
         }
         for (PistaA q : gente) {
             int n = Math.min(q.n, CAP), lo = 0, hi = n - 1, base = q.n > CAP ? q.n % CAP : 0; if (n == 0) continue; while (lo < hi) { int m = (lo + hi + 1) / 2; if (q.t[(base + m) % CAP] <= t) lo = m; else hi = m - 1; }

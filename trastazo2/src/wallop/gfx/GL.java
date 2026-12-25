@@ -41,6 +41,7 @@ public abstract class GL {
     public abstract void deleteBuffer(int b);
     public abstract int vao();
     public abstract void bindVao(int v);
+    public abstract void deleteVao(int v);
     public abstract void attrib(int i, int size, int type, boolean norm, int stride, int off);
     public abstract void attribInt(int i, int size, int type, int stride, int off);
     public abstract void enableAttrib(int i);

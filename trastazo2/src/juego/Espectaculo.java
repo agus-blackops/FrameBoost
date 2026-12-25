@@ -47,6 +47,9 @@ public final class Espectaculo {
     // --------------------------------------------------------------------------- what counts ----
 
     void roto(Cosa c, boolean mia) { if (!mia || c.escombro) return; mas("roto:" + c.id, 1); if (c.id.equals("cristal")) { suma("cristales", "¡Cristal!", c.puntos, c.b.pos(new V())); if (pl.yo != null && pl.yo.centro(new V()).dist(c.b.pos(new V())) < 1.9f) suma("atraviesa", "¡A través del cristal!", 140, c.b.pos(new V())); } else if (c.puntos > 0) suma("rotos", c.nombre.length() > 0 ? c.nombre + " a la basura" : "Destrozo", c.puntos, c.b.pos(new V())); }
+    /** Somebody has gone through a wall and left their outline in it. */
+    void silueta(Actor a, String que, boolean mia) { V c = a.centro(new V()); if (a.jugador) { mas("boquetes", 1); suma("silueta", "¡Silueta de Trasto!", 260, c); } else if (mia) suma("silueta", "¡Silueta de " + a.ficha.nombre.toLowerCase() + "!", 170, c); }
+    void boquete(String que, float x, float y, float z) { suma("boquetes", "¡Boquete!", 70, new V(x, y, z)); }
     void explosion(V p, boolean mia) { if (mia) suma("explosiones", "¡Explosión!", 160, p); if (pl.yo != null) { float d = pl.yo.centro(new V()).dist(p); if (d > 5 && d < 10 && pl.yo.estado != Actor.MUNECO) suma("pelos", "¡Por los pelos!", 120, pl.yo.pos); } }
     void volado(Actor a, boolean mia) { if (mia) suma("figurantes", "¡" + a.ficha.nombre + " volando!", 130, a.pos); }
     void atropello(Actor a, Cosa c) { if (a.culpa > 0) suma("figurantes", c != null && c.coche != null ? "¡Atropello de mentira!" : "¡Figurante al suelo!", 120, a.pos); }

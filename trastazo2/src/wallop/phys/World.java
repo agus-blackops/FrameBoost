@@ -17,6 +17,8 @@ public final class World {
     public static final class Impact {
         public Shape a, b;
         public float x, y, z, nx, ny, nz, speed, impulse;
+        /** Something fragile gave way: it did not stop what hit it. */
+        public boolean cede;
     }
     public static final class Hit {
         public Body body; public Shape shape;
@@ -417,7 +419,7 @@ public final class World {
                 if (best >= 0) { int o = best * 6; p.jn = c.prev[o + 3]; p.j1 = c.prev[o + 4]; p.j2 = c.prev[o + 5]; c.prev[o + 3] = -1f; p.old = true; }
             }
             c.np = 0; c.broke = 0f;
-            if (a.fragile > 0f || b.fragile > 0f) { float sp = 0f; for (int k = 0; k < c.n; k++) sp = Math.max(sp, -c.p[k].vn0); float f = a.fragile > 0f ? a.fragile : b.fragile; if (sp > f) { c.broke = sp; for (int k = 0; k < c.n; k++) c.p[k].jn = c.p[k].j1 = c.p[k].j2 = 0f; c.solve = 0; continue; } }
+            if (a.fragile > 0f || b.fragile > 0f) { float sp = 0f; for (int k = 0; k < c.n; k++) sp = Math.max(sp, -c.p[k].vn0); float f = Math.min(a.cede(c.b), b.cede(c.a)); if (sp > f) { c.broke = sp; for (int k = 0; k < c.n; k++) c.p[k].jn = c.p[k].j1 = c.p[k].j2 = 0f; c.solve = 0; continue; } }
             c.solve = c.n;
         }
     }
@@ -510,7 +512,7 @@ public final class World {
             if (nImp == impacts.size()) impacts.add(new Impact());
             Impact m = impacts.get(nImp++);
             Contact.P p = c.p[bi];
-            m.a = c.a; m.b = c.b; m.x = p.x; m.y = p.y; m.z = p.z; m.nx = c.nx; m.ny = c.ny; m.nz = c.nz; m.speed = sp; m.impulse = imp;
+            m.a = c.a; m.b = c.b; m.x = p.x; m.y = p.y; m.z = p.z; m.nx = c.nx; m.ny = c.ny; m.nz = c.nz; m.speed = sp; m.impulse = imp; m.cede = c.broke > 0f;
         }
         for (int i = 0; i < nImp; i++) { Impact m = impacts.get(i); if (m.a.body.world == this && m.b.body.world == this) listener.impact(m); }
     }
@@ -783,4 +785,6 @@ public final class World {
         return out;
     }
     public ArrayList<Contact> contacts() { return cur; }
+    /** What does not move. */
+    public ArrayList<Body> fijos() { return statics; }
 }

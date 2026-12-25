@@ -30,6 +30,10 @@ public final class Cosa {
     public String nombre = "";
     public float luzR, luzG, luzB, luzRadio, luzY;
     float encoge = 1f;
+    /** Walls and what is left of them: the sheet that breaks, where its middle is in the body, how many times it has come apart, and who went through it last. */
+    public wallop.phys.Panel panel; float despX, despY, tRoto = -9; int veces; Object quien;
+    /** What hangs from walls: which one, and which of its cells hold it. */
+    int[][] cuelga; Cosa[] muros;
 
     public Cosa(String id, Body b) { this.id = id; this.b = b; b.user = this; }
     public Cosa add(Trozo... ts) { for (Trozo x : ts) t.add(x); return this; }
@@ -39,6 +43,8 @@ public final class Cosa {
     void draw(wallop.gfx.Lote s, wallop.gfx.Lote g, float k) {
         b.posAt(k, p); b.rotAt(k, q); draw(s, g, p, q);
     }
+    /** As it was before it changed. */
+    void draw(wallop.gfx.Lote s, wallop.gfx.Lote g, V p, Q q, Trozo[] foto) { for (Trozo x : foto) x.draw(s, g, p, q); if (coche != null) ruedas(s, p, q); }
     void draw(wallop.gfx.Lote s, wallop.gfx.Lote g, V p, Q q) {
         if (encoge < 1f) { for (Trozo x : t) { Trozo c = x.copy(); c.x *= encoge; c.y *= encoge; c.z *= encoge; c.sx *= encoge; c.sy *= encoge; c.sz *= encoge; c.draw(s, g, p, q); } return; }
         for (int i = 0; i < t.size(); i++) t.get(i).draw(s, g, p, q);

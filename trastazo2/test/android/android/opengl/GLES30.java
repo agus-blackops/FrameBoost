@@ -20,6 +20,7 @@ public class GLES30 {
     public static int glCreateShader(int a0) { return org.lwjgl.opengles.GLES30.glCreateShader(a0); }
     public static void glCullFace(int a0) { org.lwjgl.opengles.GLES30.glCullFace(a0); }
     public static void glDeleteBuffers(int a0, int[] a1, int a2) { for (int i = 0; i < a0; i++) org.lwjgl.opengles.GLES30.glDeleteBuffers(a1[a2 + i]); }
+    public static void glDeleteVertexArrays(int n, int[] a, int o) { for (int i = 0; i < n; i++) org.lwjgl.opengles.GLES30.glDeleteVertexArrays(a[o + i]); }
     public static void glDeleteFramebuffers(int a0, int[] a1, int a2) { for (int i = 0; i < a0; i++) org.lwjgl.opengles.GLES30.glDeleteFramebuffers(a1[a2 + i]); }
     public static void glDeleteRenderbuffers(int a0, int[] a1, int a2) { for (int i = 0; i < a0; i++) org.lwjgl.opengles.GLES30.glDeleteRenderbuffers(a1[a2 + i]); }
     public static void glDeleteShader(int a0) { org.lwjgl.opengles.GLES30.glDeleteShader(a0); }

@@ -123,7 +123,7 @@ public final class Rebote {
     /** Copies from the lists of instances what is big enough to matter. */
     private static int copia(Lote l, float[][] g, int n, float min, Mundo mu) {
         for (int k = 0; k < Mesh.all.size() && k < l.d.length; k++) {
-            if (l.n[k] == 0) continue; Mesh m = Mesh.all.get(k); int tipo = forma(m); if (tipo < 0) continue; float[] d = l.d[k]; int e = l.n[k] * Lote.F;
+            if (l.n[k] == 0) continue; Mesh m = Mesh.all.get(k); if (m == null) continue; float[] d = l.d[k]; int e = l.n[k] * Lote.F; if (m.suelta) { for (int o = 0; o < e; o += Lote.F) n = cajas(m.cajas, d, o, g, n, min); continue; } int tipo = forma(m); if (tipo < 0) continue;
             for (int o = 0; o < e; o += Lote.F) {
                 float sx = d[o + 8], sy = d[o + 9], sz = d[o + 10], glow = d[o + 18]; float a = Math.max(sx, Math.max(sy, sz)), c = sx + sy + sz - a - Math.min(sx, Math.min(sy, sz)); boolean chico = glow > 0 && c < .8f; if (chico && Math.abs(d[o]) < 60 && Math.abs(d[o + 2]) < 70) { float ar = 2 * (sx * sy + sy * sz + sz * sx) * glow * BRILLO; int trozos = Math.max(1, Math.min(12, (int) (a / .8f + .5f))); float qx = d[o + 4], qy = d[o + 5], qz = d[o + 6], qw = d[o + 7]; int ej = a == sx ? 0 : (a == sy ? 1 : 2);
                     float ux = ej == 0 ? 1 - 2 * (qy * qy + qz * qz) : ej == 1 ? 2 * (qx * qy - qw * qz) : 2 * (qx * qz + qw * qy), uy = ej == 0 ? 2 * (qx * qy + qw * qz) : ej == 1 ? 1 - 2 * (qx * qx + qz * qz) : 2 * (qy * qz - qw * qx), uz = ej == 0 ? 2 * (qx * qz - qw * qy) : ej == 1 ? 2 * (qy * qz + qw * qx) : 1 - 2 * (qx * qx + qy * qy);
@@ -135,6 +135,16 @@ public final class Rebote {
                 q[i] = d[o] + q[i + 6] * up; q[i + 1] = d[o + 1] + q[i + 7] * up; q[i + 2] = d[o + 2] + q[i + 8] * up; q[i + 12] = Math.max(sx, .01f); q[i + 13] = Math.max(sy, .01f); q[i + 14] = Math.max(sz, .01f); q[i + 15] = tipo;
                 int c4 = Math.max(0, Math.min(Mat.FILE.length - 1, (int) (d[o + 3] + .5f))) * 4; float t = MEDIA[c4 + 3]; for (int j = 0; j < 3; j++) { q[i + 16 + j] = Math.min(.9f, (float) Math.pow(MEDIA[c4 + j] * (1 - t + t * d[o + 12 + j]), .82)); q[i + 19 + j] = chico ? 0 : d[o + 12 + j] * glow * BRILLO; }
             }
+        }
+        return n;
+    }
+    /** The boxes that stand for a loose mesh. */
+    private static int cajas(float[] b, float[] d, int o, float[][] g, int n, float min) {
+        float x = d[o + 4], y = d[o + 5], z = d[o + 6], w = d[o + 7]; int c4 = Math.max(0, Math.min(Mat.FILE.length - 1, (int) (d[o + 3] + .5f))) * 4; float t = MEDIA[c4 + 3];
+        for (int k = 0; k < b.length; k += 6) {
+            if (Math.max(b[k + 3], Math.max(b[k + 4], b[k + 5])) < min) continue; if ((n + 1) * S > g[0].length) g[0] = java.util.Arrays.copyOf(g[0], g[0].length * 2); float[] q = g[0]; int i = n++ * S;
+            q[i + 3] = 1 - 2 * (y * y + z * z); q[i + 4] = 2 * (x * y + w * z); q[i + 5] = 2 * (x * z - w * y); q[i + 6] = 2 * (x * y - w * z); q[i + 7] = 1 - 2 * (x * x + z * z); q[i + 8] = 2 * (y * z + w * x); q[i + 9] = 2 * (x * z + w * y); q[i + 10] = 2 * (y * z - w * x); q[i + 11] = 1 - 2 * (x * x + y * y);
+            for (int j = 0; j < 3; j++) { q[i + j] = d[o + j] + q[i + 3 + j] * b[k] + q[i + 6 + j] * b[k + 1] + q[i + 9 + j] * b[k + 2]; q[i + 12 + j] = Math.max(b[k + 3 + j], .01f); q[i + 16 + j] = Math.min(.9f, (float) Math.pow(MEDIA[c4 + j] * (1 - t + t * d[o + 12 + j]), .82)); q[i + 19 + j] = 0; } q[i + 15] = 0;
         }
         return n;
     }

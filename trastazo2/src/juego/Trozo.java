@@ -8,7 +8,9 @@ import wallop.math.V;
 /** One visible piece of a prop or of the scenery: a mesh with its place, size and material. */
 public final class Trozo {
     public Mesh m; public float x, y, z, sx, sy, sz, bev; public Q q = new Q();
-    public int mat; public float r = 1, g = 1, b = 1, a = 1, tile, seed, glow, gloss; public boolean glass;
+    public int mat; public float r = 1, g = 1, b = 1, a = 1, tile, seed, glow, gloss; public boolean glass, adorno;
+    /** A shape made while playing, instead of the mesh. */
+    Geo geo;
 
     public Trozo(Mesh m, float x, float y, float z, float sx, float sy, float sz, int mat) { this.m = m; this.x = x; this.y = y; this.z = z; this.sx = sx; this.sy = sy; this.sz = sz; this.mat = mat; bev = Math.min(.02f, Math.min(sx, Math.min(sy, sz)) * .3f); }
     public Trozo col(float cr, float cg, float cb) { r = cr; g = cg; b = cb; return this; }
@@ -25,7 +27,11 @@ public final class Trozo {
     private static final V v = new V(); private static final Q t = new Q();
     void draw(Lote solid, Lote glassy, V p, Q o) {
         o.rot(x, y, z, v); t.mul(o, q);
-        (glass ? glassy : solid).add(m, p.x + v.x, p.y + v.y, p.z + v.z, t.x, t.y, t.z, t.w, sx, sy, sz, bev, mat, r, g, b, a, tile, seed, glow, gloss);
+        (glass ? glassy : solid).add(geo != null ? geo.malla() : m, p.x + v.x, p.y + v.y, p.z + v.z, t.x, t.y, t.z, t.w, sx, sy, sz, bev, mat, r, g, b, a, tile, seed, glow, gloss);
     }
-    Trozo copy() { Trozo c = new Trozo(m, x, y, z, sx, sy, sz, mat); c.bev = bev; c.q.set(q); c.r = r; c.g = g; c.b = b; c.a = a; c.tile = tile; c.seed = seed; c.glow = glow; c.gloss = gloss; c.glass = glass; return c; }
+    /** Box around it: from and to. */
+    float[] caja() { float[] o = new float[6]; V a = new V(); float ex = 0, ey = 0, ez = 0; for (int k = 0; k < 3; k++) { q.rot(k == 0 ? sx : 0, k == 1 ? sy : 0, k == 2 ? sz : 0, a); ex += Math.abs(a.x); ey += Math.abs(a.y); ez += Math.abs(a.z); } o[0] = x - ex; o[1] = y - ey; o[2] = z - ez; o[3] = x + ex; o[4] = y + ey; o[5] = z + ez; return o; }
+    /** Half size of it along the axes of a body. */
+    float[] ejes(wallop.phys.Body b) { float[] e = new float[3]; V a = new V(), l = new V(); for (int k = 0; k < 3; k++) { q.rot(k == 0 ? sx : 0, k == 1 ? sy : 0, k == 2 ? sz : 0, a); b.toLocal(a.x + b.px, a.y + b.py, a.z + b.pz, l); e[0] += Math.abs(l.x); e[1] += Math.abs(l.y); e[2] += Math.abs(l.z); } return e; }
+    Trozo copy() { Trozo c = new Trozo(m, x, y, z, sx, sy, sz, mat); c.geo = geo; c.bev = bev; c.q.set(q); c.r = r; c.g = g; c.b = b; c.a = a; c.tile = tile; c.seed = seed; c.glow = glow; c.gloss = gloss; c.glass = glass; return c; }
 }
