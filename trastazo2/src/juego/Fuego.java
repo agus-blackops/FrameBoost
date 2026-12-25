@@ -110,8 +110,8 @@ final class Fuego {
 
     void paso(float dt) {
         t += dt; vivas = 0; for (Hoja h : hojas) if (!h.c.muerta) vivas += h.vivas; for (Cosa c : arden) if (!c.escombro) vivas += 2;
-        for (int i = hojas.size() - 1; i >= 0; i--) { Hoja h = hojas.get(i); if (h.c.muerta) { hojas.remove(i); continue; } if (h.vivas > 0) arde(h, dt); if (h.sucia && t > h.vista) rehaz(h); if (h.vivas == 0 && !h.sucia || h.c.muerta) hojas.remove(h); }
-        for (int i = arden.size() - 1; i >= 0; i--) if (i < arden.size() && !cosa(arden.get(i), dt)) arden.remove(i);
+        for (int i = hojas.size() - 1; i >= 0; i--) { if (i >= hojas.size()) continue; Hoja h = hojas.get(i); if (h.c.muerta) { hojas.remove(h); continue; } if (h.vivas > 0) arde(h, dt); if (h.sucia && t > h.vista) rehaz(h); if (h.vivas == 0 && !h.sucia || h.c.muerta) hojas.remove(h); }
+        for (int i = arden.size() - 1; i >= 0; i--) { if (i >= arden.size()) continue; Cosa c = arden.get(i); if (!cosa(c, dt)) arden.remove(c); }        // breaking one can put out or take away others
         for (int i = charcos.size() - 1; i >= 0; i--) { float[] c = charcos.get(i); float a = c[3]; if ((c[3] -= dt) <= 0) { charcos.remove(i); continue; } if ((int) (a * 9) == (int) (c[3] * 9)) continue; double g = az() * 6.28; float r = c[4] * (float) Math.sqrt(az()); p.fx.llama(c[0] + r * (float) Math.cos(g), c[1] - .05f, c[2] + r * (float) Math.sin(g), .75f * Math.min(1, c[3] * .6f)); if (p.az.nextInt(3) == 0) foco(c[0], c[1] + .4f, c[2], 1.25f, .22f, c[5] > 0); }
         if (!hogueras.isEmpty() && (int) (t * 3) != (int) ((t - dt) * 3)) for (float[] c : hogueras) foco(c[0], c[1] + .45f, c[2], .95f, .5f, false);
         for (int i = 0; i < p.actores.size(); i++) persona(p.actores.get(i), dt);

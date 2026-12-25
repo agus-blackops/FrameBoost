@@ -182,10 +182,18 @@ public class Actor {
         if (h == null || pl.w.water > h.y + .9f) { if (pl.w.water > mu.b[0].py - .3f) { pl.sacaAgua(this); } else quieto = 0; return; }
         // is there room to stand?
         if (pl.w.ray(h.x, h.y + .1f, h.z, 0, 1, 0, 1.55f, Atrezo.C_FIJO, this) != null && tMuneco < 6f) { quieto = 0; mu.push(az.nextFloat() - .5f, .5f, az.nextFloat() - .5f); return; }
+        if (pl.w.ray(h.x, h.y + .1f, h.z, 0, 1, 0, 1.55f, Atrezo.C_FIJO, this) != null) hueco(h);
         mu.read(pose, 1f); bocaAbajo = mu.faceDown(); V d = V1; mu.b[Esq.CABEZA].pos(d).sub(mu.b[0].pos(V2)); if (!bocaAbajo) d.mul(-1); yaw = quiereYaw = (float) Math.atan2(-d.x, -d.z);
         for (int i = 0; i < Esq.N; i++) deQ[i].set(pose.local[i]); deQ[0].set(pose.world[0]); deP.set(pose.pos[0]); mezcla = 0f;
         mu.stop(); mu = null; pos.set(h.x, h.y, h.z); cap.at(h.x, h.y + ALTO, h.z); cap.setVel(0, 0, 0); cap.asleep = false; pl.w.add(cap); vel.set(0, 0, 0);
         estado = LEVANTA; tEstado = 0; quieto = 0; altoMax = pos.y; aire = 0; aturdido *= .5f; pl.enPie(this);
+    }
+    /** Moves the place to stand out of a hole that is too low, to the nearest side where a person fits. */
+    private void hueco(World.Hit h) {
+        for (float d = .9f; d < 2.8f; d += .6f) for (int i = 0; i < 8; i++) {
+            float a = i * .7854f, x = (float) Math.cos(a), z = (float) Math.sin(a); if (pl.w.ray(h.x, h.y + .45f, h.z, x, 0, z, d + .3f, Atrezo.C_FIJO, this) != null) continue;
+            if (pl.w.ray(h.x + x * d, h.y + .45f, h.z + z * d, 0, 1, 0, 1.5f, Atrezo.C_FIJO, this) != null) continue; h.x += x * d; h.z += z * d; h.y += .05f; return;
+        }
     }
     private void levantar(float dt) { float d = dLevanta(); mezcla = Math.min(1f, tEstado / .28f); quiere.set(0, 0, 0); cap.vx = cap.vz = 0; Body c = cap; c.gravity = 0; c.vy = 0; pos.set(c.px, c.py - ALTO, c.pz); if (tEstado > d) { estado = PIE; tEstado = 0; enSuelo = true; } }
 

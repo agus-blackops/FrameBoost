@@ -13,6 +13,9 @@ public final class Puente {
     public static Cosa coche(Plato p, String id, int n) { for (Cosa c : p.cosas) if (c.id.equals(id) && n-- == 0) return c; return null; }
     public static void graba(Plato p) { p.rep.monta = true; p.esp.activo = true; }
     public static void repite(Plato p, float t, wallop.gfx.Renderer r) { p.rep.empieza(p, t - .02f); p.rep.dibuja(p, t, r); p.rep.acaba(); }
+    /** The same, but having seen the second and a half before it: fire needs its time. */
+    public static void corre(Plato p, float t, wallop.gfx.Renderer r) { p.rep.empieza(p, t - 1.6f); for (float s = t - 1.6f; s < t; s += 1 / 30f) { p.rep.dibuja(p, s, r); p.fx.update(1 / 30f); } p.rep.dibuja(p, t, r); p.rep.acaba(); }
+    public static void corre(Toma t, int i, Plato p, float s, wallop.gfx.Renderer r) { Toma.Corte c = t.cortes.get(i); s = Math.max(.1f, Math.min(c.dur - .05f, s)); p.fx.clear(); c.empieza(Math.max(0, s - 1.6f)); for (float u = Math.max(0, s - 1.6f); u < s; u += 1 / 30f) { c.dibuja(p, u, r, null, 0); p.fx.update(1 / 30f); } c.dibuja(p, s, r, null, 0); }
     /** The best moment of the take, packed and opened again as from a film can. */
     public static Toma lata(Plato p) throws Exception { Toma t = new Toma(); t.esc = "oe1"; t.cortes.addAll(p.rep.acabada(p)); byte[] b = t.empaqueta(); System.out.println("  lata: " + b.length / 1024 + " KB, " + t.cortes.size() + " cortes"); return Toma.lee(b); }
     public static float cuando(Toma t, int i) { return t.cortes.get(i).cuando; } public static float dura(Toma t, int i) { return t.cortes.get(i).dur; }

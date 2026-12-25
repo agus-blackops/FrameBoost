@@ -19,12 +19,31 @@ aplicación y se instala al lado de la 1.2.
 
 ## Descargar
 
-* **Android 13 o superior:** [`publicar/Trastazo2-v2.3-Android.apk`](publicar/Trastazo2-v2.3-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
-* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.3-Windows-64bits.zip`](dist/Trastazo2-v2.3-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
+* **Android 13 o superior:** [`publicar/Trastazo2-v2.4-Android.apk`](publicar/Trastazo2-v2.4-Android.apk) (OpenGL ES 3.0 o superior, pantalla horizontal).
+* **Windows 10/11 (64 bits):** [`dist/Trastazo2-v2.4-Windows-64bits.zip`](dist/Trastazo2-v2.4-Windows-64bits.zip). Descomprime y abre `Trastazo2.exe`;
   lleva su propio Java, no hay que instalar nada. Necesita OpenGL 3.3.
-* **Linux y macOS:** [`dist/Trastazo2-v2.3-Linux-Mac.zip`](dist/Trastazo2-v2.3-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
+* **Linux y macOS:** [`dist/Trastazo2-v2.4-Linux-Mac.zip`](dist/Trastazo2-v2.4-Linux-Mac.zip). Descomprime y abre `./trastazo2.sh`. Necesita Java 8 o
   superior ([adoptium.net](https://adoptium.net)) y OpenGL 3.3. También sirve en Windows con `Trastazo2.bat`.
 * **Para publicarlo:** textos, portadas, vídeo y APK firmado en [`publicar/`](publicar/PUBLICAR.md).
+
+## Novedades de la 2.4: motor Wallop 2.3
+
+* **Fuego que se propaga:** la madera prende, el fuego sube, salta a lo que tiene al lado, ennegrece las paredes y se las come. Cuando
+  ya no queda quien sujete el tejado, el tejado se cae. El agua lo apaga.
+* **Gente en llamas (de mentira):** si Trasto o un figurante se acercan demasiado, echan a arder un rato y salen tiznados. Se apagan
+  solos, rodando por el suelo o con agua.
+* **Farol de aceite y cubo de agua:** uno se rompe y deja un charco ardiendo; el otro se vuelca y lo apaga. Están por los platós y en
+  el plató libre.
+* **Las tiendas de Neónida por dentro:** ocho locales con escaparate, muebles y estanterías. Se rompen los cristales, la fachada de
+  ladrillo, las marquesinas y todas las ventanas de los pisos de arriba.
+* **Murallas del castillo:** la pólvora les abre boquetes, y si un tramo se queda sin pie, se derrumba.
+* **Postes y mástiles:** se parten por donde les das. Sin sus postes, el porche se cae; un mástil cae entero, con sus velas y su cofa.
+* **Farolas y explosiones que dan sombra** en todas direcciones: cada fogonazo barre la calle con las sombras de lo que hay en medio.
+* **Una crítica nueva:** una bombera.
+
+![Lo nuevo de la 2.4](capturas/incendio.jpg)
+
+La partida, los trajes, las tomas y las películas de versiones anteriores siguen sirviendo.
 
 ## Novedades de la 2.3: motor Wallop 2.2
 
@@ -40,8 +59,6 @@ aplicación y se instala al lado de la 1.2.
 * **Arreglado:** nadie da un salto al empezar la escena (en la Luna eran más de dos metros).
 
 ![Lo nuevo de la 2.3](capturas/roturas.jpg)
-
-La partida, los trajes, las tomas y las películas de versiones anteriores siguen sirviendo.
 
 ## Novedades de la 2.2: motor Wallop 2
 
@@ -106,14 +123,14 @@ escenas otra vez. Las claquetas y los récords se conservan.
 F11 pone la pantalla completa y F3 enseña los fotogramas por segundo. También hay soporte para mando tipo Xbox (sin probar
 con uno real).
 
-## Motor Wallop 2.2
+## Motor Wallop 2.3
 
 Escrito para este juego, en Java, sin motores ni recursos de terceros (las letras Lilita One y Rubik son libres, licencia OFL).
 
 | Parte | Qué hace |
 |---|---|
-| Física | cuerpos rígidos 3D (cápsulas y poliedros convexos), subpasos, juntas con límites y músculos, vehículos que pierden ruedas, paneles que se rompen por casillas con cálculo de apoyos, islas que se duermen |
-| Gráficos | OpenGL ES 3 (Android) y OpenGL 3.3 (PC): materiales PBR, sombras en cascada, luz rebotada con una malla de sondas que se calcula en segundo plano, HDR, bloom, oclusión ambiental, agua con fondo, reflejos y espuma, humo y fuego simulados, cielo por código, manchas en el suelo |
+| Física | cuerpos rígidos 3D (cápsulas y poliedros convexos), subpasos, juntas con límites y músculos, vehículos que pierden ruedas, paneles que se rompen por casillas con cálculo de apoyos, postes, fuego que se propaga por zonas, islas que se duermen |
+| Gráficos | OpenGL ES 3 (Android) y OpenGL 3.3 (PC): materiales PBR, sombras en cascada, sombras de farolas y explosiones en todas direcciones, luz rebotada con una malla de sondas que se calcula en segundo plano, HDR, bloom, oclusión ambiental, agua con fondo, reflejos y espuma, humo y fuego simulados, cielo por código, manchas en el suelo |
 | Animación | andar y correr calculados desde la pisada, inercia entre movimientos, pies que se adaptan al suelo, manos y caras; paso de animado a muñeco y vuelta |
 | Sonido | mezclador propio con eco según las paredes, distancia, obstáculos y falta de aire, 53 efectos sintetizados y seis músicas por secuenciador |
 
@@ -140,7 +157,7 @@ bash test/carteles.sh carpeta     # rueda, estrena, proyecta y puntúa las cinco
 bash test/run.sh Menus carpeta 1280 720 ropa teclado directores parte   # fotos de las pantallas del estudio
 bash test/run.sh Rotas oeste     # rollos de película cortados o dañados: se rechazan sin romper el juego (después de carteles.sh)
 bash test/run.sh Oido            # nivel, silencios y saturación de cada sonido
-bash test/run.sh Rompe carpeta montar silueta bomba derrumbe cosas repite coche golpes metal fuego tejado libre   # fotos de todo lo que se rompe (JOPTS=-Dpc=true: con el OpenGL de PC)
+bash test/run.sh Rompe carpeta montar silueta bomba derrumbe cosas repite coche golpes metal fuego tejado libre incendio llamas postes tiendas cine sombras fogonazo   # fotos de todo lo que se rompe (JOPTS=-Dpc=true: con el OpenGL de PC)
 bash test/run.sh Paneles carpeta # paredes rotas sueltas, por materiales
 bash test/run.sh Quietos         # nadie salta al empezar una escena
 bash test/run.sh Sitios          # cómo suena cada sitio

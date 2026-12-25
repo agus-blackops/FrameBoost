@@ -32,7 +32,9 @@ public final class Body {
     public float fragile;
     /** For walls: only what weighs this much gets through (a limb counts as the whole body), and what is really heavy needs half the speed. 0 = anything. */
     public float fragileMin;
-    float cede(Shape o) { if (fragile <= 0f) return 1e9f; if (fragileMin <= 0f) return fragile; float m = o.body.mass; return o.group == 0 && m < fragileMin ? 1e9f : (m > 150f ? fragile * .55f : fragile); }
+    /** Too thick for a person to go through, however fast they come. */
+    public boolean recio;
+    float cede(Shape o) { if (fragile <= 0f || recio && o.group != 0) return 1e9f; if (fragileMin <= 0f) return fragile; float m = o.body.mass; return o.group == 0 && m < fragileMin ? 1e9f : (m > 150f ? fragile * .55f : fragile); }
     float still;
     int sleepGroup, island, index = -1;
     World world;

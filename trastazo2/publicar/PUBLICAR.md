@@ -6,11 +6,11 @@ Los pasos están escritos de memoria, sin poder abrir las dos webs: algún menú
 
 | Archivo | Para | Marca la casilla |
 |---|---|---|
-| `dist/Trastazo2-v2.3-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
-| `publicar/Trastazo2-v2.3-Android.apk` | Android 13 o superior | Android |
-| `dist/Trastazo2-v2.3-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
+| `dist/Trastazo2-v2.4-Windows-64bits.zip` | Windows 10/11 de 64 bits, con Java incluido | Windows |
+| `publicar/Trastazo2-v2.4-Android.apk` | Android 13 o superior | Android |
+| `dist/Trastazo2-v2.4-Linux-Mac.zip` | Linux y macOS (hace falta Java 8 o superior) | Linux, macOS |
 
-**No subas `dist/pruebas-v2.3-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
+**No subas `dist/pruebas-v2.4-Android.apk`**: es la copia de pruebas. **No compartas nunca `trastazo2.keystore` ni `clave.txt`.**
 
 ## Imágenes
 
@@ -71,7 +71,7 @@ Están en `publicar/shorts/`: verticales (1080x1920), a 60 imágenes por segundo
 1. Entra en <https://gamejolt.com/dashboard/games/add>.
 2. **Name:** `Trastazo 2` · **Genre:** Action · **Engine:** Other / propio.
 3. Pega la descripción y sube miniatura, cabecera, capturas y vídeo.
-4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.3.0` y sube los tres archivos.
+4. En **Packages**, crea uno (`Trastazo 2`), una *release* `2.4.0` y sube los tres archivos.
 5. **Maturity:** `Teen`. Al cuestionario: violencia de dibujos animados, leve; sangre leve y no realista (viene puesta y se quita en
    Ajustes); alcohol, solo referencias (botellas y un bar de decorado). Lo demás, no: violencia realista, gore, sexo, drogas, tabaco,
    palabrotas y apuestas (las mesas de póquer son muebles).
@@ -98,6 +98,7 @@ QUÉ TIENE
 - Estrena tus películas: elige título y cartel, míralas enteras y lee las notas y las reseñas.
 - Combos, taquilla y récords.
 - Paredes, tejados y casas enteras que se rompen por donde les das. Atraviesa una pared y deja tu silueta.
+- Fuego que se propaga de una casa a otra, y agua para apagarlo (si te da la gana).
 - Coches que se abollan y pierden piezas, un rover lunar y cañones en los que cabes tú.
 - Repetición a cámara lenta con cámaras de cine.
 - Plató libre: monta tu propio desastre con objetos y personajes.
@@ -131,6 +132,7 @@ FEATURES
 - Release your movies: pick a title and a poster, watch them in full and read the scores and reviews.
 - Combos, box office and records.
 - Walls, roofs and whole houses that break right where you hit them. Fly through a wall and leave your outline in it.
+- Fire that spreads from house to house, and water to put it out (if you feel like it).
 - Cars that dent and fall apart, a Moon rover and cannons you can fit inside.
 - Slow-motion replays with movie cameras.
 - Free set: build your own disaster with props and characters.
@@ -149,9 +151,41 @@ The game is in Spanish. Made with the help of AI.
 If something breaks, tell me in the comments, with your phone or graphics card model.
 ```
 
-## Texto de la actualización 2.3
+## Texto de la actualización 2.4
 
 Para el *devlog* de Itch.io y la publicación de Game Jolt. Si ya habías publicado una versión, cambia los tres archivos por los nuevos.
+
+```
+Trastazo 2.4: ¡fuego! (motor Wallop 2.3)
+
+- FUEGO QUE SE PROPAGA: la madera prende, sube por la pared, salta a la casa de al lado y el tejado acaba en el suelo.
+- AGUA QUE LO APAGA: cubos, el depósito del pueblo y el mar.
+- GENTE EN LLAMAS (de mentira): corre, rueda por el suelo o date un chapuzón.
+- TIENDAS DE NEÓNIDA con interior: ocho locales para entrar por la puerta o por el escaparate.
+- MURALLAS que se abren a base de pólvora.
+- POSTES Y MÁSTILES que se parten: tira el porche o tala el barco pirata.
+- LUZ: las farolas y las explosiones dan sombra en todas direcciones.
+- Dos objetos nuevos en el plató libre: farol de aceite y cubo de agua.
+
+Tu partida, tu ropa y tus películas sirven.
+```
+
+```
+Trastazo 2.4: fire! (Wallop 2.3 engine)
+
+- FIRE THAT SPREADS: wood catches, flames climb the wall, jump to the house next door and the roof ends up on the floor.
+- WATER PUTS IT OUT: buckets, the town's water tower and the sea.
+- PEOPLE ON FIRE (pretend!): run, roll on the ground or jump in the water.
+- NEON CITY SHOPS you can enter: eight of them, through the door or through the window.
+- CASTLE WALLS that gunpowder opens up.
+- POSTS AND MASTS that snap: bring down the porch or fell the pirate ship.
+- LIGHT: street lamps and explosions cast shadows in every direction.
+- Two new props on the free set: oil lantern and water bucket.
+
+Your save, outfits and movies still work.
+```
+
+## Texto de la actualización 2.3
 
 ```
 Trastazo 2.3: ¡a romperlo todo! (motor Wallop 2.2)
@@ -233,7 +267,7 @@ Your 2.0 save still works. To release a movie you need to shoot its scenes again
 ```
 
 Los nombres de las webs de notas son parodias. No los cambies por los reales ni uses sus logotipos: son marcas registradas.
-El tráiler (`Trastazo2-Trailer-v2.2.mp4`) está rodado con la 2.2 (todavía sin paredes rotas ni coches abollados) y enseña el vestuario, los directores, los carteles y las reseñas. Las portadas y el GIF son de la 2.0.
+El tráiler (`Trastazo2-Trailer-v2.2.mp4`) está rodado con la 2.2 (todavía sin paredes rotas, coches abollados ni incendios) y enseña el vestuario, los directores, los carteles y las reseñas. Las portadas y el GIF son de la 2.0.
 
 ## Antes de poner la página en público
 

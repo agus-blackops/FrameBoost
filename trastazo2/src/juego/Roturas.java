@@ -26,7 +26,7 @@ final class Roturas {
     private static final float GRUESO = .4f;
     /** A sheet that can be broken, standing at pos with its own axes turned by q. */
     Cosa panel(Panel a, V pos, Q q, int sup, String nombre, boolean suelo) {
-        Body b = new Body(Body.STATIC); for (int k = 0; k < a.piezas.length; k += 4) b.add(forma(a.piezas[k], a.piezas[k + 1], a.piezas[k + 2], a.piezas[k + 3], a.hz, sup, Atrezo.C_FIJO)); b.at(pos).turn(q); b.fragile = umbral(a.mat) + (suelo && a.mat != Mat.TELA ? 4.5f : 0) + (a.hz > GRUESO ? 8 : 0); b.fragileMin = 25; b.build();
+        Body b = new Body(Body.STATIC); for (int k = 0; k < a.piezas.length; k += 4) b.add(forma(a.piezas[k], a.piezas[k + 1], a.piezas[k + 2], a.piezas[k + 3], a.hz, sup, Atrezo.C_FIJO)); b.at(pos).turn(q); b.fragile = umbral(a.mat) + (suelo && a.mat != Mat.TELA ? 4.5f : 0) + (a.hz > GRUESO ? 8 : 0); b.fragileMin = 25; b.recio = a.hz > GRUESO; b.build();
         Cosa c = new Cosa("pared", b); c.panel = a; a.user = c; c.sup = sup; c.fijo = true; c.agarrable = false; c.aguante = b.fragile; c.puntos = 0; c.nombre = nombre; a.firme = new boolean[a.cel.length]; p.w.add(b); p.cosas.add(c); paneles.add(c); return c;
     }
     private static Shape forma(float x, float y, float hx, float hy, float hz, int sup, int cat) { Shape s = Shape.box(hx, hy, hz).at(x, y, 0).surf(sup).bits(cat, -1); s.friction = .8f; s.bounce = .02f; return s; }

@@ -76,6 +76,26 @@ arreglo del saltito al empezar cada escena.
 * **Medido** (sin tarjeta gráfica, `test/Coste.java`): un cuadro cuesta lo mismo que en la 2.2, dentro del ruido de la medida. Con cinco
   bombas seguidas, el paso de física sube a unos 5 ms en este equipo; en un móvil no se ha medido.
 
+## Wallop 2.3 (Trastazo 2.4)
+
+**Pedido por el usuario:** fuego que se propaga, más cosas que se rompen y sombras de farolas y explosiones. Quedan para después las
+telas de verdad, las olas que empujan y la gente más lista.
+
+* **Sombras en todas direcciones** (`Renderer.lamparas`, `Glsl.lampara`). Tres luces a la vez (una en calidad media, ninguna en baja)
+  tienen un cubo de seis caras de profundidad en una sola lámina. Una luz más importante le quita el sitio a la que menos se nota; los
+  fogonazos se redibujan al momento y las demás, por turnos. Las luces de fuego y explosiones viven en `Chispas`, así que también salen
+  en las repeticiones y en las películas.
+* **Fuego** (`Fuego`). Las paredes arden por zonas de medio metro. Una zona con calor 1 prende; mientras arde calienta a sus vecinas (más
+  a la de arriba), a las paredes y cosas que alcanzan sus llamas y a la gente. Al consumirse se quita del panel, y el cálculo de apoyos
+  de la 2.2 hace el resto: los tejados caen porque ya no hay pared. Hay un tope de zonas encendidas según la calidad de efectos. Sin aire
+  (la Luna) o bajo el agua no hay fuego. El agua deja las cosas mojadas un rato.
+* **Quemado** (`Panel.negro`). Cada casilla guarda lo negra que está y si le quedan brasas. Va con la forma de la pared, así que las
+  tomas lo recuerdan; las latas anteriores se leen igual.
+* **Postes** (`Plato.poste`, `Roturas.parte`). Un palo fijo que sujeta casillas de paneles. Al partirse, el pie se queda y el resto cae con
+  todo lo que lleva. Un techo que pierde más de la mitad de sus postes se suelta también de la pared en la que se apoyaba.
+* **Murallas.** Son paneles de 1,9 m de grueso en tramos de cinco metros. Cada tramo se sostiene solo: si pierde dos tercios de su pie, cae.
+* **Tiendas** (`Platos.local`). El bajo de cada edificio de Neónida es hueco; el resto sigue siendo macizo.
+
 ## Motor Wallop (Java, sin librerías de motor)
 
 | Parte | Qué hace |
