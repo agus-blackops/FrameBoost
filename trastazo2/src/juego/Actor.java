@@ -156,7 +156,7 @@ public class Actor {
     /** Hit by something: thrown in that direction. */
     public void golpea(float ix, float iy, float iz, float dano, Object quien) {
         if (ko && estado == MUNECO) { mu.push(ix * .4f, iy * .4f, iz * .4f); return; }
-        cae(ix, iy, iz, az.nextFloat() * 4 - 2, az.nextFloat() * 6 - 3, az.nextFloat() * 4 - 2); vida -= dano; if (!jugador && vida <= 0) ko = true;
+        cae(ix, iy, iz, az.nextFloat() * 4 - 2, az.nextFloat() * 6 - 3, az.nextFloat() * 4 - 2); vida -= zom && quien instanceof Figurante ? dano * .4f : dano; if (!jugador && vida <= 0) ko = true;
     }
 
     public final V palanca = new V(); public boolean encoge;          // air control
@@ -204,7 +204,7 @@ public class Actor {
 
     // --------------------------------------------------------------------------- hands and fists ----
 
-    public void pega(int cual) { if (estado != PIE || golpe >= 0 || mano != null) return; golpe = cual; tGolpe = 0; golpeado = false; if (cual == 4) { cap.vx += -Math.sin(yaw) * 1.6f; cap.vz += -Math.cos(yaw) * 1.6f; pl.son("grunido", pos, .8f, voz * (1f + az.nextFloat() * .2f)); return; } pl.son("aire", pos, .4f, 1f + az.nextFloat() * .2f); if (cual == 2) { cap.vx += -Math.sin(yaw) * 2.5f; cap.vz += -Math.cos(yaw) * 2.5f; } }
+    public void pega(int cual) { if (estado != PIE || golpe >= 0 || mano != null) return; golpe = cual; tGolpe = 0; golpeado = false; if (cual == 4) { float im = jugador ? 3.2f : 1.6f; cap.vx += -Math.sin(yaw) * im; cap.vz += -Math.cos(yaw) * im; pl.son("grunido", pos, .8f, voz * (1f + az.nextFloat() * .2f)); return; } pl.son("aire", pos, .4f, 1f + az.nextFloat() * .2f); if (cual == 2) { cap.vx += -Math.sin(yaw) * 2.5f; cap.vz += -Math.cos(yaw) * 2.5f; } }
     private final ArrayList<Body> cerca = new ArrayList<>();
     private void pega() {
         if (golpe == 4) { if (pl.inf != null) pl.inf.muerde(this); return; }

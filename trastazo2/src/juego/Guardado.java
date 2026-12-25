@@ -47,6 +47,9 @@ public final class Guardado {
     public int toma(String esc) { int n = (int) num("t." + esc, 0, 0, 9999) + 1; pon("t." + esc, n); return n; }
     public boolean abierta(int peli) { return todas() >= Peliculas.ABRE[peli]; }
     public boolean abierta(Peliculas.Escena e) { return e.num == 1 || claquetas(e.peli.escenas[e.num - 2].id) > 0; }
+    /** The furthest wave of the plague. */
+    public int oleada() { try { return Math.max(0, Integer.parseInt(p.getProperty("oleada", "0"))); } catch (NumberFormatException e) { return 0; } }
+    public void oleada(int n) { p.setProperty("oleada", "" + n); }
     public String ultima() { return p.getProperty("ultima", "oeste"); }
     public void ultima(String s) { p.setProperty("ultima", s); }
 }

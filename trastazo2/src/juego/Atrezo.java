@@ -17,12 +17,12 @@ public final class Atrezo {
 
     /** Catalogue for the free set: id, name, group. */
     public static final String[][] CATALOGO = {
-        {"caja", "Caja", "Madera"}, {"cajon", "Cajón grande", "Madera"}, {"barril", "Barril", "Madera"}, {"silla", "Silla", "Madera"}, {"mesa", "Mesa", "Madera"}, {"tablon", "Tablón", "Madera"}, {"valla", "Valla", "Madera"}, {"cofre", "Cofre", "Madera"}, {"piano", "Piano", "Madera"},
+        {"caja", "Caja", "Madera"}, {"cajon", "Cajón grande", "Madera"}, {"barril", "Barril", "Madera"}, {"silla", "Silla", "Madera"}, {"mesa", "Mesa", "Madera"}, {"tablon", "Tablón", "Madera"}, {"banco", "Banco", "Madera"}, {"valla", "Valla", "Madera"}, {"cofre", "Cofre", "Madera"}, {"piano", "Piano", "Madera"},
         {"heno", "Paca de heno", "Blando"}, {"colchon", "Colchón", "Blando"}, {"carton", "Cajas de cartón", "Blando"}, {"saco", "Saco", "Blando"}, {"trampolin", "Cama elástica", "Blando"},
-        {"cristal", "Cristal", "Romper"}, {"botella", "Botella", "Romper"}, {"maceta", "Maceta", "Romper"}, {"ladrillos", "Muro de ladrillo", "Romper"}, {"pared", "Pared de madera", "Romper"}, {"tapia", "Tapia de adobe", "Romper"}, {"farola", "Farola", "Romper"}, {"sandia", "Sandía", "Romper"}, {"nevera", "Nevera", "Romper"}, {"cubo", "Cubo de agua", "Romper"},
-        {"rojo", "Barril rojo", "¡Bum!"}, {"dinamita", "Dinamita", "¡Bum!"}, {"bombona", "Bombona", "¡Bum!"}, {"polvora", "Pólvora", "¡Bum!"}, {"farol", "Farol de aceite", "¡Bum!"},
+        {"cristal", "Cristal", "Romper"}, {"botella", "Botella", "Romper"}, {"maceta", "Maceta", "Romper"}, {"ladrillos", "Muro de ladrillo", "Romper"}, {"pared", "Pared de madera", "Romper"}, {"tapia", "Tapia de adobe", "Romper"}, {"farola", "Farola", "Romper"}, {"sandia", "Sandía", "Romper"}, {"nevera", "Nevera", "Romper"}, {"calabaza", "Calabaza", "Romper"}, {"buzon", "Buzón", "Romper"}, {"antidoto", "Antídoto", "Romper"}, {"cubo", "Cubo de agua", "Romper"},
+        {"rojo", "Barril rojo", "¡Bum!"}, {"dinamita", "Dinamita", "¡Bum!"}, {"bombona", "Bombona", "¡Bum!"}, {"polvora", "Pólvora", "¡Bum!"}, {"farol", "Farol de aceite", "¡Bum!"}, {"surtidor", "Surtidor", "¡Bum!"},
         {"coche", "Coche", "Motor"}, {"rover", "Rover lunar", "Motor"}, {"carreta", "Carreta", "Motor"}, {"canon", "Cañón humano", "Motor"},
-        {"bola", "Bola de acero", "Pesado"}, {"bidon", "Bidón", "Pesado"}, {"roca", "Roca", "Pesado"}, {"yunque", "Yunque", "Pesado"}, {"cono", "Cono", "Pesado"}, {"papelera", "Contenedor", "Pesado"},
+        {"bola", "Bola de acero", "Pesado"}, {"bidon", "Bidón", "Pesado"}, {"roca", "Roca", "Pesado"}, {"yunque", "Yunque", "Pesado"}, {"cono", "Cono", "Pesado"}, {"papelera", "Contenedor", "Pesado"}, {"lapida", "Lápida", "Pesado"},
     };
 
     private static Trozo T(wallop.gfx.Mesh m, float x, float y, float z, float sx, float sy, float sz, int mat) { return new Trozo(m, x, y, z, sx, sy, sz, mat); }

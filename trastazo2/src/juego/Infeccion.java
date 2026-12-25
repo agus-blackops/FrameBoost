@@ -18,7 +18,7 @@ public final class Infeccion {
     static final int SANO = 0, INCUBA = 1, ZOMBI = 2; private static final float AGUANTE = 4.2f;
     /** Somebody who lives here, whether or not there is a person on the set for them. */
     static final class Vecino {
-        String tipo; int semilla, estado; float x, z, xa, za, yaw, fase, casaX, casaZ, radio = 8, destX, destZ, espera, reloj, fuelle = AGUANTE, vel, ko, piensa, gime; boolean corre, fijo, mia; Figurante a; float[] pal; Object presa;
+        String tipo; int semilla, estado; float x, z, xa, za, yaw, fase, casaX, casaZ, radio = 8, destX, destZ, espera, reloj, fuelle = AGUANTE, vel, ko, piensa, gime; boolean corre, fijo, mia, bravo; Figurante a; float[] pal; Object presa;
         boolean mala() { return estado == ZOMBI; }
     }
     /** Steps that are missing to get to somebody, for every square; worked out a little at a time. */
@@ -36,10 +36,10 @@ public final class Infeccion {
     // ---------------------------------------------------------------------------- who is who ----
 
     /** Somebody who is already on the set. */
-    Vecino adopta(Figurante f) { for (Vecino v : todos) if (v.a == f) return v; Vecino v = new Vecino(); v.tipo = f.tipo; v.a = f; v.pal = f.dib.pal; v.x = v.xa = v.casaX = f.pos.x; v.z = v.za = v.casaZ = f.pos.z; v.radio = f.radio; v.fijo = true; v.vel = 1.6f + az.nextFloat() * .7f; f.vecino = v; todos.add(v); return v; }
+    Vecino adopta(Figurante f) { for (Vecino v : todos) if (v.a == f) return v; Vecino v = new Vecino(); v.tipo = f.tipo; v.a = f; v.pal = f.dib.pal; v.x = v.xa = v.casaX = f.pos.x; v.z = v.za = v.casaZ = f.pos.z; v.radio = f.radio; v.fijo = true; v.vel = p.abierto ? 1.6f + az.nextFloat() * .7f : 2.2f + az.nextFloat() * .8f; v.bravo = f.ficha.valiente && az.nextFloat() < .55f; f.vecino = v; todos.add(v); return v; }
     /** Everybody there is, from now on. */
     void adoptaTodos() { for (Actor a : p.actores) if (a instanceof Figurante) adopta((Figurante) a); }
-    private void puebla(Valle.Barrio[] bs) { int k = 0; for (Valle.Barrio b : bs) for (int i = 0; i < b.n; i++) { Vecino v = new Vecino(); v.tipo = b.tipos[i % b.tipos.length]; v.semilla = 1000 + k++ * 7; v.radio = b.r * .6f; v.vel = 1.6f + az.nextFloat() * .7f; float[] q = sitio(b.x, b.z, b.r); v.x = v.xa = v.casaX = q[0]; v.z = v.za = v.casaZ = q[1]; v.espera = az.nextFloat() * 5; v.yaw = az.nextFloat() * 6; v.pal = Reparto.ficha(v.tipo).color(new Random(v.semilla)); todos.add(v); } }
+    private void puebla(Valle.Barrio[] bs) { int k = 0; for (Valle.Barrio b : bs) for (int i = 0; i < b.n; i++) { Vecino v = new Vecino(); v.tipo = b.tipos[i % b.tipos.length]; v.semilla = 1000 + k++ * 7; v.radio = b.r * .6f; v.vel = 1.6f + az.nextFloat() * .7f; float[] q = sitio(b.x, b.z, b.r); v.x = v.xa = v.casaX = q[0]; v.z = v.za = v.casaZ = q[1]; v.espera = az.nextFloat() * 5; v.yaw = az.nextFloat() * 6; v.pal = Reparto.ficha(v.tipo).color(new Random(v.semilla)); v.bravo = Reparto.ficha(v.tipo).valiente && az.nextFloat() < .7f; todos.add(v); } }
     private float[] sitio(float x, float z, float r) { for (int i = 0; i < 40; i++) { double a = az.nextFloat() * 6.283; float d = r * (float) Math.sqrt(az.nextFloat()), X = x + (float) Math.cos(a) * d, Z = z + (float) Math.sin(a) * d; if (cabe(X, Z)) return new float[]{X, Z}; } return new float[]{x, z}; }
     /** The people of the valley. */
     void pueblo() { plano(); puebla(Valle.BARRIOS); for (Cosa c : p.cosas) if (c.id.equals("antidoto")) botes.add(new float[]{c.b.px, c.b.py, c.b.pz}); cuenta(); }
@@ -49,7 +49,7 @@ public final class Infeccion {
 
     /** Bitten: a few seconds of bad stomach and then up again, as one of them. */
     void infecta(Vecino v, float seg) {
-        if (v == null || v.estado != SANO || v.tipo.equals("marciano")) return; v.estado = INCUBA; v.reloj = seg; mordidos++; p.esp.mas("contagiados", 1); if (v.a != null) { v.a.pone("dolor", seg); v.a.miedo = 0; v.a.grito = .8f; p.son("grito", v.a.pos, .7f, v.a.voz); } cuenta();
+        if (v == null || v.estado != SANO) return; v.estado = INCUBA; v.reloj = seg; mordidos++; p.esp.mas("contagiados", 1); if (v.a != null) { v.a.pone("dolor", seg); v.a.miedo = 0; v.a.grito = .8f; p.son("grito", v.a.pos, .7f, v.a.voz); } cuenta();
     }
     private void convierte(Vecino v) { v.estado = ZOMBI; v.reloj = 0; v.presa = null; v.mia = false; if (v.a != null) { v.a.zom = true; v.a.vida = 22; v.a.ko = false; v.a.enemigo = false; v.a.miedo = 0; v.a.pone("quieto", 0); p.son("grunido", v.a.pos, .9f, v.a.voz * (.85f + az.nextFloat() * .2f)); } cuenta(); }
     /** Straight away, without waiting. */
@@ -73,6 +73,8 @@ public final class Infeccion {
         for (float[] b : botes) { boolean hay = false; for (Cosa c : p.cosas) if (!c.muerta && c.id.equals("antidoto") && Math.abs(c.b.px - b[0]) + Math.abs(c.b.pz - b[2]) < .8f) hay = true; if (!hay) p.pon("antidoto", b[0], b[1] - .14f, b[2], 0); }
         if (oleada > record) record = oleada; fase = 2; dice("Oleada " + oleada, donde, 5); p.son("sirena", null, .55f, 1);
     }
+    /** The nearest zombie, or whoever is about to become one. */
+    Vecino cercano(V c) { Vecino b = null; float bd = 1e9f; for (Vecino v : todos) { if (v.estado == SANO) continue; float d = (v.x - c.x) * (v.x - c.x) + (v.z - c.z) * (v.z - c.z); if (d < bd) { bd = d; b = v; } } return b; }
     private void ronda(float dt) {
         if (fase == 1 || fase == 3) { tFase -= dt; if (tFase <= 0) lanza(); return; }
         if (fase == 2) {
@@ -103,7 +105,7 @@ public final class Infeccion {
     private void reparte() {
         int tope = p.r.quality == 0 ? 12 : p.r.quality == 1 ? 18 : 24, n = 0; V c = p.yo.pos; for (Vecino v : todos) if (v.a != null) n++;
         for (Vecino v : todos) { if (v.a == null || v.fijo) continue; float d = v.a.pos.distXZ(c); if (d > 54 || d > 40 && n > tope || v.a.pos.y < -15) { if (p.yo.llevaA == v.a) continue; if (v.a.ko && v.estado != SANO) cura(v, false); p.actores.remove(v.a); v.a.quita(); v.a.vecino = null; v.a = null; n--; } }
-        while (n < tope) { Vecino b = null; float bd = 44; for (Vecino v : todos) if (v.a == null) { float d = (float) Math.hypot(v.x - c.x, v.z - c.z) - (v.estado != SANO ? 6 : 0); if (d < bd) { bd = d; b = v; } } if (b == null) break; n++; encarna(b); }
+        for (int k = p.t < 1 ? 99 : 3; n < tope && k > 0; k--) { Vecino b = null; float bd = 44; for (Vecino v : todos) if (v.a == null) { float d = (float) Math.hypot(v.x - c.x, v.z - c.z) - (v.estado != SANO ? 6 : 0); if (d < bd) { bd = d; b = v; } } if (b == null) break; n++; encarna(b); }
     }
     private void encarna(Vecino v) {
         float y0 = suelo(v.x, v.z); World.Hit h = p.w.ray(v.x, y0 + 2.2f, v.z, 0, -1, 0, 5, Atrezo.C_FIJO, null); float y = h == null ? y0 : h.y; Figurante a = new Figurante(p, v.tipo, v.x, y + .03f, v.z, v.yaw); System.arraycopy(v.pal, 0, a.dib.pal, 0, Math.min(v.pal.length, a.dib.pal.length)); a.casa.set(v.casaX, 0, v.casaZ); a.radio = v.radio; a.vecino = v; a.destino.set(v.destX, 0, v.destZ); a.espera = v.espera; v.a = a; v.xa = v.x; v.za = v.z; if (v.estado == ZOMBI) { a.zom = true; a.zombi = 1; a.vida = 22; } else if (v.estado == INCUBA) { a.zombi = .4f; a.pone("dolor", v.reloj); } p.actores.add(a);
@@ -127,13 +129,13 @@ public final class Infeccion {
         if (rumbo(aSanos, f.pos.x, f.pos.z, true, D)) f.camina(D.x, D.z, vel, dt, false); else { if (f.pos.distXZ(f.destino) < 1 || v.espera <= 0) { v.espera = 6; float[] q = sitio(v.x, v.z, 9); f.destino.set(q[0], 0, q[1]); } v.espera -= dt; f.camina(f.destino.x, f.destino.z, vel * .7f, dt, false); }
     }
     /** Whoever is worth biting. */
-    private boolean presa(Actor a) { if (a.zom || a.ko || a.estado == Actor.CANON || a.pos.y < -10) return false; if (a == p.yo) return !yoZombi && !p.paz; return a instanceof Figurante && ((Figurante) a).vecino != null && ((Figurante) a).vecino.estado == SANO && ((Figurante) a).vecino.reloj < 4 && !a.tipo.equals("marciano"); }
+    private boolean presa(Actor a) { if (a.zom || a.ko || a.estado == Actor.CANON || a.pos.y < -10) return false; if (a == p.yo) return !yoZombi && !p.paz; return a instanceof Figurante && ((Figurante) a).vecino != null && ((Figurante) a).vecino.estado == SANO && ((Figurante) a).vecino.reloj < 4; }
     private boolean ve(Actor a, Actor b) { V c = b.centro(D); float x = c.x - a.pos.x, y = c.y - a.pos.y - 1.4f, z = c.z - a.pos.z, l = (float) Math.sqrt(x * x + y * y + z * z) + 1e-3f; return p.w.ray(a.pos.x, a.pos.y + 1.4f, a.pos.z, x / l, y / l, z / l, l, Atrezo.C_FIJO, a) == null; }
 
     private boolean sano(Figurante f, Vecino v, float dt) {
-        v.piensa -= dt; if (v.piensa <= 0) { v.piensa = .18f + az.nextFloat() * .1f; Actor b = null; float bd = 12; for (Actor a : p.actores) { if (!a.zom || a.ko || a == f) continue; float d = a.pos.distXZ(f.pos); if (d < bd && (d < 5 || ve(f, a))) { bd = d; b = a; } } v.presa = b; }
+        v.piensa -= dt; if (v.piensa <= 0) { v.piensa = .18f + az.nextFloat() * .1f; Actor b = null; float bd = 12; for (Actor a : p.actores) { if (!a.zom || a.ko || a == f) continue; float d = a.pos.distXZ(f.pos); if (d < bd && (d < 3 || (v.presa == a || (a.pos.x - f.pos.x) * -Math.sin(f.yaw) + (a.pos.z - f.pos.z) * -Math.cos(f.yaw) > -.2f * d) && ve(f, a))) { bd = d; b = a; } } v.presa = b; }
         Actor b = (Actor) v.presa; if (b != null && (!b.zom || b.ko)) b = null; float d = b == null ? 99 : b.pos.distXZ(f.pos), lej = lejosDe(aMalos, f.pos.x, f.pos.z); if (b == null && lej > 9) { v.fuelle = Math.min(AGUANTE, v.fuelle + dt * .16f); f.miedo = Math.min(f.miedo, .5f); return false; }
-        if (f.ficha.valiente && b != null && d < 8 && Math.abs(b.pos.y - f.pos.y) < 1.5f) {           // the brave ones roll up their sleeves
+        if (v.bravo && b != null && d < 8 && Math.abs(b.pos.y - f.pos.y) < 1.5f) {           // the brave ones roll up their sleeves
             f.miedo = 0; f.gesto = "guardia"; if (b.estado != Actor.PIE) { f.quiere.set(0, 0, 0); f.quiereYaw = (float) Math.atan2(f.pos.x - b.pos.x, f.pos.z - b.pos.z); if (d < 2) f.camina(2 * f.pos.x - b.pos.x, 2 * f.pos.z - b.pos.z, 1.6f, dt, false); return true; }
             if (d > 1.2f) f.camina(b.pos.x, b.pos.z, d > 3 ? 3.6f : 2.4f, dt, true); else { f.quiere.set(0, 0, 0); f.quiereYaw = (float) Math.atan2(f.pos.x - b.pos.x, f.pos.z - b.pos.z); if (f.golpeCd <= 0) { f.pega(az.nextInt(4) == 0 ? 2 : az.nextInt(2)); f.golpeCd = .7f + az.nextFloat() * .7f; } } return true;
         }
@@ -143,7 +145,7 @@ public final class Infeccion {
 
     /** The teeth close on whoever is in front. */
     void muerde(Actor z) {
-        float fx = (float) -Math.sin(z.yaw), fz = (float) -Math.cos(z.yaw); Actor b = null; float bd = 1.55f; for (Actor a : p.actores) { if (a == z || a.estado == Actor.COCHE || (z == p.yo ? !(a instanceof Figurante) || ((Figurante) a).vecino == null || ((Figurante) a).vecino.estado != SANO || a.ko : !presa(a))) continue; V c = a.centro(D); float dx = c.x - z.pos.x, dz = c.z - z.pos.z, d = (float) Math.sqrt(dx * dx + dz * dz); if (d < bd && Math.abs(c.y - z.pos.y - 1) < 1.2f && dx * fx + dz * fz > d * .2f) { bd = d; b = a; } } if (b == null) return;
+        float fx = (float) -Math.sin(z.yaw), fz = (float) -Math.cos(z.yaw); Actor b = null; float bd = z == p.yo ? 1.95f : 1.55f; for (Actor a : p.actores) { if (a == z || a.estado == Actor.COCHE || (z == p.yo ? !(a instanceof Figurante) || ((Figurante) a).vecino == null || ((Figurante) a).vecino.estado != SANO || a.ko : !presa(a))) continue; V c = a.centro(D); float dx = c.x - z.pos.x, dz = c.z - z.pos.z, d = (float) Math.sqrt(dx * dx + dz * dz); if (d < bd && Math.abs(c.y - z.pos.y - 1) < 1.2f && dx * fx + dz * fz > d * .2f) { bd = d; b = a; } } if (b == null) return;
         V c = b.centro(new V()); p.son("mordisco", c, .9f, .9f + az.nextFloat() * .2f);
         if (b == p.yo) { if (tMorder > 0) return; tMorder = .7f; contagio += 22; p.esp.mas("mordiscos", 1); p.tiembla(.35f); b.tropieza(3, az.nextFloat() * 6 - 3); b.grito = .6f; p.son("ay", c, .8f, b.voz); if (contagio >= 100) { contagio = 100; yoZombi = true; b.suelta(false); dice("¡Eres un zombi!", "Muerde a los sanos hasta que se te pase", 5); p.son("grunido", c, 1, .9f); } return; }
         Vecino v = ((Figurante) b).vecino; if (v == null) return; b.tropieza(4, 0); if (z == p.yo) p.esp.suma("mordidas", "¡Ñam!", 90, c); infecta(v, 3.5f + az.nextFloat() * 3);
@@ -176,6 +178,8 @@ public final class Infeccion {
         if (c.ini >= c.fin) { short[] t = c.d; c.d = c.q; c.q = t; c.vale = true; c.vacio = nCola == 0; enMarcha = false; turno = c == aSanos ? aMalos : aSanos; }
     }
     private void siembra(Campo c) { Arrays.fill(c.q, Short.MAX_VALUE); c.ini = c.fin = 0; boolean s = c == aSanos; for (Vecino v : todos) if (s ? v.estado == SANO && v.reloj < 4 : v.estado == ZOMBI) pon(c, v.x, v.z); Actor y = p.yo; if (y != null && yoZombi != s) pon(c, y.pos.x, y.pos.z); nCola = c.fin; }
+    /** For tests: the squares, with what is missing to get to somebody healthy. */
+    String dibujo() { StringBuilder o = new StringBuilder(); for (int j = 0; j < N; j += 2) { for (int i = 0; i < N; i++) { char c = (paso[j * N + i] & 1) == 0 ? '#' : aSanos.d[j * N + i] > 30000 ? '?' : '.'; for (Vecino v : todos) if (casilla(v.x) == i && casilla(v.z) / 2 == j / 2) c = v.estado == ZOMBI ? 'Z' : 'o'; o.append(c); } o.append('\n'); } return o.toString(); }
     /** From the square it is in, or the nearest one where one can stand. */
     private int cerca(float x, float z) { int i = casilla(x), j = casilla(z), k = j * N + i; if ((paso[k] & 1) != 0) return k; int b = -1; float bd = 9; for (int e = -2; e <= 2; e++) for (int a = -2; a <= 2; a++) { int ii = i + a, jj = j + e; if (ii < 0 || jj < 0 || ii >= N || jj >= N || (paso[jj * N + ii] & 1) == 0) continue; float dx = ii + .5f - L - x, dz = jj + .5f - L - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = jj * N + ii; } } return b; }
     private void pon(Campo c, float x, float z) { int k = cerca(x, z); if (k >= 0 && c.q[k] > 0) { c.q[k] = 0; cola[c.fin++] = k; } }
@@ -192,7 +196,7 @@ public final class Infeccion {
     private void lejos(Vecino v, float dt, boolean act) {
         v.xa = v.x; v.za = v.z; if (v.estado == INCUBA) return; float vel = 0, tx = v.x, tz = v.z;
         if (v.estado == ZOMBI) {
-            if (rumbo(aSanos, v.x, v.z, true, D)) { tx = D.x; tz = D.z; vel = v.corre ? 3.9f : v.vel; } for (Vecino o : todos) { if (o.estado != SANO || o.reloj > 4 || o.tipo.equals("marciano")) continue; float dx = o.x - v.x, dz = o.z - v.z, d = dx * dx + dz * dz; if (d < 9) { tx = o.x; tz = o.z; vel = Math.max(vel, 2.3f); } if (d > 1.4f) continue; if (Reparto.ficha(o.tipo).valiente && az.nextFloat() < .55f) { if (v.a == null) cura(v, false); return; } infecta(o, 3.5f + az.nextFloat() * 3); break; }
+            if (rumbo(aSanos, v.x, v.z, true, D)) { tx = D.x; tz = D.z; vel = v.corre ? 3.9f : v.vel; } for (Vecino o : todos) { if (o.estado != SANO || o.reloj > 4) continue; float dx = o.x - v.x, dz = o.z - v.z, d = dx * dx + dz * dz; if (d < 9) { tx = o.x; tz = o.z; vel = Math.max(vel, 2.3f); } if (d > 1.4f) continue; if (o.bravo && az.nextFloat() < .55f) { if (v.a == null) cura(v, false); return; } infecta(o, 3.5f + az.nextFloat() * 3); break; }
         } else {
             float d = act ? lejosDe(aMalos, v.x, v.z) : 99; if (d < 6 && rumbo(aMalos, v.x, v.z, false, D)) { v.fuelle = Math.max(0, v.fuelle - dt); vel = v.fuelle > 0 ? 4.3f : 1.5f; tx = D.x; tz = D.z; v.espera = 0; }
             else { v.fuelle = Math.min(AGUANTE, v.fuelle + dt * .16f); if (v.espera > 0) { v.espera -= dt; if (v.espera <= 0) { float[] q = sitio(v.casaX, v.casaZ, v.radio); v.destX = q[0]; v.destZ = q[1]; } } else { vel = 1.3f; tx = v.destX; tz = v.destZ; if (Math.hypot(tx - v.x, tz - v.z) < .6f) { v.espera = 2 + az.nextFloat() * 7; vel = 0; } } }

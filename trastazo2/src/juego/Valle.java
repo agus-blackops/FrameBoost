@@ -35,7 +35,7 @@ final class Valle {
     // ------------------------------------------------------------------------------ the valley ----
 
     static void monta(Plato p) {
-        p.limite = L; p.musica = "valle"; p.muroT = .5f; p.muroN = .10f; p.abierto = true; hora(p.env, false); p.entrada.set(0, .05f, 62); p.entradaYaw = 0; hechos.clear(); suelos(p); carreteras(p); pueblo(p); hospital(p); mercado(p); gasolinera(p); urbanizacion(p); granja(p); bosque(p); cementerio(p); campamento(p); repetidor(p); verde(p); hechos.clear();
+        p.limite = L; p.musica = "valle"; p.muroT = .5f; p.muroN = .10f; p.abierto = true; hora(p.env, false); p.entrada.set(0, .05f, 62); p.entradaYaw = 0; hechos.clear(); suelos(p); carreteras(p); pueblo(p); hospital(p); mercado(p); gasolinera(p); urbanizacion(p); granja(p); bosque(p); cementerio(p); campamento(p); repetidor(p); ArrayList<float[]> pl = new ArrayList<>(); for (float[] q : hechos) if (Math.min(q[2], q[3]) > 2.1f && Math.max(q[2], q[3]) < 22) pl.add(q); PLANO = pl.toArray(new float[0][]); verde(p); hechos.clear();
     }
     /** Late afternoon, or the middle of the night. */
     static void hora(Ambiente e, boolean noche) {
@@ -56,6 +56,8 @@ final class Valle {
     private static boolean cerca(float x, float z, float r) { for (float[] l : LOMAS) if (Math.hypot(x - l[0], z - l[1]) < l[2] + r) return true; return false; }
 
     // roads and what is already taken: x, z, half sizes
+    /** The buildings, for the little map: middle and half sizes. */
+    static float[][] PLANO = {};
     private static final ArrayList<float[]> hechos = new ArrayList<>();
     private static void ocupa(float x, float z, float hx, float hz) { hechos.add(new float[]{x, z, hx, hz}); }
     private static boolean libre(float x, float z, float r) { if (z < RIO0 + r + .5f && z > RIO1 - r - .5f) return false; for (float[] q : hechos) if (Math.abs(x - q[0]) < q[2] + r && Math.abs(z - q[1]) < q[3] + r) return false; return true; }

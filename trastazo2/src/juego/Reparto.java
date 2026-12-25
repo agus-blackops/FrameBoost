@@ -48,5 +48,5 @@ public final class Reparto {
     public static boolean existe(String t) { return F.containsKey(t); }
     public static float[] colores(Ficha f, int semilla) { return f.color(new Random(semilla)); }
     public static Ficha ficha(String t) { Ficha x = F.get(t); if (x == null) throw new IllegalArgumentException("papel " + t); return x; }
-    public static final String[] TODOS = {"vaquero", "vaquera", "bandido", "tabernero", "urbano", "oficinista", "punk", "afro", "caballero", "aldeano", "aldeana", "astronauta", "marciano", "pirata", "pirata2", "directora", "tecnico", "d_rita", "d_greta", "d_bombazo", "d_simon", "d_paco"};
+    public static final String[] TODOS = {"vaquero", "vaquera", "bandido", "tabernero", "urbano", "oficinista", "punk", "afro", "caballero", "aldeano", "aldeana", "astronauta", "marciano", "pirata", "pirata2", "directora", "zombi", "tecnico", "d_rita", "d_greta", "d_bombazo", "d_simon", "d_paco"};
 }

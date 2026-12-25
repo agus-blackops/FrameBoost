@@ -36,7 +36,7 @@ public final class Plato implements World.Listener {
     public boolean abierto;
     /** The plague, if there is one here. */
     public Infeccion inf;
-    public Infeccion peste() { if (inf == null) { inf = new Infeccion(this); inf.adoptaTodos(); } return inf; }
+    public Infeccion peste() { if (inf == null) { inf = new Infeccion(this); inf.adoptaTodos(); inf.plano(); } return inf; }
     public String musica = "oeste";
     /** How the place answers to a loud noise: seconds and level. And, when there is no air, the only room that has some. */
     public float muroT = .3f, muroN; public interface Sala { boolean dentro(V p); } public Sala vacio;

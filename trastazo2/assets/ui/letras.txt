@@ -318,3 +318,7 @@ I paleta 650 755 58 58 7
 I sombrero 709 755 58 58 7
 I carta 768 755 58 58 7
 I disquete 827 755 58 58 7
+I zombi 886 755 58 58 7
+I frasco 945 755 58 58 7
+I sol 1 814 58 58 7
+I luna 60 814 58 58 7

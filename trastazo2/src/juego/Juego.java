@@ -26,7 +26,7 @@ public final class Juego {
     private final Pantallas pan = new Pantallas(this); final Hud hud = new Hud(this);
     int w = 1280, h = 720, target; int volver = TITULO; boolean cargado; private int espera; public boolean salir;
     /** What has to be done behind the loading screen, or null for building the set of the scene. */
-    private Runnable trabajo; private String set = "", fondo = "";
+    private Runnable trabajo; private String set = "", fondo = ""; private boolean enValle, conPeste; boolean deNoche;
     // the studio
     Directores.Director mira; float giroV, giroM; private float zoomV = 1; int pestV; Estreno estreno; private Toma[] tomas; private ArrayList<String> titulos; private int cualTitulo; private boolean repinta; final Afiche afiche = new Afiche(this); final Proyector cine = new Proyector(this);
     final boolean[] lata = new boolean[4]; int enlatadas; boolean guardada, otraMejor; Toma toma0; String aviso = ""; float tAviso;
@@ -93,19 +93,21 @@ public final class Juego {
     private void carga() {
         ui.begin(target); ui.caja(0, 0, ui.w, ui.h, 0, 0x17141C, 1); pan.cargando(); ui.end(); if (++espera < 3) return; espera = 0;
         if (!r.ready) { r.init(); if (!cargado) { cargado = true; son.prepara(); son.cam = r.cam; monta(g.ultima()); posaTitulo(); va(TITULO); } return; }
-        if (trabajo != null) { Runnable q = trabajo; trabajo = null; q.run(); return; } Peliculas.Escena e = esc; monta(e == null ? peli.id : e.peli.id); if (e == null) { va(RODANDO); accionLibre(); } else empieza();
+        if (trabajo != null) { Runnable q = trabajo; trabajo = null; q.run(); return; } Peliculas.Escena e = esc; monta(e == null ? (enValle ? "valle" : peli.id) : e.peli.id); if (e == null) { va(RODANDO); accionLibre(); } else empieza();
     }
     /** Builds a set with the stuntman on it. */
     void monta(String id) {
         if (pl != null) pl.w.clear(); r.fade[3] = 0; set = id; fondo = ""; pl = new Plato(r, son); pl.sangre = g.sangre; pl.director = Directores.dame(g.director(id)); Platos.monta(pl, id); if (esc != null) Peliculas.prepara(pl, esc.id); V e = pl.entrada; Actor y = new Actor(pl, "trasto", e.x, e.y, e.z, pl.entradaYaw); y.jugador = true; y.ko = false; pl.actores.add(y); pl.yo = y; viste();
-        pl.lista(); pl.esp.limpia(); pl.rep.limpia(pl); puestos.clear(); catalogo = false; ac = 0; escala = 1; lento = false; conc = 1; corte = true; cy = pl.entradaYaw; cp = .22f; usa = null; r.time = 0; pl.fx.amount = r.quality == 0 ? .5f : (r.quality == 1 ? .8f : 1f); foco.set(e.x, e.y + 1.4f, e.z);
+        pl.lista(); pl.esp.limpia(); pl.rep.limpia(pl); puestos.clear(); catalogo = false; ac = 0; escala = 1; lento = false; conc = 1; corte = true; cy = pl.entradaYaw; cp = .22f; usa = null; r.time = 0; if (id.equals("valle")) { if (deNoche) Valle.hora(pl.env, true); pl.inf = new Infeccion(pl); pl.inf.pueblo(); pl.inf.record = g.oleada(); } pl.fx.amount = r.quality == 0 ? .5f : (r.quality == 1 ? .8f : 1f); foco.set(e.x, e.y + 1.4f, e.z);
     }
-    void rueda(Peliculas.Escena e) { toma0 = null; guardada = false; esc = e; peli = e.peli; g.ultima(peli.id); estado = MONTANDO; tEstado = 0; espera = 0; }
-    void libre(Peliculas.Pelicula p) { esc = null; peli = p; g.ultima(p.id); estado = MONTANDO; tEstado = 0; espera = 0; }
+    void rueda(Peliculas.Escena e) { enValle = false; toma0 = null; guardada = false; esc = e; peli = e.peli; g.ultima(peli.id); estado = MONTANDO; tEstado = 0; espera = 0; }
+    /** The open valley, quiet or with the plague loose in it. */
+    void valle(boolean peste) { esc = null; enValle = true; conPeste = peste; estado = MONTANDO; tEstado = 0; espera = 0; }
+    void libre(Peliculas.Pelicula p) { enValle = false; esc = null; peli = p; g.ultima(p.id); estado = MONTANDO; tEstado = 0; espera = 0; }
     private void empieza() { toma = g.toma(esc.id); claquetasAntes = g.claquetas(esc.id); java.util.Arrays.fill(hecha, false); java.util.Arrays.fill(tHecha, 0); reloj = esc.tiempo; tTodo = 0; frase = nombra(pl.director.animo(az)); va(CLAQUETA); son.musica(pl.musica); pl.rep.graba = false; }
     void accion() { if (estado != CLAQUETA) return; pl.rep.graba = true; pl.rep.limpia(pl); pl.rep.monta = esc != null; pl.esp.limpia(); va(RODANDO); corte = true; cy = pl.entradaYaw; cp = .22f; son.toca("claqueta", null, 1, 1); son.toca("accion", null, .8f, 1); }
-    private void accionLibre() { reloj = 0; java.util.Arrays.fill(hecha, false); son.musica(pl.musica); son.toca("claqueta", null, 1, 1); }
-    void otraToma() { if (esc != null) rueda(esc); else libre(peli); }
+    private void accionLibre() { reloj = 0; java.util.Arrays.fill(hecha, false); son.musica(enValle && conPeste ? "tiesos" : pl.musica); son.toca("claqueta", null, 1, 1); if (enValle && conPeste) pl.inf.empieza(); }
+    void otraToma() { if (esc != null) rueda(esc); else if (enValle) valle(conPeste); else libre(peli); }
 
     // --------------------------------------------------------------------------------- simulation ----
 
@@ -124,8 +126,9 @@ public final class Juego {
                 float v = y.mano != null ? 4.3f : 5.9f; if (m > .08f) { y.quiere.set(wx * v, 0, wz * v); if (y.golpe < 0) y.quiereYaw = (float) Math.atan2(-wx, -wz); }
                 if (aSalto) y.salta(5.9f);
                 if (aTras) { float fx = (float) -Math.sin(y.yaw), fz = (float) -Math.cos(y.yaw); if (m > .08f) { fx = wx / m; fz = wz / m; } boolean su = y.enSuelo; float k = m > .3f ? 1 : .35f; y.cae(fx * 2.8f * k, su ? 3.3f * k + .6f : .8f, fz * 2.8f * k, fz * 3.4f * k, 0, -fx * 3.4f * k); son.toca("esfuerzo", y.pos, .9f, 1); }
-                else if (aGolpe) { if (y.mano != null) { if (m < .3f) y.quiereYaw = y.yaw = cy; y.lanza(); } else { apunta(y); puno++; y.pega(m > .6f || puno % 3 == 0 ? 2 : puno % 2); } }
+                else if (aGolpe) { if (y.mano != null) { if (m < .3f) y.quiereYaw = y.yaw = cy; y.lanza(); } else if (pl.inf != null && pl.inf.yoZombi) { apunta(y); y.pega(4); } else { apunta(y); puno++; y.pega(m > .6f || puno % 3 == 0 ? 2 : puno % 2); } }
                 else if (aCoge) { if (y.mano != null) y.suelta(false); else if (!y.coge() && usa != null) pl.sube(y, usa); else if (y.mano == null) son.toca("aire", y.pos, .3f, .8f); }
+                else if (aUsa && frasco()) pl.peste().bebe(y);
                 else if (aUsa && usa != null) { pl.sube(y, usa); if (y.estado == Actor.CANON) { Cosa q = y.coche; cy = q.b.rot(new Q()).yaw() + q.canon.yaw; cp = .5f; } else cy = y.coche.b.rot(new Q()).yaw(); }
                 break; }
             case Actor.MUNECO: y.palanca.set(wx, 0, wz); y.encoge = mSalto; if ((aTras || aSalto) && y.tMuneco > .5f && y.tSuelo > .1f && y.vel.len2() < 5f) y.levanta(); break;
@@ -140,12 +143,15 @@ public final class Juego {
     }
     private void callaMotores() { son.bucle(0, "motor", 0, .6f); son.bucle(1, "derrape", 0, 1); son.bucle(2, "viento", 0, 1); r.aberration = 0; }
     /** Turns towards whoever is close before punching. */
+    /** Whether it has the antidote in its hand. */
+    boolean frasco() { return pl.yo.estado == Actor.PIE && pl.yo.lleva != null && pl.yo.lleva.id.equals("antidoto"); }
     private void apunta(Actor y) { Actor b = null; float bd = 2.4f; for (Actor a : pl.actores) { if (a == y || a.ko || a.estado == Actor.COCHE) continue; float d = a.centro(new V()).dist(y.centro(new V())); if (d < bd) { bd = d; b = a; } } if (b != null) { V p = b.centro(new V()); y.quiereYaw = y.yaw = (float) Math.atan2(y.pos.x - p.x, y.pos.z - p.z); } }
     void vibra(int ms) { if (g.vibra) Plataforma.p.vibrate(ms); }
 
     private int antesTras; private float antesD;
     private void reglas(float dt) {
         int n = (int) pl.esp.vale("trastazos"); if (n > antesTras) { vibra(35); if (pl.esp.vale("trastazo") > 11 && pl.esp.vale("trastazo") > antesD) { pl.lento = .32f; antesD = pl.esp.vale("trastazo"); } } antesTras = n; if (n == 0) antesD = 0;
+        if (pl.inf != null) { if (pl.inf.record > g.oleada()) { g.oleada(pl.inf.record); g.guarda(); } float k = V.clamp(pl.yo.zombi * .30f, 0, .22f); r.fade[0] = .10f; r.fade[1] = .34f; r.fade[2] = .07f; r.fade[3] = k; }
         if (esc == null) return; reloj -= dt * escala; boolean todas = true;
         for (int i = 0; i < 3; i++) { if (tHecha[i] > 0) tHecha[i] -= dt; if (!hecha[i] && esc.metas[i].hecha(pl)) { hecha[i] = true; tHecha[i] = 3; son.toca("logro", null, .9f, 1); vibra(25); } todas &= hecha[i]; }
         if (todas) { boolean quieto = pl.yo.estado != Actor.MUNECO && pl.esp.serie == 0; tTodo += quieto ? dt : dt * .25f; }
@@ -170,8 +176,8 @@ public final class Juego {
 
     private void busca() { Actor y = pl.yo; float s = (float) -Math.sin(cy), c = (float) -Math.cos(cy); V p = y.centro(new V()); float d = 3.4f; World.Hit f = pl.w.ray(p.x, p.y, p.z, s, 0, c, d + .8f, Atrezo.C_FIJO, y); if (f != null) d = Math.max(1.2f, f.t - .9f); World.Hit h = pl.w.ray(p.x + s * d, p.y + 1.2f, p.z + c * d, 0, -1, 0, 12, Atrezo.C_FIJO | Atrezo.C_COSA, y); puntoBien = h != null; if (h != null) punto.set(h.x, h.y, h.z); }
     boolean pon(String id, boolean malo) {
-        if (!puntoBien) return false; float ya = cy + 3.1415927f; int nc = 0; for (Cosa c : pl.cosas) if (!c.escombro) nc++;
-        if (Reparto.existe(id)) { if (pl.actores.size() > 30) return false; Actor a = pl.gente(id, punto.x, punto.y + .05f, punto.z, ya); if (malo) ((Figurante) a).malo(); puestos.add(a); } else if (id.equals("ladrillos")) { if (nc > 300) return false; int n0 = pl.cosas.size(); Platos.pared(pl, "ladrillo", punto.x, punto.y, punto.z, cy, 4, 6, .605f, .302f); for (int i = n0; i < pl.cosas.size(); i++) puestos.add(pl.cosas.get(i)); } else { if (nc > 330) return false; Cosa c = pl.pon(id, punto.x, punto.y, punto.z, id.equals("coche") || id.equals("rover") || id.equals("canon") ? cy : ya); c.culpa = 0; puestos.add(c); }
+        if (!puntoBien) return false; float ya = cy + 3.1415927f; int nc = 0; if (pl.abierto) { for (Object o : puestos) if (o instanceof Cosa) nc++; } else for (Cosa c : pl.cosas) if (!c.escombro) nc++;
+        if (Reparto.existe(id)) { if (pl.actores.size() > (pl.abierto ? 40 : 30)) return false; Actor a = pl.gente(id, punto.x, punto.y + .05f, punto.z, ya); if (malo) ((Figurante) a).malo(); puestos.add(a); } else if (id.equals("ladrillos")) { if (nc > 300) return false; int n0 = pl.cosas.size(); Platos.pared(pl, "ladrillo", punto.x, punto.y, punto.z, cy, 4, 6, .605f, .302f); for (int i = n0; i < pl.cosas.size(); i++) puestos.add(pl.cosas.get(i)); } else { if (nc > 330) return false; Cosa c = pl.pon(id, punto.x, punto.y, punto.z, id.equals("coche") || id.equals("rover") || id.equals("canon") ? cy : ya); c.culpa = 0; puestos.add(c); }
         pl.fx.polvo(punto.x, punto.y + .1f, punto.z, .9f, .9f, .9f, .9f); son.toca("coge", null, .8f, 1.3f); return true;
     }
     void borra() { Object b = null; float bd = 1.8f; V p = new V(); for (Cosa c : pl.cosas) { if (c.muerta || c.fijo && !puestos.contains(c) || c.dentro != null) continue; float d = c.b.pos(p).dist(punto); if (d < bd) { bd = d; b = c; } } for (Actor a : pl.actores) if (a != pl.yo) { float d = a.centro(p).dist(punto) - .8f; if (d < bd) { bd = d; b = a; } } if (b == null) { son.toca("no", null, .8f, 1); return; } quita(b); son.toca("coge", null, .8f, .7f); }
