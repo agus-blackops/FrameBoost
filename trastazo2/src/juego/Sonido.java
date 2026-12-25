@@ -16,7 +16,7 @@ public final class Sonido {
 
     public void prepara() { Thread t = new Thread(new Runnable() { @Override public void run() { Ondas o = new Ondas(); o.hace(); s = o.s; listo = true; } }, "efectos"); t.setDaemon(true); t.start(); }
     public void toca(String n, V p, float vol, float tono) {
-        if (n.equals("ay")) { int k = r.nextInt(3); if (k > 0) n = "ay" + (k + 1); } else if (n.equals("grito") && r.nextBoolean()) n = "grito2";
+        if (n.equals("ay")) { int k = r.nextInt(3); if (k > 0) n = "ay" + (k + 1); } else if (n.equals("grito") && r.nextBoolean()) n = "grito2"; else if (n.equals("grunido")) { int k = r.nextInt(4); if (k > 0) n = "grunido" + (k + 1); }
         float[] d = s.get(n); if (d == null) return; Long u = ultimo.get(n); long now = System.nanoTime(); if (u != null && now - u < 28000000L) vol *= .35f; ultimo.put(n, now); float pan = 0;
         if (p == null || cam == null) { m.toca(d, vol, 0, tono); return; }
         float dx = p.x - cam.pos.x, dy = p.y - cam.pos.y, dz = p.z - cam.pos.z, l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz), lejos = n.equals("explosion") ? 1 / (1 + l * .035f) : 1 / (1 + l * l * .012f), brillo = 1 / (1 + l * .022f); if (l > .5f) pan = V.clamp((dx * cam.right.x + dy * cam.right.y + dz * cam.right.z) / l * .8f, -.8f, .8f);

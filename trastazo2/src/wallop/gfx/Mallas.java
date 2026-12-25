@@ -9,6 +9,8 @@ public final class Mallas {
     public static Mesh CAJA, ESFERA, CILINDRO, CONO, TRONCO, CUNA, TORO, ANILLO, RUEDA, PENA, PENA2, COPA, PALMA, CAPSULA, BARRIL, BOTELLA, CUPULA, CARTEL, HOJA, VELA, TEJADO, MEDIO, PINCHO, CACTUS, CORONA, CASCO, TUBO, BANCO, DUELA;
     /** End of a broken board (it sticks out towards +X from a flat base), and lumps of wall. */
     public static final Mesh[] ASTILLA = new Mesh[4], LASCA = new Mesh[6];
+    /** The top of a ball: a hill one metre around and ALTO high, that has to be scaled the same in every direction. */
+    public static Mesh LOMA; public static final float ALTO = .2f;
     /** How many there are; the ones made later are loose. */
     static int FIJAS;
 
@@ -238,6 +240,7 @@ public final class Mallas {
         CUPULA = lathe("cupula", 28, false, arc(10, 0, 90));
         CORONA = lathe("corona", 24, true, .82f, -1, 1, -1, 1, 1, .82f, 1, .82f, -1);
         BANCO = CAJA; DUELA = duela(); for (int i = 0; i < ASTILLA.length; i++) ASTILLA[i] = astilla(i); for (int i = 0; i < LASCA.length; i++) LASCA[i] = lasca(i);
+        { float R = (1 + ALTO * ALTO) / (2 * ALTO), a = (float) Math.asin(1.03f / R); int n = 14; float[] q = new float[n * 2]; for (int i = 0; i < n; i++) { float b = a * (1 - i / (n - 1f)); q[i * 2] = Math.max(0, R * (float) Math.sin(b)); q[i * 2 + 1] = ALTO - R + R * (float) Math.cos(b); } LOMA = lathe("loma", 48, false, q); }
         FIJAS = Mesh.all.size();
     }
 }

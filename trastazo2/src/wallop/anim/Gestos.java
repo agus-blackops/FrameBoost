@@ -60,6 +60,17 @@ public final class Gestos {
     public static void susto(float[] a, float ph, float v, float t) {
         andar(a, ph, Math.max(v, 2f)); arm(a, BI, 2.7f + .25f * sin(t * 13), .45f, 0, .5f + .3f * sin(t * 11), 0); arm(a, BD, 2.7f + .25f * sin(t * 13 + 2), .45f, 0, .5f + .3f * sin(t * 11 + 2), 0); a[EP] = -.05f; a[HP] = -.1f; a[HR] = .12f * sin(t * 9);
     }
+    /** Dragging one foot, arms out in front and the head to one side. Standing still it sways. */
+    public static void zombi(float[] a, float ph, float v, float t) {
+        if (v > .3f) { andar(a, ph, v); float s = sin(ph * 6.2832f); a[PD + 3] *= .45f; a[PD] *= .8f; a[CR] += .07f * s; a[ER] += .10f * s; } else quieto(a, t * .8f, .5f);
+        float b = sin(t * 1.9f), c = sin(t * 2.7f + 1); a[EP] = .20f + .05f * b; a[EY] *= .4f; a[HP] = -.18f + .06f * c; a[HR] = .30f + .07f * b; a[HY] = .10f * c;
+        arm(a, BI, 1.42f + .10f * b, .02f, 0, .22f + .10f * c, .45f + .15f * b); arm(a, BD, 1.22f + .12f * c, .06f, 0, .42f + .10f * b, .35f - .15f * c);
+    }
+    /** Grabs, throws the head forward and closes the mouth. */
+    public static void mordisco(float[] a, float t) {
+        float w = sm(0, .24f, t) * (1 - sm(.30f, .42f, t)), h = sm(.28f, .42f, t) * (1 - sm(.60f, 1f, t)), in = sm(0, .15f, t) * (1 - sm(.75f, 1f, t)); a[EP] += -.22f * w + .45f * h; a[CP] += .16f * h; a[HP] += -.45f * w + .35f * h; a[HR] *= 1 - in * .7f;
+        arm(a, BI, V(a[BI], 1.45f + .35f * w, in), V(a[BI + 1], .25f * w - .12f * h, in), 0, V(a[BI + 3], .25f + .95f * h, in), 0); arm(a, BD, V(a[BD], 1.45f + .35f * w, in), V(a[BD + 1], .25f * w - .12f * h, in), 0, V(a[BD + 3], .25f + .95f * h, in), 0);
+    }
     public static void salto(float[] a, float vy, float t) {
         zero(a); float up = cl(vy / 5f), dn = cl(-vy / 8f); a[EP] = .12f - .15f * up + .1f * dn; a[HP] = -.1f + .25f * dn;
         arm(a, BI, .7f * up + 1.0f * dn + .15f * sin(t * 12) * dn, .45f + .7f * dn, 0, .7f, 0); arm(a, BD, -.3f * up + .9f * dn + .15f * sin(t * 12 + 1) * dn, .45f + .7f * dn, 0, .7f, 0);

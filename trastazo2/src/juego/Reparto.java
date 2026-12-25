@@ -42,6 +42,7 @@ public final class Reparto {
         f("d_bombazo", "d_bombazo", "Bruno Bombazo", 18, .7f, true, c(0xD89A70), c(0xE86A1C), c(0x8A7A54), c(0x3A2818), c(0x3E4430), c(0x5A3418), c(0xF0C030), c(0x3A6A9A));
         f("d_simon", "d_simon", "Simón Etría", 0, 1.2f, false, c(0xF0C4A0), c(0xE8A8A0), c(0xC87A78), c(0xF4ECE0), c(0x8A5434), c(0x7A3C1C), c(0x8A2436), c(0x3E7A4A));
         f("d_paco", "d_paco", "Paco Bobina", 18, .95f, false, c(0xD89A70), c(0x2E9A8A), c(0x5A5A66), c(0x1C1C1E), c(0x2A2420), c(0x3A2A1C), c(0xF08A2A), c(0x5A3A1C));
+        f("zombi", "urbano", "Zombi", 7, .7f, false, PIEL, c(0x5A6A5A, 0x7A4A4A, 0x4A5A7A, 0x8A7A4A), c(0x3A3A40, 0x5A4A3A), c(0x4A3A30), c(0x2A2A30), PELO, c(0xC0B8A8), OJOS);
         f("tecnico", "tecnico", "Técnico", 7, .9f, false, PIEL, c(0x2A2A30, 0x3A4A5A), c(0x6A5A3A, 0x3A3E48), c(0x2A2A2A), c(0xD84A2A, 0x3A6ACA, 0x2A2A2E), PELO, c(0x2A2A2A), OJOS);
     }
     public static boolean existe(String t) { return F.containsKey(t); }

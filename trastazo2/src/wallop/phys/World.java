@@ -68,7 +68,7 @@ public final class World {
         for (int i = 0; i < b.shapes.size(); i++) b.shapes.get(i).update(0f);
         bounds(b);
         bodies.add(b);
-        if (b.type == Body.STATIC) { statics.add(b); toGrid(b, true); } else { movers.add(b); sapDirty = true; }
+        if (b.type == Body.STATIC) { b.orden = ++ordenes; statics.add(b); toGrid(b, true); } else { movers.add(b); sapDirty = true; }
         return b;
     }
     public void remove(Body b) {
@@ -92,7 +92,7 @@ public final class World {
         for (ArrayList<Body> g : grid) if (g != null) g.clear();
         cur.clear(); old.clear(); active.clear(); sapDirty = true; water = -1e9f;
     }
-    void retype(Body b) { movers.remove(b); if (statics.remove(b)) toGrid(b, false); if (b.type == Body.STATIC) { statics.add(b); toGrid(b, true); } else movers.add(b); sapDirty = true; b.asleep = false; }
+    void retype(Body b) { movers.remove(b); if (statics.remove(b)) toGrid(b, false); if (b.type == Body.STATIC) { b.orden = ++ordenes; statics.add(b); toGrid(b, true); } else movers.add(b); sapDirty = true; b.asleep = false; }
     void moved(Body b) { b.axes(); b.inertia(); for (int i = 0; i < b.shapes.size(); i++) b.shapes.get(i).update(0f); if (b.type == Body.STATIC) { toGrid(b, false); bounds(b); toGrid(b, true); } else bounds(b); }
 
     private void bounds(Body b) {
@@ -701,10 +701,11 @@ public final class World {
     public Hit ray(float x, float y, float z, float dx, float dy, float dz, float max, int mask, Object skip) {
         Hit h = new Hit();
         h.t = max;
+        int cerca = cerca(x, y, z, dx, dy, dz, max);
         for (int l = 0; l < 2; l++) {
-            ArrayList<Body> list = l == 0 ? statics : movers;
-            for (int i = 0; i < list.size(); i++) {
-                Body b = list.get(i);
+            ArrayList<Body> list = l == 0 ? statics : movers; int n = l == 0 && cerca >= 0 ? cerca : list.size();
+            for (int i = 0; i < n; i++) {
+                Body b = l == 0 && cerca >= 0 ? cand[i] : list.get(i);
                 if (skip != null && b.user == skip) continue;
                 if (!slab(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, x, y, z, dx, dy, dz, h.t)) continue;
                 for (int k = 0; k < b.shapes.size(); k++) {
@@ -719,6 +720,38 @@ public final class World {
         return h;
     }
     public Hit ray(V o, V d, float max, int mask, Object skip) { return ray(o.x, o.y, o.z, d.x, d.y, d.z, max, mask, skip); }
+
+    private int ordenes; private Body[] cand = new Body[64];
+    /** Fixed bodies a short ray may meet, taken from the grid in the order they were added; -1 when it is long and it pays to look at all of them. */
+    private int cerca(float x, float y, float z, float dx, float dy, float dz, float max) {
+        float ex = x + dx * max, ez = z + dz * max; int x0 = cell(Math.min(x, ex)), x1 = cell(Math.max(x, ex)), z0 = cell(Math.min(z, ez)), z1 = cell(Math.max(z, ez)); if ((x1 - x0 + 1) * (z1 - z0 + 1) > 24) return -1;
+        int n = 0; stamp++; for (int k = 0; k < big.size(); k++) n = apunta(big.get(k), n, x, y, z, dx, dy, dz, max);
+        for (int j = z0; j <= z1; j++) for (int i = x0; i <= x1; i++) { ArrayList<Body> g = grid[j * CELLS + i]; if (g != null) for (int k = 0; k < g.size(); k++) n = apunta(g.get(k), n, x, y, z, dx, dy, dz, max); }
+        for (int i = 1; i < n; i++) { Body b = cand[i]; int j = i - 1; while (j >= 0 && cand[j].orden > b.orden) { cand[j + 1] = cand[j]; j--; } cand[j + 1] = b; }
+        return n;
+    }
+    private int apunta(Body b, int n, float x, float y, float z, float dx, float dy, float dz, float max) {
+        if (!slab(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, x, y, z, dx, dy, dz, max)) return n; if (b.id >= seen.length) seen = Arrays.copyOf(seen, b.id + 1024); if (seen[b.id] == stamp) return n; seen[b.id] = stamp;
+        if (n == cand.length) cand = Arrays.copyOf(cand, n * 2); cand[n] = b; return n + 1;
+    }
+    /** Whether something fixed is nearer than r to that point (measured to the planes of each shape: enough to know where a person fits). */
+    public boolean ocupa(float x, float y, float z, float r) {
+        for (int k = 0; k < big.size(); k++) if (toca(big.get(k), x, y, z, r)) return true; int x0 = cell(x - r), x1 = cell(x + r), z0 = cell(z - r), z1 = cell(z + r);
+        for (int j = z0; j <= z1; j++) for (int i = x0; i <= x1; i++) { ArrayList<Body> g = grid[j * CELLS + i]; if (g != null) for (int k = 0; k < g.size(); k++) if (toca(g.get(k), x, y, z, r)) return true; } return false;
+    }
+    private static boolean toca(Body b, float x, float y, float z, float r) {
+        if (x < b.minX - r || x > b.maxX + r || z < b.minZ - r || z > b.maxZ + r || y < b.minY - r || y > b.maxY + r) return false;
+        for (int k = 0; k < b.shapes.size(); k++) {
+            Shape s = b.shapes.get(k); if (s.sensor) continue; float d;
+            if (s.type == Shape.CAPSULE) { float px = x - s.cx, py = y - s.cy, pz = z - s.cz, t = V.clamp(px * s.ax + py * s.ay + pz * s.az, -s.h, s.h); px -= s.ax * t; py -= s.ay * t; pz -= s.az * t; d = (float) Math.sqrt(px * px + py * py + pz * pz) - s.r; }
+            else { d = -1e9f; Hull u = s.hull; for (int f = 0; f < u.nf; f++) { int v = u.faces[f][0] * 3; d = Math.max(d, (x - s.wv[v]) * s.wn[f * 3] + (y - s.wv[v + 1]) * s.wn[f * 3 + 1] + (z - s.wv[v + 2]) * s.wn[f * 3 + 2]); } }
+            if (d < r) return true;
+        } return false;
+    }
+    /** A fixed body that only counts inside this box: the top of a huge ball makes a hill. */
+    public void recorta(Body b, float x0, float y0, float z0, float x1, float y1, float z1) {
+        toGrid(b, false); for (int k = 0; k < b.shapes.size(); k++) { Shape s = b.shapes.get(k); s.minX = Math.max(s.minX, x0); s.minY = Math.max(s.minY, y0); s.minZ = Math.max(s.minZ, z0); s.maxX = Math.min(s.maxX, x1); s.maxY = Math.min(s.maxY, y1); s.maxZ = Math.min(s.maxZ, z1); } bounds(b); toGrid(b, true);
+    }
 
     private static boolean slab(float ax, float ay, float az, float bx, float by, float bz, float x, float y, float z, float dx, float dy, float dz, float max) {
         float t0 = 0f, t1 = max;

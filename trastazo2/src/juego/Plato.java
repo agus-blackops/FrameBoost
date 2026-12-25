@@ -32,6 +32,11 @@ public final class Plato implements World.Listener {
     public final ArrayList<float[]> luces = new ArrayList<>();         // fixed lights: x y z radius r g b flicker
     public final ArrayList<Runnable> luego = new ArrayList<>();
     public float limite = 60;                                          // half size of the set
+    /** A place too big to draw or to move all at once. */
+    public boolean abierto;
+    /** The plague, if there is one here. */
+    public Infeccion inf;
+    public Infeccion peste() { if (inf == null) { inf = new Infeccion(this); inf.adoptaTodos(); } return inf; }
     public String musica = "oeste";
     /** How the place answers to a loud noise: seconds and level. And, when there is no air, the only room that has some. */
     public float muroT = .3f, muroN; public interface Sala { boolean dentro(V p); } public Sala vacio;
@@ -116,7 +121,7 @@ public final class Plato implements World.Listener {
     /** Puts it exactly there, with the rotation it has. */
     public Cosa mete(Cosa c, float x, float y, float z) { c.b.at(x, y, z); c.b.user = c; for (Shape s : c.b.shapes) { if (s.surface == 0) s.surface = c.sup; if (c.coche == null && s.type == Shape.HULL && s.hull.volume > .25f) s.cat |= Atrezo.C_GORDO; } w.add(c.b); if (c.coche != null) w.vehicles.add(c.coche); cosas.add(c); return c; }
     public Cosa cristal(float x, float y, float z, float yaw, float hx, float hy) { Cosa c = Atrezo.cristal(hx, hy, .018f, 0xBFE6EE, .13f); c.b.type = Body.STATIC; c.fijo = true; c.b.fragile = c.aguante; V p = lugar(x, y, z); c.b.turn(new Q().axis(0, 1, 0, oa + yaw)); c.b.build(); return mete(c, p.x, p.y, p.z); }
-    public Actor gente(String tipo, float x, float y, float z, float yaw) { V p = lugar(x, y, z); Actor a = new Figurante(this, tipo, p.x, p.y, p.z, oa + yaw); actores.add(a); return a; }
+    public Actor gente(String tipo, float x, float y, float z, float yaw) { V p = lugar(x, y, z); Figurante a = new Figurante(this, tipo, p.x, p.y, p.z, oa + yaw); actores.add(a); if (inf != null && !tipo.equals("zombi")) inf.adopta(a); if (tipo.equals("zombi")) peste().hazZombi(inf.adopta(a)); return a; }
 
     /** Finishes the set: joins the scenery and lets everything settle. */
     public void lista() {
@@ -135,7 +140,7 @@ public final class Plato implements World.Listener {
         t += dt; if (tiembla > 0) tiembla = Math.max(0, tiembla - dt * 1.9f);
         for (int i = 0; i < actores.size(); i++) actores.get(i).paso(dt);
         for (int i = 0; i < vivos.size(); i++) vivos.get(i).paso(dt);
-        w.step(dt);
+        if (inf != null) inf.paso(dt); w.step(dt);
         while (!cola.isEmpty()) { ArrayList<Runnable> q = new ArrayList<>(cola); cola.clear(); for (Runnable k : q) k.run(); }
         fuego.paso(dt); rot.paso();
         if (yo != null) { yo.centro(V8); boolean suelto = yo.estado == Actor.MUNECO; for (Zona z : zonas) if (z.dentro(V8)) { esp.maximo("zona:" + z.id, 1); if (suelto) esp.maximo("cae:" + z.id, 1); if (z.id.equals("cartel") && yo.estado == Actor.COCHE) esp.maximo("cartel", 1); } }
@@ -253,6 +258,7 @@ public final class Plato implements World.Listener {
         Q q = b.rot(new Q()); V p = b.pos(new V()); w.wakeTouching(b); quita(c); Trozo base = c.t.get(0);
         if (c.id.equals("farol")) fuego.charco(p.x, p.y, p.z, mia);
         if (c.sup == Cosa.CRISTAL && c.id.equals("cristal")) { cristales(p, q, hx, hy, x, y, z, v, base, c.culpa); return; }
+        if (c.id.equals("antidoto")) { fx.trozos(Chispas.CRISTAL, p.x, p.y, p.z, 14, 2.5f, .035f, .5f, 1f, .6f, p.y - .3f); son("cristal", p, .7f, 1.5f); son("apaga", p, .5f, 1.3f); peste().nube(p, mia); return; }
         if (c.sup == Cosa.CRISTAL) { fx.trozos(Chispas.CRISTAL, p.x, p.y, p.z, 12, 2.5f, .035f, base.r + .2f, base.g + .2f, base.b + .2f, p.y - .3f); son("cristal", p, .5f, 1.4f); return; }
         if (c.id.equals("sandia")) { fx.trozos(Chispas.ASTILLA, p.x, p.y, p.z, 16, 3f, .06f, .75f, .05f, .05f, p.y - .3f); fx.mark(Chispas.SALPICA + az.nextInt(4), p.x, piso(p), p.z, 0, 1, 0, .5f, az.nextFloat() * 6, 1, 1, .5f, .03f, .02f, .9f, 30, 0); son("blando", p, 1f, .7f); return; }
         if (c.sup == Cosa.PAJA) { fx.trozos(Chispas.PAJA, p.x, p.y, p.z, 40, 3f, .12f, .85f, .68f, .28f, p.y - .4f); fx.polvo(p.x, p.y, p.z, 1.4f, .85f, .72f, .38f); son("blando", p, 1f, 1f); return; }
@@ -334,12 +340,14 @@ public final class Plato implements World.Listener {
 
     public void dibuja(float dt, float k) {
         r.statics = fijo; r.env = env; r.begin(); w.water = env.water;
-        for (int i = 0; i < cosas.size(); i++) { Cosa c = cosas.get(i); if (c.muerta) continue; if (c.sala == null || !c.tapada(r.cam.pos, c.b.px, c.b.pz)) c.draw(r.dyn, r.glass, k); if (c.luzRadio > 0) { V p = c.b.toWorld(0, c.luzY, 0, V9); r.light(p.x, p.y, p.z, c.luzRadio, c.luzR, c.luzG, c.luzB); } if (c.dentro != null && c.coche != null && env.stars > 0) { V p = c.b.toWorld(0, .3f, -4.5f, V9); r.light(p.x, p.y, p.z, 8, 5, 4.6f, 3.6f); } }
+        float lx = r.cam.pos.x, lz = r.cam.pos.z; for (int i = 0; i < cosas.size(); i++) { Cosa c = cosas.get(i); if (c.muerta) continue; if (abierto && lejos(c, lx, lz)) continue; if (c.sala == null || !c.tapada(r.cam.pos, c.b.px, c.b.pz)) c.draw(r.dyn, r.glass, k); if (c.luzRadio > 0) { V p = c.b.toWorld(0, c.luzY, 0, V9); r.light(p.x, p.y, p.z, c.luzRadio, c.luzR, c.luzG, c.luzB); } if (c.dentro != null && c.coche != null && env.stars > 0) { V p = c.b.toWorld(0, .3f, -4.5f, V9); r.light(p.x, p.y, p.z, 8, 5, 4.6f, 3.6f); } }
         for (int i = 0; i < actores.size(); i++) { Actor a = actores.get(i); a.anima(dt, k); r.chars.add(a.dib); }
-        for (int i = 0; i < vivos.size(); i++) vivos.get(i).dibuja(r.dyn, r.glass);
+        for (int i = 0; i < vivos.size(); i++) vivos.get(i).dibuja(r.dyn, r.glass); if (inf != null) inf.dibuja(r.dyn, k);
         luces();
     }
+    /** In the open, small things are not worth drawing from far away. */
+    private static boolean lejos(Cosa c, float x, float z) { float dx = c.b.px - x, dz = c.b.pz - z, d = dx * dx + dz * dz; return d > 45 * 45 && c.panel == null && c.coche == null && !c.id.equals("farola") && !c.id.equals("poste") && d > (c.b.mass > 25 || c.fijo ? 95 * 95 : 45 * 45); }
     void luces() {
-        for (float[] l : luces) { float f = l[7] > 0 ? 1 - l[7] * (.5f + .5f * (float) Math.sin(t * 23 + l[0]) * (float) Math.sin(t * 9.1f + l[2])) : 1; r.light(l[0], l[1], l[2], l[3], l[4] * f, l[5] * f, l[6] * f); }
+        for (float[] l : luces) { if (abierto && Math.abs(l[0] - r.cam.pos.x) + Math.abs(l[2] - r.cam.pos.z) > 70) continue; float f = l[7] > 0 ? 1 - l[7] * (.5f + .5f * (float) Math.sin(t * 23 + l[0]) * (float) Math.sin(t * 9.1f + l[2])) : 1; r.light(l[0], l[1], l[2], l[3], l[4] * f, l[5] * f, l[6] * f); }
     }
 }

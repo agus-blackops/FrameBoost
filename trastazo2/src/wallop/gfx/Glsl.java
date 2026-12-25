@@ -106,7 +106,7 @@ final class Glsl {
         + "  }\n"
         + "  uv += seed * vec2(0.37, 0.71);\n"
         + "  vec4 A = texture(uTA, vec3(uv, float(m))), N = texture(uTN, vec3(uv, float(m)));\n"
-        + "  float big = max(vSc.x, max(vSc.y, vSc.z)); if (big > 6.0) { float mv = texture(uTA, vec3(uv * 0.137 + 0.31, float(m)), 3.5).g / max(textureLod(uTA, vec3(uv, float(m)), 8.0).g, 0.05); A.rgb *= mix(1.0, mv, 0.55); }\n"
+        + "  float big = max(vSc.x, max(vSc.y, vSc.z)); if (big > 6.0) { float mv = texture(uTA, vec3(uv * 0.137 + 0.31, float(m)), 3.5).g / max(textureLod(uTA, vec3(uv, float(m)), 8.0).g, 0.05); A.rgb *= mix(1.0, mv, 0.55); if (big > 90.0) { float mw = texture(uTA, vec3(uv * 0.0213 + 0.17, float(m)), 3.6).g / max(textureLod(uTA, vec3(uv, float(m)), 8.0).g, 0.05); A.rgb *= mix(1.0, mw, 0.6) * vec3(0.94 + 0.10 * mw, 1.0, 1.0); } }\n"
         + "  vec3 alb = A.rgb * A.rgb * mix(vec3(1.0), vCol.rgb, A.a) * (1.0 + vUv.w * uSuelta); float rough = mix(N.b, 0.95, max(0.0, -vUv.w * uSuelta)), ao = N.a, metal = M.z;\n"
         + "  if (vPar.w > 0.0) { metal = max(metal, vPar.w - 1.0); rough *= mix(1.0, 0.45, clamp(vPar.w, 0.0, 1.0)); }\n"
         + "  float wear = uBox > 0.5 ? 1.0 - smoothstep(0.76, 0.93, max(a.x, max(a.y, a.z)) / length(vLN)) : 0.0; alb *= 1.0 + wear * M.y * 0.28; vec2 nn = (N.rg - 0.5) * 2.0 * M.y;\n"
@@ -175,7 +175,7 @@ final class Glsl {
 
     static final String CHAR_FS =
         "in vec3 vP, vN, vB, vBN, vT; flat in vec3 vM; in float vAo, vD, vDo; out vec4 o;\n"
-        + "uniform sampler2DArray uTA, uTN; uniform vec4 uPal[12]; uniform vec4 uTint; uniform int uPat; uniform float uGlass;\n" + PARPADO + LIGHT
+        + "uniform sampler2DArray uTA, uTN; uniform vec4 uPal[12]; uniform vec4 uTint; uniform int uPat; uniform float uGlass, uZom;\n" + PARPADO + LIGHT
         + "float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }\n"
         + "float star(vec2 p, float r) { float a = atan(p.x, p.y), s = 1.2566; a = mod(a + s * 0.5, s) - s * 0.5; vec2 q = length(p) * vec2(sin(abs(a)), cos(a)); return (dot(q - vec2(0.0, r), normalize(vec2(1.18, 0.36)))); }\n"
         + "float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }\n"
@@ -252,6 +252,11 @@ final class Glsl {
         + "  if (ns > 0.0) { vec3 a = abs(bn); vec2 uv = a.x > a.z && a.x > a.y ? vB.zy : (a.y > a.z ? vB.xz : vB.xy); float t = ty == 0 ? 2.2 : 3.2; vec4 N = texture(uTN, vec3(uv * t, float(layer))); vec4 A = texture(uTA, vec3(uv * t, float(layer))); if (ty != 7) c *= mix(1.0, A.g * A.g * 1.25, ty == 4 ? 0.5 : 0.8);\n"
         + "    n = normalize(n + (dFdx(vP) * 0.0) + ((N.r - 0.5) * vec3(n.y, n.z, n.x) + (N.g - 0.5) * vec3(n.z, n.x, n.y)) * 2.0 * ns); }\n"
         + "  if (ty == 0 && vB.y < 1.43) { alto = pliegues(); relieveK = 1.0; } else if (ty == 1) { c *= 0.93 + 0.14 * az(vB.xy * 45.0 + vB.z * 30.0); alto = az(vB.xy * 700.0 + vB.z * 500.0) * 0.00012; relieveK = 1.0; if (vM.z > 0.003) c = mix(c, c * vec3(1.0, 0.76, 0.70), 0.30); }\n"
+        // caught it: green and blotchy, with dark rings round milky eyes, and clothes that have been through a lot
+        + "  if (uZom > 0.01) { float m1 = az(vB.xy * 34.0 + vB.z * 27.0), m2 = az(vB.xy * 11.0 - vB.z * 9.0 + 3.0);\n"
+        + "    if (piel) { vec3 g = mix(vec3(0.27, 0.40, 0.17), vec3(0.44, 0.50, 0.30), m2) * (0.30 + 1.1 * dot(c, vec3(0.3, 0.5, 0.2))); g = mix(g, g * vec3(0.62, 0.40, 0.55), smoothstep(0.60, 0.80, m1) * 0.8); if (ty != 1) g *= 1.0 - 0.70 * smoothstep(0.062, 0.030, length(vec2(abs(vB.x) - 0.050, (vB.y - 1.604) * 0.9))) * step(vB.z, -0.03); c = mix(c, g, uZom); rough = mix(rough, 0.42, uZom); }\n"
+        + "    else if (ty == 3) { vec2 e = vec2(vB.x - sign(vB.x) * 0.050, vB.y - 1.612) - uFace2.zw; c = mix(c, mix(vec3(0.86, 0.82, 0.42), vec3(0.03), aa(length(e) - 0.0042)), uZom); em += uZom * 0.12; }\n"
+        + "    else if (ty != 12) { c *= mix(1.0, 0.62 + 0.38 * m2, uZom); c = mix(c, vec3(0.085, 0.065, 0.040), uZom * smoothstep(0.58, 0.80, m1) * 0.8); } }\n"
         + "  if (relieveK > 0.0) n = relieve(n, alto);\n"
         + "  if (vD > 0.02) { vec3 q = vB * 26.0; float k = sin(q.x + sin(q.y * 1.7)) * sin(q.y * 1.3 + sin(q.z)) * sin(q.z * 1.1 + q.x * 0.6) * 0.5 + 0.5; float m = smoothstep(1.02 - vD, 1.25 - vD, k + 0.15); c = mix(c, uTint.rgb, m * uTint.a); rough = mix(rough, 0.9, m * uTint.a); }\n"
         + "  c = shade(vP, n, normalize(vN), c, rough, metal, ao, wrap) + em; vec3 v = normalize(uCam - vP); if (piel) { float nl = dot(n, uSun); c += uPal[pal].rgb * vec3(0.85, 0.20, 0.10) * uSunCol * gSol * 0.085 * smoothstep(-0.30, 0.10, nl) * (1.0 - smoothstep(0.10, 0.55, nl)) * ao; }\n"

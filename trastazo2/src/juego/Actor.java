@@ -33,6 +33,8 @@ public class Actor {
     public float vida = 100, aturdido, culpa, miedo, grito;
     /** Seconds of fire left, how hot it is getting, and how sooty it has ended up. */
     float llamas, calor, hollin, tLlama;
+    /** Whether it has caught it, and how green it looks. */
+    public boolean zom; public float zombi;
     public boolean ko, jugador, seco = true; float tQuejido = -9, tHueso = -9;
     public Cosa lleva; public Actor llevaA; public Joint mano; public float tLanza = -1f;
     public Cosa coche;
@@ -72,7 +74,7 @@ public class Actor {
             case TREPA: { float k = Math.min(1f, tEstado / .55f), s = k * k * (3 - 2 * k); V a = trepaA, b = trepaB; pos.set(a.x + (b.x - a.x) * V.smooth(.5f, 1f, k), a.y + (b.y - a.y) * V.smooth(0f, .7f, k), a.z + (b.z - a.z) * V.smooth(.5f, 1f, k)); cap.setVel(0, 0, 0); cap.teleport(pos.x, pos.y + ALTO, pos.z); if (k >= 1f) { estado = PIE; tEstado = 0; aire = 0; altoMax = pos.y; } break; }
             default: break;
         }
-        if (golpe >= 0) { tGolpe += dt / (golpe == 2 ? .62f : .46f); if (!golpeado && tGolpe > .34f) { golpeado = true; pega(); } if (tGolpe >= 1f) golpe = -1; }
+        if (golpe >= 0) { tGolpe += dt / (golpe == 2 ? .62f : golpe == 4 ? .80f : .46f); if (!golpeado && tGolpe > .34f) { golpeado = true; pega(); } if (tGolpe >= 1f) golpe = -1; }
         if (tLanza >= 0) { tLanza += dt / .5f; if (tLanza > .36f && lleva != null | llevaA != null) suelta(true); if (tLanza >= 1f) tLanza = -1f; }
         if (mano != null) sujeta();
     }
@@ -202,12 +204,13 @@ public class Actor {
 
     // --------------------------------------------------------------------------- hands and fists ----
 
-    public void pega(int cual) { if (estado != PIE || golpe >= 0 || mano != null) return; golpe = cual; tGolpe = 0; golpeado = false; pl.son("aire", pos, .4f, 1f + az.nextFloat() * .2f); if (cual == 2) { cap.vx += -Math.sin(yaw) * 2.5f; cap.vz += -Math.cos(yaw) * 2.5f; } }
+    public void pega(int cual) { if (estado != PIE || golpe >= 0 || mano != null) return; golpe = cual; tGolpe = 0; golpeado = false; if (cual == 4) { cap.vx += -Math.sin(yaw) * 1.6f; cap.vz += -Math.cos(yaw) * 1.6f; pl.son("grunido", pos, .8f, voz * (1f + az.nextFloat() * .2f)); return; } pl.son("aire", pos, .4f, 1f + az.nextFloat() * .2f); if (cual == 2) { cap.vx += -Math.sin(yaw) * 2.5f; cap.vz += -Math.cos(yaw) * 2.5f; } }
     private final ArrayList<Body> cerca = new ArrayList<>();
     private void pega() {
+        if (golpe == 4) { if (pl.inf != null) pl.inf.muerde(this); return; }
         float fx = (float) -Math.sin(yaw), fz = (float) -Math.cos(yaw), x = pos.x + fx * .75f, y = pos.y + (golpe == 2 ? .95f : 1.25f), z = pos.z + fz * .75f; boolean dio = false; float k = golpe == 2 ? 1.5f : 1f;
         for (Actor a : pl.actores) {
-            if (a == this || a.estado == COCHE || !jugador && !a.jugador && ficha.valiente) continue; V p = a.centro(V1); float dx = p.x - pos.x, dz = p.z - pos.z, d = (float) Math.sqrt(dx * dx + dz * dz);
+            if (a == this || a.estado == COCHE || !jugador && !a.jugador && ficha.valiente && zom == a.zom || !jugador && a.jugador && !zom && !a.zom && Infeccion.infectable(this)) continue; V p = a.centro(V1); float dx = p.x - pos.x, dz = p.z - pos.z, d = (float) Math.sqrt(dx * dx + dz * dz);
             if (d > 1.45f || Math.abs(p.y - y) > .95f || dx * fx + dz * fz < d * .35f) continue; dio = true;
             a.recibe(this, fx, fz, k);
         }
@@ -279,12 +282,13 @@ public class Actor {
         else if (estado == TREPA) { float p = tEstado / .55f; Gestos.zero(a); Gestos.agachado(a, V.smooth(.35f, .75f, p)); a[Pose.BI] = a[Pose.BD] = 2.6f - 2.4f * V.smooth(.1f, .8f, p); a[Pose.BI + 3] = a[Pose.BD + 3] = .8f; a[Pose.PI] = 1.4f * V.smooth(.2f, .6f, p); a[Pose.PI + 3] = 1.8f * V.smooth(.2f, .6f, p); w = 20; }
         else if (estado == LEVANTA) { Gestos.levantarse(a, tEstado / dLevanta(), bocaAbajo); w = 20; }
         else if (!enSuelo && aire > .09f) { Gestos.salto(a, vel.y, t); w = 13; c += 1; }
+        else if (v > .35f && zom && !jugador) { Gestos.zombi(a, fase, V.clamp((float) Math.sqrt(velS.x * velS.x + velS.z * velS.z), v * .6f, v * 1.15f), t); c += 4; w = 12; }
         else if (v > .35f) { float vs = V.clamp((float) Math.sqrt(velS.x * velS.x + velS.z * velS.z), v * .6f, v * 1.15f); if (miedo > 0) { Gestos.susto(a, fase, vs, t); c += 2; } else { Gestos.andar(a, fase, vs, (vel.x * fx + vel.z * fz) / v, (vel.x * -fz + vel.z * fx) / v); c += 3; } w = 15; }
-        else { reposo(a); c += 10 + (gesto.hashCode() & 0xFFFF); w = 8.5f; parado = !gesto.equals("ganar") && !gesto.equals("baile"); }
+        else { if (zom && gesto.equals("quieto")) Gestos.zombi(a, 0, 0, t); else reposo(a); c += (zom ? 9 : 10) + (gesto.hashCode() & 0xFFFF); w = 8.5f; parado = !gesto.equals("ganar") && !gesto.equals("baile"); }
         if (estado == PIE) {
             if (agacha > 0) { Gestos.agachado(a, agacha * (v > 1 ? .5f : 1f)); w = Math.max(w, 26); }
             if (mano != null || tLanza >= 0) { if (tLanza >= 0) Gestos.lanzar(a, tLanza); else Gestos.llevar(a, Math.min(1, tEstado * 8), miraY * .3f); c += 70000; }
-            if (golpe >= 0) { Gestos.golpe(a, golpe, tGolpe); w = 26; if (golpe == 2) parado = false; }
+            if (golpe == 4) { Gestos.mordisco(a, tGolpe); w = 18; } else if (golpe >= 0) { Gestos.golpe(a, golpe, tGolpe); w = 26; if (golpe == 2) parado = false; }
         }
         mueve(a, c, w, dt); boolean pie = estado == PIE; float[] q = pose.a;
         // leans into what it is about to do, and shakes with the blows
@@ -296,7 +300,7 @@ public class Actor {
             q[Pose.CP] += cp; q[Pose.PI] += cp; q[Pose.PD] += cp; q[Pose.EP] += inc * .45f + tx * .65f; q[Pose.HP] -= inc * .6f + tx * .75f; q[Pose.ER] -= ty * .7f; q[Pose.HR] += ty * .45f; q[Pose.CR] -= ty * .2f;
             if (m > .06f && mano == null && golpe < 0) for (int s = 0; s < 2; s++) { int o = s == 0 ? Pose.BI : Pose.BD; q[o] += m * (.35f + .9f * (float) Math.sin(t * 13 + s * 2.6f)); q[o + 1] += m * .95f; q[o + 3] += (.75f - q[o + 3]) * m * .6f; }
         }
-        mira(dt, pie && miedo <= 0 && golpe < 0 && !gesto.equals("megafono") && (parado || v > .35f && v < 2.2f), q);
+        mira(dt, pie && !zom && miedo <= 0 && golpe < 0 && !gesto.equals("megafono") && (parado || v > .35f && v < 2.2f), q);
         pose.solve();
         Body b = cap; if (pie || estado == LEVANTA) pose.root.set(b.ox + (b.px - b.ox) * k, b.oy + (b.py - b.oy) * k - ALTO, b.oz + (b.pz - b.oz) * k); else pose.root.set(pos);
         pose.rot.axis(0, 1, 0, yaw); if (lado != 0) pose.rot.mul(pose.rot, Q1.axis(0, 0, 1, -lado));
@@ -351,7 +355,7 @@ public class Actor {
     void reposo(float[] a) {
         switch (gesto) {
             case "ganar": Gestos.ganar(a, t); break; case "saludo": Gestos.saludo(a, t); break; case "baile": Gestos.baile(a, t); break; case "megafono": Gestos.megafono(a, t); break;
-            case "guardia": Gestos.guardia(a, t); break; case "sentado": Gestos.sentado(a, t); break; case "dolor": Gestos.quieto(a, t, 0); a[Pose.EP] = .45f; a[Pose.HP] = .3f; Gestos.arm(a, Pose.BI, .7f, .1f, 0, 1.9f, 0); Gestos.arm(a, Pose.BD, .5f, .1f, 0, 1.9f, 0); break;
+            case "zombi": Gestos.zombi(a, 0, 0, t); break; case "guardia": Gestos.guardia(a, t); break; case "sentado": Gestos.sentado(a, t); break; case "dolor": Gestos.quieto(a, t, 0); a[Pose.EP] = .45f; a[Pose.HP] = .3f; Gestos.arm(a, Pose.BI, .7f, .1f, 0, 1.9f, 0); Gestos.arm(a, Pose.BD, .5f, .1f, 0, 1.9f, 0); break;
             default: Gestos.quieto(a, t, 1);
         }
     }
@@ -361,13 +365,14 @@ public class Actor {
         float so = sonrisa0, bo = 0, ce = 0, cj = 0, oj = 0; if (grito > 0) grito -= dt;
         if (estado == MUNECO) { boolean vuela = aire > .15f; so = -.6f; bo = vuela || grito > 0 ? 1f : .25f; ce = -.8f; cj = vuela ? .9f : .1f; oj = vuela ? 1f : 0f; if (ko || !vuela && tSuelo > .3f && vel.len2() < 4) { b = 1f; bo = .3f; } }
         else if (estado == CANON) { so = -.5f; cj = 1; oj = 1; bo = .5f; ce = -.7f; }
+        else if (zom) { so = -.7f; bo = golpe == 4 ? 1 : .35f + .25f * (float) Math.sin(t * 1.7f); ce = -.3f; cj = .5f; oj = .7f; }
         else if (miedo > 0) { so = -.8f; bo = .9f; ce = -1; cj = .8f; oj = 1; }
         else if (golpe >= 0 || gesto.equals("guardia")) { so = -.3f; bo = golpe >= 0 ? .55f : 0; ce = 1f; cj = -.4f; }
         else if (gesto.equals("ganar") || gesto.equals("baile")) { so = 1.2f; bo = .6f; cj = .5f; } else if (gesto.equals("megafono")) bo = .3f + .5f * (float) Math.abs(Math.sin(t * 9)); else if (!enSuelo) { bo = .35f; cj = .5f; } else if (vel.len2() > 16) { bo = .2f; ce = .3f; }
         if (grito > 0) bo = Math.max(bo, .9f); float k = V.damp(16, dt); boca += (bo - boca) * k; sonrisa += (so - sonrisa) * k; ceja += (ce - ceja) * k; cejas += (cj - cejas) * k; ojos += (oj - ojos) * k;
         if (az.nextInt(140) == 0) { mirX = (az.nextFloat() - .5f) * .016f; mirY = (az.nextFloat() - .5f) * .010f; }
         float[] f = dib.face; f[0] = b; f[1] = boca; f[2] = sonrisa; f[3] = ceja; f[4] = cejas; f[5] = ojos; f[6] = mirX; f[7] = mirY;
-        for (int i = 0; i < Esq.N; i++) dib.dmg[i] = Math.min(.95f, golpes[i] * .035f + hollin * .55f);
+        for (int i = 0; i < Esq.N; i++) dib.dmg[i] = Math.min(.95f, golpes[i] * .035f + hollin * .55f); dib.dmg[15] = zombi;
     }
     public float sonrisa0 = .45f;
 

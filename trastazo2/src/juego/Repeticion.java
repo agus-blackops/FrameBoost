@@ -70,6 +70,7 @@ public final class Repeticion {
             if (c.b.asleep || c.b.type == 0) continue; if (reloj - q.ult > PASO * 3) copia(q, reloj - PASO); muestra(q, c, reloj);
         }
         for (Actor a : p.actores) { PistaA q = a.pista; if (q == null) { q = a.pista = new PistaA(); q.a = a; gente.add(q); } int k = q.n++ % CAP; float[] m = q.m[k]; if (m == null) m = q.m[k] = new float[204]; System.arraycopy(a.dib.bones, 0, m, 0, 180); System.arraycopy(a.dib.face, 0, m, 180, 8); System.arraycopy(a.dib.dmg, 0, m, 188, 16); q.t[k] = reloj; }
+        if (gente.size() > p.actores.size() + 3) for (int i = gente.size() - 1; i >= 0; i--) { PistaA q = gente.get(i); if (q.t[(q.n - 1) % CAP] < reloj - MAX) { q.a.pista = null; gente.remove(i); } }
         if (p.yo != null) { V c = p.yo.centro(new V()); centro.add(new float[]{reloj, c.x, c.y, c.z}); if (centro.size() > CAP) centro.remove(0); }
         if (picoT >= 0 && reloj - picoT >= LUEGO) cierra(p); while (!ruidos.isEmpty() && ruidos.get(0).t < reloj - MAX) ruidos.remove(0);
         if (pistas.size() > 900) for (int i = 0; i < pistas.size(); i++) if (pistas.get(i).muere < reloj - MAX) { pistas.remove(i--); }
@@ -98,7 +99,7 @@ public final class Repeticion {
             a.set(d[o + 1] + (d[e + 1] - d[o + 1]) * k, d[o + 2] + (d[e + 2] - d[o + 2]) * k, d[o + 3] + (d[e + 3] - d[o + 3]) * k); qa.set(d[o + 4], d[o + 5], d[o + 6], d[o + 7]); qb.set(d[e + 4], d[e + 5], d[e + 6], d[e + 7]); qa.nlerp(qb, k); if (q.c.tapada(r.cam.pos, a.x, a.z)) continue; if (q.foto != null) q.c.draw(r.dyn, r.glass, a, qa, q.foto, q.sin); else q.c.draw(r.dyn, r.glass, a, qa); if (q.c.luzRadio > 0) r.light(a.x, a.y + q.c.luzY, a.z, q.c.luzRadio, q.c.luzR, q.c.luzG, q.c.luzB);
         }
         for (PistaA q : gente) {
-            int n = Math.min(q.n, CAP), lo = 0, hi = n - 1, base = q.n > CAP ? q.n % CAP : 0; if (n == 0) continue; while (lo < hi) { int m = (lo + hi + 1) / 2; if (q.t[(base + m) % CAP] <= t) lo = m; else hi = m - 1; }
+            if (q.n == 0 || t > q.t[(q.n - 1) % CAP] + .1f && q.a != p.yo || t < q.t[q.n > CAP ? q.n % CAP : 0] - .1f && q.a != p.yo) continue; int n = Math.min(q.n, CAP), lo = 0, hi = n - 1, base = q.n > CAP ? q.n % CAP : 0; if (n == 0) continue; while (lo < hi) { int m = (lo + hi + 1) / 2; if (q.t[(base + m) % CAP] <= t) lo = m; else hi = m - 1; }
             int i = (base + lo) % CAP, j = (base + Math.min(lo + 1, n - 1)) % CAP; float k = q.t[j] > q.t[i] ? V.clamp((t - q.t[i]) / (q.t[j] - q.t[i]), 0, 1) : 0; Piel.Dibujo b = q.a.dib; for (int c = 0; c < 180; c++) b.bones[c] = q.m[i][c] + (q.m[j][c] - q.m[i][c]) * k; for (int c = 0; c < 8; c++) b.face[c] = q.m[i][180 + c]; System.arraycopy(q.m[i], 188, b.dmg, 0, 16); float[] m = b.bones; b.x = m[1] * .95f + m[3]; b.y = m[5] * .95f + m[7]; b.z = m[9] * .95f + m[11]; r.chars.add(b);
         }
         for (Plato.Vivo v : p.vivos) v.dibuja(r.dyn, r.glass); p.luces();

@@ -304,7 +304,7 @@ public final class Renderer {
         boolean hay = !glassPart || d.piel.count > d.piel.solid; if (!hay && d.extra != null) for (Piel e : d.extra) hay |= e.count > e.solid; if (!hay) return;
         GL g = GL.gl; int p = pChar;
         g.u4fv(u(p, "uB[0]"), 45, d.bones); g.u4fv(u(p, "uPal[0]"), 12, d.pal); g.u3f(u(p, "uAire"), d.viento[0], d.viento[1], d.viento[2]); g.u4f(u(p, "uFace"), d.face[0], d.face[1], d.face[2], d.face[3]); g.u4f(u(p, "uFace2"), d.face[4], d.face[5], d.face[6], d.face[7]);
-        g.u4fv(u(p, "uDmg[0]"), 4, d.dmg); g.u4f(u(p, "uTint"), d.tint[0], d.tint[1], d.tint[2], d.tint[3]); g.u1i(u(p, "uPat"), d.pattern);
+        g.u4fv(u(p, "uDmg[0]"), 4, d.dmg); g.u4f(u(p, "uTint"), d.tint[0], d.tint[1], d.tint[2], d.tint[3]); g.u1i(u(p, "uPat"), d.pattern); g.u1f(u(p, "uZom"), d.dmg[15]);
         g.u4f(u(p, "uDedos"), d.dedos[0], d.dedos[1], d.dedos[2], d.dedos[3]); float x = d.x - cam.pos.x, y = d.y - cam.pos.y, z = d.z - cam.pos.z, l = (float) Math.sqrt(x * x + y * y + z * z) * cam.fov; boolean lejos = l > (quality == 0 ? 6 : quality == 1 ? 9 : 15) && !d.principal;
         parte(d.piel, glassPart, lejos); if (d.extra != null) for (Piel e : d.extra) parte(e, glassPart, lejos);
     }

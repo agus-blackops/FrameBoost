@@ -7,7 +7,7 @@ import wallop.math.V;
 /** Rigid body. Position is its centre of mass; inertia is diagonal in its own axes. */
 public final class Body {
     public static final int STATIC = 0, KINEMATIC = 1, DYNAMIC = 2;
-    private static int next;
+    private static int next; int orden;
 
     public final int id = ++next;
     public int type = DYNAMIC;
