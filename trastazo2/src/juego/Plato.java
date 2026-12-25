@@ -34,6 +34,8 @@ public final class Plato implements World.Listener {
     public final ArrayList<Runnable> luego = new ArrayList<>();
     public float limite = 60;                                          // half size of the set
     public String musica = "oeste";
+    /** How the place answers to a loud noise: seconds and level. And, when there is no air, the only room that has some. */
+    public float muroT = .3f, muroN; public interface Sala { boolean dentro(V p); } public Sala vacio;
     /** For things that need drawing every frame (flags, signs...). */
     public interface Vivo { void paso(float dt); void dibuja(Lote s, Lote g); }
     public final ArrayList<Vivo> vivos = new ArrayList<>();

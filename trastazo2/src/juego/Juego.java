@@ -65,7 +65,7 @@ public final class Juego {
     // -------------------------------------------------------------------------------------- frame ----
 
     public void cuadro(float dt) {
-        dt = Math.min(dt, .1f); t += dt; tEstado += dt; Geo.barre(); in.toma(ui.s, dt); son.m.volumen = g.sonido * .9f; son.m.volMusica = g.musica * .75f;
+        dt = Math.min(dt, .1f); t += dt; tEstado += dt; Geo.barre(); son.entorno(r.ready && estado != MONTANDO ? pl : null, dt, estado == RODANDO || estado == CORTEN || estado == REPE || estado == CINE); in.toma(ui.s, dt); son.m.volumen = g.sonido * .9f; son.m.volMusica = g.musica * .75f;
         if (!r.ready || estado == MONTANDO) { carga(); return; }
         velocidad(dt); if (in.pulsa[Entrada.K_FPS]) g.fps = !g.fps;
         if (Toma.error != null) { Toma.error = null; avisa("No se ha podido guardar en el disco. ¿Queda sitio?"); } if (tAviso > 0) tAviso -= dt;
