@@ -90,7 +90,8 @@ public class Actor {
         if (enSuelo) {
             if (on.type != Body.STATIC) { V v = on.velAt(c.px, best, c.pz, V1); gx = v.x; gy = v.y; gz = v.z; if (on.dynamic() && on.mass > 3) on.impulseAt(0, -70 * 14 * dt, 0, c.px, best, c.pz); }
             if (!antes) aterriza(best);
-            float e = best - feet; c.vy = V.clamp(e * 14f, -4f, 6f) + gy; c.gravity = 0f; coyote = .12f; aire = 0; altoMax = feet; giros = 0;
+            float e = best - feet;                 // up a step, never as fast as a jump
+            c.vy = V.clamp(e * 14f, -4f, 3.4f) + gy; c.gravity = 0f; coyote = .12f; aire = 0; altoMax = feet; giros = 0;
         } else { c.gravity = 1f; coyote -= dt; aire += dt; altoMax = Math.max(altoMax, feet); }
         float ax = enSuelo ? 38f : 9f, qx = quiere.x + gx, qz = quiere.z + gz, dx = qx - c.vx, dz = qz - c.vz, l = (float) Math.sqrt(dx * dx + dz * dz), m = ax * dt;
         if (!enSuelo && quiere.x * quiere.x + quiere.z * quiere.z < .01f) m *= .2f;

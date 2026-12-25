@@ -95,7 +95,8 @@ public final class Plato implements World.Listener {
     /** Finishes the set: joins the scenery and lets everything settle. */
     public void lista() {
         Lote no = new Lote(); V z = new V(); Q i = new Q(); for (Trozo t : pend) t.draw(fijo, no, z, i); pend.clear();
-        World.Listener l = w.listener; w.listener = null; for (int k = 0; k < 50; k++) w.step(1 / 60f); w.listener = l;
+        World.Listener l = w.listener; w.listener = null; for (Actor a : actores) a.cap.gravity = 0; for (int k = 0; k < 50; k++) w.step(1 / 60f); w.listener = l;
+        for (Actor a : actores) { a.cap.gravity = 1; a.cap.setVel(0, 0, 0); a.cap.teleport(a.pos.x, a.pos.y + Actor.ALTO, a.pos.z); }        // people do not sink while things settle
         for (Cosa c : cosas) if (c.b.dynamic() && c.coche == null && c.b.speed() < .6f) { c.b.vx = c.b.vy = c.b.vz = c.b.wx = c.b.wy = c.b.wz = 0; }
     }
     public void sonar(String s) { if (son != null) son.toca(s, null, 1f, 1f); }

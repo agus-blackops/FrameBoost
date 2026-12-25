@@ -5,6 +5,8 @@ import wallop.math.V;
 /** Lets the tests reach inside the game. */
 public final class Puente {
     public static void rueda(Juego j, Peliculas.Escena e) { j.rueda(e); }
+    /** How far above the floor everybody has their feet; the star first. */
+    public static float[] alturas(Juego j) { java.util.ArrayList<Actor> l = new java.util.ArrayList<>(j.pl.actores); l.remove(j.pl.yo); l.add(0, j.pl.yo); float[] h = new float[l.size()]; for (int i = 0; i < h.length; i++) { Actor a = l.get(i); wallop.phys.World.Hit q = j.pl.w.ray(a.pos.x, a.pos.y + .9f, a.pos.z, 0, -1, 0, 9, Atrezo.C_FIJO | Atrezo.C_COSA, a); h[i] = q == null || a.estado != Actor.PIE ? 0 : a.pos.y - q.y; } return h; }
     public static void azar(Juego j, long n) { j.pl.az.setSeed(n * 7919); int k = 0; for (Actor a : j.pl.actores) a.az.setSeed(n * 104729 + k++); }
     public static void empieza(Juego j, Peliculas.Escena e) { j.rueda(e); for (int i = 0; i < 40 && j.estado != Juego.CLAQUETA; i++) j.cuadro(1 / 30f); j.accion(); j.cuadro(1 / 60f); }
     public static void libre(Juego j, Peliculas.Pelicula p) { j.libre(p); }
