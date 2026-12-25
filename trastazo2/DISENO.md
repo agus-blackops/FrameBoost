@@ -94,6 +94,11 @@ telas de verdad, las olas que empujan y la gente más lista.
 * **Postes** (`Plato.poste`, `Roturas.parte`). Un palo fijo que sujeta casillas de paneles. Al partirse, el pie se queda y el resto cae con
   todo lo que lleva. Un techo que pierde más de la mitad de sus postes se suelta también de la pared en la que se apoyaba.
 * **Murallas.** Son paneles de 1,9 m de grueso en tramos de cinco metros. Cada tramo se sostiene solo: si pierde dos tercios de su pie, cae.
+* **Puntos del fuego.** Lo que el fuego rompe por su cuenta vale menos y no alarga el combo (`Espectaculo.solo`); si no, un incendio daba
+  puntos sin parar.
+* **Medido** (sin tarjeta gráfica, `test/Coste.java`, contra la 2.3): en calidad alta un cuadro cuesta entre un 5 % y un 25 % más, según el
+  plató, sobre todo por las sombras de las lámparas. En calidad baja, sin esas sombras, lo mismo en el castillo y el barco, y algo más en
+  las calles de Neónida, que ahora tienen el interior de ocho tiendas. Los muebles que tapan los edificios no se dibujan (`Cosa.Sala`).
 * **Tiendas** (`Platos.local`). El bajo de cada edificio de Neónida es hueco; el resto sigue siendo macizo.
 
 ## Motor Wallop (Java, sin librerías de motor)

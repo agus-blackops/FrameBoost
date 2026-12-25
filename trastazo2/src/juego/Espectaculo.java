@@ -25,11 +25,13 @@ public final class Espectaculo {
     public void mas(String k, float n) { cuenta.put(k, vale(k) + n); }
     public void maximo(String k, float v) { if (v > vale(k)) cuenta.put(k, v); }
 
+    /** While a fire goes on by itself: it is worth less, and it does not keep the combo of the star alive. */
+    boolean solo;
     public void suma(String clave, String txt, int pts, V p) {
         mas(clave, 1); if (!activo || pts <= 0) return; boolean gusta = pl.director.gusta(clave); if (gusta) { pts += pts / 2; mas("gusto", 1); }
         // the same thing again and again is worth less
-        Float r = repetido.get(clave); float k = r == null ? 1 : Math.max(.2f, 1 - r * .16f); repetido.put(clave, (r == null ? 0 : r) + 1); int n = Math.max(5, Math.round(pts * k / 5) * 5);
-        if (mult == 0) { mult = 1; variedad.clear(); repes = 0; } if (!variedad.add(clave)) repes++; mult = Math.min(12, variedad.size() + repes / 5); serie += n; calma = 3.2f; ventana += n; if (ventana > mejorV) { mejorV = ventana; mejorT = pl.rep.reloj; } pl.rep.pico(ventana);
+        Float r = repetido.get(clave); float k = r == null ? 1 : Math.max(.2f, 1 - r * .16f); repetido.put(clave, (r == null ? 0 : r) + 1); int n = Math.max(5, Math.round(pts * k * (solo ? .4f : 1) / 5) * 5); boolean abre = mult == 0;
+        if (mult == 0) { mult = 1; variedad.clear(); repes = 0; } if (!variedad.add(clave) && !solo) repes++; mult = Math.min(12, variedad.size() + repes / 5); serie += n; if (!solo) calma = 3.2f; else if (abre) calma = 1.2f; ventana += n; if (ventana > mejorV) { mejorV = ventana; mejorT = pl.rep.reloj; } pl.rep.pico(ventana);
         if (txt.length() > 0) { Letrero l = null; for (Letrero o : letreros) if (o.txt.equals(txt) && o.vida > .9f) l = o; if (l == null) { l = new Letrero(); l.txt = txt; letreros.add(l); if (letreros.size() > 7) letreros.remove(0); } l.pts += n; l.p.set(p).add(0, .6f, 0); l.vida = 1.7f; l.grande = pts >= 150; l.gusta = gusta; }
     }
     /** Everything that has been counted, to keep it with the take. */

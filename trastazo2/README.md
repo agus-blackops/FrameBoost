@@ -39,7 +39,9 @@ aplicación y se instala al lado de la 1.2.
 * **Murallas del castillo:** la pólvora les abre boquetes, y si un tramo se queda sin pie, se derrumba.
 * **Postes y mástiles:** se parten por donde les das. Sin sus postes, el porche se cae; un mástil cae entero, con sus velas y su cofa.
 * **Farolas y explosiones que dan sombra** en todas direcciones: cada fogonazo barre la calle con las sombras de lo que hay en medio.
-* **Una crítica nueva:** una bombera.
+* **Una crítica nueva:** una bombera, que solo va al cine si ha ardido algo.
+* **Arreglado:** si Trasto caía lejos en el mar, se quedaba flotando un buen rato y cada ola le contaba otro chapuzón. Ahora sale a los
+  tres segundos y cada caída cuenta una vez.
 
 ![Lo nuevo de la 2.4](capturas/incendio.jpg)
 

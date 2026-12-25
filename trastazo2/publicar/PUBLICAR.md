@@ -166,6 +166,7 @@ Trastazo 2.4: ¡fuego! (motor Wallop 2.3)
 - POSTES Y MÁSTILES que se parten: tira el porche o tala el barco pirata.
 - LUZ: las farolas y las explosiones dan sombra en todas direcciones.
 - Dos objetos nuevos en el plató libre: farol de aceite y cubo de agua.
+- ARREGLADO: Trasto ya no se queda flotando en el mar.
 
 Tu partida, tu ropa y tus películas sirven.
 ```
@@ -181,6 +182,7 @@ Trastazo 2.4: fire! (Wallop 2.3 engine)
 - POSTS AND MASTS that snap: bring down the porch or fell the pirate ship.
 - LIGHT: street lamps and explosions cast shadows in every direction.
 - Two new props on the free set: oil lantern and water bucket.
+- FIXED: the stuntman no longer gets stuck floating in the sea.
 
 Your save, outfits and movies still work.
 ```

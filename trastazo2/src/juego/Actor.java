@@ -118,7 +118,7 @@ public class Actor {
     private void aterriza(float y) {
         float h = altoMax - y; if (jugador && h > 1.6f && suelo != null && suelo.user instanceof Cosa && ((Cosa) suelo.user).blando) pl.esp.blando(this); if (h > .25f || aire > .3f) { agacha = Math.min(1f, .25f + h * .22f); if (h > .9f) tropieza(Math.min(5, 1.2f + h * 1.4f), azar() * 3 - 1.5f); pl.aterrizaje(this, h, aire); }
     }
-    float agacha; private boolean mojado;
+    float agacha, tAgua; private boolean mojado;
 
     public boolean salta(float fuerza) {
         if (estado != PIE || coyote <= 0f || saltoCd > 0f) return false; if (mano == null && enSuelo && agarraBorde(1.25f)) return true;
@@ -149,7 +149,7 @@ public class Actor {
         suelta(false); golpe = -1; tLanza = -1;
         V v = new V(vel).add(ex, ey, ez); if (estado == CANON) v.set(ex, ey, ez);
         mu = new Muneco(pl.w, this, Atrezo.C_MUNECO, ~0); mu.start(pose, v, new V(sx, sy, sz)); pl.w.remove(cap);
-        estado = MUNECO; tEstado = 0; tMuneco = 0; tSuelo = 0; quieto = 0; giros = 0; girando = 0; alturaCaida = Math.max(altoMax, pos.y); mu.b[Esq.PECHO].dir(0, 1, 0, ejeAnt); aire = Math.max(aire, 0f);
+        estado = MUNECO; tEstado = 0; tMuneco = 0; tAgua = 0; tSuelo = 0; quieto = 0; giros = 0; girando = 0; alturaCaida = Math.max(altoMax, pos.y); mu.b[Esq.PECHO].dir(0, 1, 0, ejeAnt); aire = Math.max(aire, 0f);
     }
     /** Hit by something: thrown in that direction. */
     public void golpea(float ix, float iy, float iz, float dano, Object quien) {
@@ -159,8 +159,10 @@ public class Actor {
 
     public final V palanca = new V(); public boolean encoge;          // air control
     private void muneco(float dt) {
-        tMuneco += dt; boolean toca = mu.touching(); V v = mu.velocity(V1); vel.set(v); mu.center(pos); pos.y -= .9f; float sp = v.len(); if (jugador) { boolean m = mu.b[0].py < pl.w.water; if (m && !mojado) pl.esp.chapuzon(alturaCaida - pl.w.water, pos); mojado = m; }
-        if (toca) { tSuelo += dt; aire = 0; } else { aire += dt; tSuelo = 0; alturaCaida = Math.max(alturaCaida, pos.y + .9f); }
+        tMuneco += dt; boolean toca = mu.touching(); V v = mu.velocity(V1); vel.set(v); mu.center(pos); pos.y -= .9f; float sp = v.len(); boolean m = mu.b[0].py < pl.w.water; if (m && !mojado && jugador) pl.esp.chapuzon(alturaCaida - pl.w.water, pos); mojado = m;
+        // floating is not flying: one splash and one count of somersaults per fall, and nobody stays long in the water
+        tAgua = m ? tAgua + dt : Math.max(0, tAgua - dt * .5f); if (m) alturaCaida = pl.w.water; boolean moja = tAgua > 0;
+        if (m) aire = 0; else if (toca) { tSuelo += dt; aire = 0; } else { aire += dt; tSuelo = 0; alturaCaida = Math.max(alturaCaida, pos.y + .9f); }
         // what the muscles want: a dive at first, windmilling on long falls, limp after the blow
         float f;
         if (ko) f = 0f;
@@ -171,10 +173,11 @@ public class Actor {
             // somersaults: how far the body has turned since it left the ground
             V up = mu.b[Esq.PECHO].dir(0, 1, 0, V2); float a = (float) Math.acos(V.clamp(up.dot(ejeAnt), -1, 1)); girando += a / 6.2831855f; ejeAnt.set(up);
             if (jugador && palanca.len2() > .01f) { float k = 7.5f * dt * (encoge ? 1.5f : 1f); mu.spin(palanca.z * k, 0, -palanca.x * k); mu.push(palanca.x * 3.2f * dt, 0, palanca.z * 3.2f * dt); }
-        } else { if (girando > .8f) pl.volteretas(this, girando); girando = 0; mu.b[Esq.PECHO].dir(0, 1, 0, ejeAnt); }
+        }
+        if (toca || moja) { if (girando > .8f) pl.volteretas(this, girando); girando = 0; mu.b[Esq.PECHO].dir(0, 1, 0, ejeAnt); }
         if (sp < .8f && (toca || mu.asleep())) quieto += dt; else quieto = Math.max(0, quieto - dt * 2);
         if (pos.y < -25f) pl.fuera(this);
-        if (!ko && quieto > (jugador ? .55f : 1.4f + aturdido)) levanta();
+        if (!ko && (quieto > (jugador ? .55f : 1.4f + aturdido) || tAgua > (jugador ? 2.6f : 6f))) { tAgua = Math.min(tAgua, 2); levanta(); }
     }
     public void levanta() {
         if (estado != MUNECO) return;
